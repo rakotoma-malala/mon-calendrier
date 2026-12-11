@@ -29,6 +29,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node scripts/fetch-sports.mjs
+        env:
+          FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }} # facultatif : sans clé, TheSportsDB (5 derniers + 5 prochains)
       - run: node scripts/fetch-genshin.mjs
         env:
           GENSHIN_UID: ${{ vars.GENSHIN_UID }} # Settings → Secrets and variables → Actions → Variables
