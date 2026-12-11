@@ -1,4 +1,4 @@
-export type SectionId = 'foot' | 'esport' | 'moto' | 'medias' | 'sorties' | 'travail'
+export type SectionId = 'foot' | 'esport' | 'moto' | 'medias' | 'jeux' | 'sorties' | 'travail'
 
 export interface Section {
   id: SectionId
@@ -48,9 +48,32 @@ export interface Media {
   finishedAt?: string // AAAA-MM-JJ
 }
 
+export type GameStatus = 'a-jouer' | 'en-cours' | 'termine'
+
+export interface Game {
+  id: string
+  title: string
+  platform: string // PC, PS5, Switch, Mobile…
+  status: GameStatus
+  progress?: string // "Chapitre 4", "45 h"
+  rating?: number // 1–5
+  review?: string
+  finishedAt?: string // AAAA-MM-JJ
+}
+
+export interface GenshinState {
+  uid?: string
+  /** Cases cochées : clé de période (jour/semaine/mois) → ids des tâches faites */
+  checks: Record<string, string[]>
+  /** Résine saisie à la main + moment de la saisie, pour estimer la résine actuelle */
+  resin?: { value: number; at: string }
+}
+
 export interface AppData {
   version: 1
   events: UserEvent[]
   tasks: WorkTask[]
   medias: Media[]
+  games: Game[]
+  genshin: GenshinState
 }

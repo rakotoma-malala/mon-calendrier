@@ -123,3 +123,17 @@ ul { list-style: none; margin: 0; padding: 0; }
   .enter { animation: none; }
   .jr-caret, .tile { transition: none; }
 }
+
+/* Jeux vidéo / Genshin */
+.genshin-entry { width: 100%; display: grid; grid-template-columns: 1fr auto; text-align: left; padding: 14px; margin-bottom: 14px; border-left: 4px solid #12a594; }
+.genshin-entry small { grid-row: 2; color: var(--muted); }
+.genshin-entry .chev { grid-row: 1 / 3; grid-column: 2; align-self: center; }
+.genshin-title { font-size: 22px; margin: 8px 0 12px; }
+.chores li { display: flex; gap: 6px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.chores li.done .grow { color: var(--muted); text-decoration: line-through; }
+.block { display: block; }
+.resin { font-size: 22px; font-variant-numeric: tabular-nums; }
+.stats { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.advice { padding-left: 18px; list-style: disc; font-size: 14px; display: flex; flex-direction: column; gap: 2px; }
+label.grow { display: flex; align-items: center; gap: 8px; }
+label.grow input { flex: 1; }

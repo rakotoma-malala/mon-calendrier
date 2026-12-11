@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '17 5 * * *' # chaque jour : rafraîchit les calendriers sportifs
+    - cron: '17 5 * * *' # chaque jour : rafraîchit les calendriers sportifs et le compte Genshin
   workflow_dispatch:
 
 permissions:
@@ -29,6 +29,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node scripts/fetch-sports.mjs
+      - run: node scripts/fetch-genshin.mjs
+        env:
+          GENSHIN_UID: ${{ vars.GENSHIN_UID }} # Settings → Secrets and variables → Actions → Variables
       - run: npm run build
         env:
           BASE: /${{ github.event.repository.name }}/
