@@ -243,14 +243,42 @@ export function parseTmdb(j) {
   }))
 }
 
+/** AlloCiné : page publique « sorties de la semaine », lue une fois par jour pour un usage perso */
+const decode = (t) => t.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n)).replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16)))
+  .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&apos;|&#039;/g, "'").replace(/&nbsp;/g, ' ')
+  .replace(/&([aeiouyc])(grave|acute|circ|uml|cedil);/gi, (_, l, k) => (l + ({ grave: '\u0300', acute: '\u0301', circ: '\u0302', uml: '\u0308', cedil: '\u0327' })[k.toLowerCase()]).normalize('NFC'))
+  .replace(/&oelig;/g, 'œ').replace(/&laquo;/g, '«').replace(/&raquo;/g, '»').trim()
+
+export function parseAllocine(html, wednesday) {
+  const titles = [...html.matchAll(/class="[^"]*meta-title-link[^"]*"[^>]*>([^<]+)</g)].map((m) => decode(m[1]))
+  return [...new Set(titles)].slice(0, 25).map((t, i) => ({
+    id: `allocine-${wednesday}-${t.toLowerCase().replace(/[^\p{L}\d]+/gu, '-')}`,
+    section: 'medias',
+    title: `🎬 ${t}`,
+    start: `${wednesday}T09:00:00Z`,
+    competition: i < 10 ? 'Sortie cinéma · populaire' : 'Sortie cinéma',
+    tag: 'Cinéma',
+  }))
+}
+
 async function cinema() {
-  const key = process.env.TMDB_API_KEY
-  if (!key) throw new Error('TMDB_API_KEY manquant')
-  // Les films sortent le mercredi en France : on prend du mercredi dernier au mardi d'après le prochain mercredi.
   const now = new Date()
-  const wed = new Date(now); wed.setUTCDate(now.getUTCDate() - ((now.getUTCDay() + 4) % 7))
-  const from = wed.toISOString().slice(0, 10)
-  const to = new Date(wed.getTime() + 13 * 86400e3).toISOString().slice(0, 10)
+  const wedDate = new Date(now); wedDate.setUTCDate(now.getUTCDate() - ((now.getUTCDay() + 4) % 7))
+  const wednesday = wedDate.toISOString().slice(0, 10)
+  try {
+    const r = await fetch('https://www.allocine.fr/film/sorties-semaine/', { headers: { 'User-Agent': 'Mozilla/5.0 (mon-calendrier, appli perso)', 'Accept-Language': 'fr-FR' } })
+    const html = await r.text()
+    const list = parseAllocine(html, wednesday)
+    console.log(`  allociné : HTTP ${r.status}, ${list.length} films`)
+    if (list.length) return list
+  } catch (e) {
+    console.warn(`  allociné : ${e.message}`)
+  }
+  const key = process.env.TMDB_API_KEY
+  if (!key) throw new Error('AlloCiné vide et pas de TMDB_API_KEY')
+  // Les films sortent le mercredi en France : du mercredi de cette semaine au mardi d'après le prochain mercredi.
+  const from = wednesday
+  const to = new Date(wedDate.getTime() + 13 * 86400e3).toISOString().slice(0, 10)
   const url = `https://api.themoviedb.org/3/discover/movie?language=fr-FR&region=FR&with_release_type=3&sort_by=popularity.desc&release_date.gte=${from}&release_date.lte=${to}`
   const auth = key.length > 40 ? { Authorization: `Bearer ${key}` } : {}
   return parseTmdb(await json(key.length > 40 ? url : `${url}&api_key=${key}`, auth))
@@ -260,7 +288,7 @@ async function cinema() {
 //  - Gentlemates sur leurs autres jeux (Rocket League, Fortnite…) : pas de source gratuite trouvée
 const sources = { f1, psg, karmineLol, valorant, motogp, cinema }
 // Préfixe des ids de chaque source : si une source échoue, on garde ses anciens événements.
-const PREFIX = { f1: ['f1-'], psg: ['fx-', 'fd-', 'tsdb-'], karmineLol: ['lol-'], valorant: ['vlr-'], motogp: ['motogp-'], cinema: ['tmdb-'] }
+const PREFIX = { f1: ['f1-'], psg: ['fx-', 'fd-', 'tsdb-'], karmineLol: ['lol-'], valorant: ['vlr-'], motogp: ['motogp-'], cinema: ['allocine-', 'tmdb-'] }
 
 
 if (process.argv[1]?.endsWith('fetch-sports.mjs')) await run()
