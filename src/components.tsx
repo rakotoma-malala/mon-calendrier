@@ -1,0 +1,37 @@
+import type { ReactNode } from 'react'
+import type { AgendaItem } from './agenda'
+import { sectionById } from './sections'
+import { timeLabel } from './dates'
+
+export function ItemRow({ item }: { item: AgendaItem }) {
+  const s = sectionById(item.section)
+  return (
+    <li className="item" style={{ '--c': s.color } as React.CSSProperties}>
+      <span className="item-time">{timeLabel(item.start)}</span>
+      <span className="item-body">
+        <span className="item-title">
+          {s.emoji} {item.title}
+        </span>
+        {item.detail && <span className="item-detail">{item.detail}</span>}
+      </span>
+    </li>
+  )
+}
+
+export function Header({ title, back, action }: { title: string; back?: () => void; action?: ReactNode }) {
+  return (
+    <header className="header">
+      {back ? (
+        <button className="link" onClick={back}>
+          ‹ Retour
+        </button>
+      ) : (
+        <span />
+      )}
+      <h1>{title}</h1>
+      <span>{action}</span>
+    </header>
+  )
+}
+
+export const Empty = ({ children }: { children: ReactNode }) => <p className="empty">{children}</p>
