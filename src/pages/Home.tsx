@@ -1,39 +1,43 @@
-import { useStore } from '../store'
-import { agendaItems, itemsOnDay } from '../agenda'
-import { addDays, dayKey, dayLabel, today } from '../dates'
-import { Empty, Header, ItemRow } from '../components'
+import { useState } from 'react'
+import Fil from './home/Fil'
+import Cartes from './home/Cartes'
+import Journee from './home/Journee'
+import { dayName } from './home/shared'
+
+const VIEWS = [
+  { id: 'fil', label: 'Fil', el: <Fil /> },
+  { id: 'cartes', label: 'Cartes', el: <Cartes /> },
+  { id: 'journee', label: 'Journée', el: <Journee /> },
+] as const
+type ViewId = (typeof VIEWS)[number]['id']
+const KEY = 'mon-calendrier:vue-accueil'
 
 export default function Home() {
-  const { data, sports } = useStore()
-  const items = agendaItems(data.events, sports)
-  const todayTasks = data.tasks.filter((t) => t.date === today())
-  const days = Array.from({ length: 7 }, (_, i) => addDays(new Date(), i))
+  const [view, setView] = useState<ViewId>(() => {
+    const v = localStorage.getItem(KEY)
+    return VIEWS.some((x) => x.id === v) ? (v as ViewId) : 'fil'
+  })
+  const choose = (v: ViewId) => {
+    setView(v)
+    localStorage.setItem(KEY, v)
+  }
 
   return (
     <>
-      <Header title="Aujourd'hui" />
-      <section className="card">
-        <h2>💼 Tâches du jour</h2>
-        {todayTasks.length ? (
-          <ul className="tasks">
-            {todayTasks.map((t) => (
-              <li key={t.id}>{t.done ? '✅' : '⬜'} {t.text}</li>
-            ))}
-          </ul>
-        ) : (
-          <Empty>Aucune tâche pour aujourd'hui.</Empty>
-        )}
-      </section>
-      {days.map((d, i) => {
-        const list = itemsOnDay(items, dayKey(d))
-        if (i > 0 && !list.length) return null
-        return (
-          <section key={dayKey(d)}>
-            <h2 className="day">{i === 0 ? "Aujourd'hui" : dayLabel(d)}</h2>
-            {list.length ? <ul className="list">{list.map((it) => <ItemRow key={it.id} item={it} />)}</ul> : <Empty>Rien de prévu.</Empty>}
-          </section>
-        )
-      })}
+      <header className="home-head">
+        <div>
+          <p className="home-date">{dayName(new Date())}</p>
+          <h1 className="home-h1">Aujourd’hui</h1>
+        </div>
+        <div className="seg" role="tablist" aria-label="Vue de l’accueil">
+          {VIEWS.map((v) => (
+            <button key={v.id} role="tab" aria-selected={v.id === view} className={v.id === view ? 'on' : ''} onClick={() => choose(v.id)}>
+              {v.label}
+            </button>
+          ))}
+        </div>
+      </header>
+      {VIEWS.find((v) => v.id === view)!.el}
     </>
   )
 }

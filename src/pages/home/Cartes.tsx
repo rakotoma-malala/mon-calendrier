@@ -1,0 +1,72 @@
+// Vue « Cartes » : un événement à la une, puis une tuile par section.
+import { useEffect, useState } from 'react'
+import { useStore } from '../../store'
+import { agendaItems } from '../../agenda'
+import { SECTIONS, sectionById } from '../../sections'
+import { today } from '../../dates'
+import { at, dayName, isPast, sameDay, time } from './shared'
+
+function countdown(d: Date) {
+  const m = Math.max(0, Math.round((d.getTime() - Date.now()) / 60000))
+  if (m < 60) return `dans ${m} min`
+  if (m < 24 * 60) return `dans ${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`
+  return dayName(d)
+}
+const when = (d: Date) =>
+  sameDay(d, new Date()) ? `Aujourd’hui ${time(d)}` : `${d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })} · ${time(d)}`
+
+export default function Cartes() {
+  const { data, sports } = useStore()
+  const [, tick] = useState(0)
+  useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 30000); return () => clearInterval(t) }, [])
+  const upcoming = agendaItems(data.events, sports).filter((i) => !isPast(at(i)))
+  const next = upcoming[0]
+  const tasks = data.tasks.filter((t) => t.date === today())
+  const done = tasks.filter((t) => t.done).length
+  const reading = data.medias.filter((m) => m.status === 'en-cours')
+  let n = 0
+  const stagger = () => ({ animationDelay: `${n++ * 35}ms` })
+
+  return (
+    <div className="cartes">
+      {next ? (
+        <article className="hero enter" style={{ ...stagger(), '--c': sectionById(next.section).color } as React.CSSProperties}>
+          <span className="hero-kicker">{sectionById(next.section).emoji} À la une · {countdown(at(next))}</span>
+          <strong className="hero-title">{next.title}</strong>
+          <span className="hero-detail">{[next.detail, time(at(next))].filter(Boolean).join(' · ')}</span>
+        </article>
+      ) : (
+        <article className="hero enter" style={{ '--c': '#8d8d86' } as React.CSSProperties}>
+          <strong className="hero-title">Rien à l’horizon</strong>
+          <span className="hero-detail">Ajoute une sortie depuis Sections.</span>
+        </article>
+      )}
+      <div className="tiles">
+        {SECTIONS.map((s) => {
+          let body: React.ReactNode
+          if (s.id === 'travail') {
+            body = <>
+              <span className="tile-main">{tasks.length ? `${done}/${tasks.length} tâches` : 'Aucune tâche'}</span>
+              {tasks.length > 0 && <span className="bar"><i style={{ width: `${(done / tasks.length) * 100}%` }} /></span>}
+            </>
+          } else if (s.id === 'medias') {
+            body = reading.length
+              ? <span className="tile-main">{reading[0].title}<small>{[reading[0].progress, reading.length > 1 && `+${reading.length - 1}`].filter(Boolean).join(' · ')}</small></span>
+              : <span className="tile-main muted">Rien en cours</span>
+          } else {
+            const it = upcoming.find((i) => i.section === s.id)
+            body = it
+              ? <span className="tile-main">{it.title}<small>{when(at(it))}</small></span>
+              : <span className="tile-main muted">Rien de prévu</span>
+          }
+          return (
+            <div key={s.id} className="tile enter" style={{ ...stagger(), '--c': s.color } as React.CSSProperties}>
+              <span className="tile-head">{s.emoji} {s.label}</span>
+              {body}
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
