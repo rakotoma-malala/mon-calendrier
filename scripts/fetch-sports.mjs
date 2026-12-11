@@ -146,7 +146,7 @@ async function psg() {
 
 /** Karmine Corp (LoL) — API publique de lolesports.com (clé partagée publiée par le site lui‑même) */
 const LOLESPORTS_KEY = '0TvQnueqKa5mxJntVWt0w4LpLfEkrV1Ta8rQBb9Z'
-const isKC = (t) => /karmine|gentlemates/i.test(t?.name ?? '') || /^KC/.test(t?.code ?? '') || t?.code === 'M8'
+const isKC = (t) => /karmine/i.test(t?.name ?? '') || /^KC/.test(t?.code ?? '')
 
 export function parseLolSchedule(j) {
   return (j.data?.schedule?.events ?? [])
@@ -175,33 +175,82 @@ async function karmineLol() {
   return [...new Map(all.map((e) => [e.id, e])).values()]
 }
 
-/** Valorant : Karmine Corp GC + Gentlemates — vlrggapi (non officielle, reprend vlr.gg) */
-const VAL_TEAMS = /karmine corp gc|gentlemates/i
-export function parseVlr(j, done) {
-  return (j.data?.segments ?? [])
-    .filter((m) => VAL_TEAMS.test(m.team1 ?? '') || VAL_TEAMS.test(m.team2 ?? ''))
-    .map((m) => {
-      const ts = m.unix_timestamp ? new Date(String(m.unix_timestamp).replace(' ', 'T') + (/\d{4}-/.test(String(m.unix_timestamp)) ? 'Z' : '')) : null
-      const start = ts && !isNaN(ts) ? ts.toISOString() : typeof m.unix_timestamp === 'number' ? new Date(m.unix_timestamp * 1000).toISOString() : undefined
-      return {
-        id: `vlr-${m.match_page ?? `${m.team1}-${m.team2}-${start}`}`.replace(/[^\w-]/g, ''),
-        section: 'esport',
-        title: `${m.team1} – ${m.team2}`,
-        start,
-        competition: [m.match_event ?? m.tournament_name, m.match_series ?? m.round_info].filter(Boolean).join(' · '),
-        tag: 'Valorant',
-        result: done && m.score1 != null ? `${m.score1}–${m.score2}` : undefined,
-      }
+/** Liquipedia — pages d'équipe, bloc « matchs à venir / récents ».
+ *  Règles Liquipedia : User-Agent identifiable, action=parse limité à 1 requête / 30 s. */
+export const LIQUIPEDIA_PAGES = [
+  { wiki: 'valorant', page: 'Karmine_Corp_GC', tag: 'Valorant GC', team: /karmine/i },
+  { wiki: 'valorant', page: 'Gentle_Mates', tag: 'Valorant', team: /gentle ?mates/i },
+  { wiki: 'leagueoflegends', page: 'Gentle_Mates', tag: 'LoL', team: /gentle ?mates/i },
+  { wiki: 'rocketleague', page: 'Gentle_Mates', tag: 'Rocket League', team: /gentle ?mates/i },
+  { wiki: 'counterstrike', page: 'Gentle_Mates', tag: 'CS2', team: /gentle ?mates/i },
+]
+
+const strip = (h) => decode(h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '))
+
+/** Chaque match a un compte à rebours avec data-timestamp : on lit les équipes et le tournoi autour. */
+export function parseLiquipedia(html, { wiki, tag, team }) {
+  const out = []
+  const re = /data-timestamp="(\d{9,11})"/g
+  let m
+  const seen = new Set()
+  while ((m = re.exec(html))) {
+    const ts = Number(m[1])
+    // Le bloc d'un match : son conteneur (<table> de l'ancien format, ou <div class="match-info…"> du nouveau).
+    const STARTS = ['<table', 'class="match-info', 'class="brkts-match', 'class="match-row']
+    const from = Math.max(m.index - 3000, ...STARTS.map((k) => html.lastIndexOf(k, m.index)))
+    const ends = [html.indexOf('</table>', m.index), ...STARTS.map((k) => html.indexOf(k, m.index))].filter((x) => x > 0)
+    const to = Math.min(m.index + 3000, ...ends)
+    const block = html.slice(Math.max(0, from), to)
+    const names = [...block.matchAll(/<a [^>]*title="([^"]+)"[^>]*>/g)]
+      .map((x) => decode(x[1]))
+      .filter((t) => !/^(Special|File|Category|Template|Help):|\(page does not exist\)|Twitch|YouTube|VOD|Kick/i.test(t))
+    const teams = [...new Set(names)].filter((n) => !/\/|20\d\d|Stage|Season|Split|Cup|League|Championship|Masters|Series|Open|Tour|Qualifier|Game Changers|VCT|Champions/i.test(n) || team.test(n))
+    const tournament = names.find((n) => /20\d\d|Stage|Season|Split|Cup|League|Championship|Masters|Series|Open|Tour|Qualifier|Game Changers|VCT|Champions|\//i.test(n) && !team.test(n))
+    const ours = teams.find((t) => team.test(t))
+    const other = teams.find((t) => t !== ours)
+    if (!ours || !other) continue
+    const score = strip(block).match(/\b(\d{1,2})\s*:\s*(\d{1,2})\b/)
+    const start = new Date(ts * 1000).toISOString()
+    const id = `lq-${wiki}-${ts}-${other}`.toLowerCase().replace(/[^\w-]+/g, '-')
+    if (seen.has(id)) continue
+    seen.add(id)
+    const done = ts * 1000 < Date.now() - 3 * 3600e3
+    out.push({
+      id,
+      section: 'esport',
+      title: `${ours} – ${other}`,
+      start,
+      competition: (tournament ?? '').replace(/_/g, ' ').replace(/\//g, ' · '),
+      tag,
+      result: done && score ? `${score[1]}–${score[2]}` : undefined,
     })
-    .filter((e) => e.start)
+  }
+  return out
 }
 
-async function valorant() {
-  const base = 'https://vlrggapi.vercel.app/match'
-  const [up, res] = await Promise.all([json(`${base}?q=upcoming`), json(`${base}?q=results`).catch(() => ({}))])
-  const teams = new Set([...(up.data?.segments ?? []), ...(res.data?.segments ?? [])].flatMap((m) => [m.team1, m.team2]))
-  console.log(`  vlr : ${up.data?.segments?.length ?? 0} à venir, ${res.data?.segments?.length ?? 0} résultats ; équipes KC/GM vues : ${JSON.stringify([...teams].filter((t) => /karmine|gentle|kc|m8/i.test(t ?? '')))}`)
-  return [...parseVlr(up, false), ...parseVlr(res, true)]
+async function liquipedia() {
+  const all = []
+  for (const [i, src] of LIQUIPEDIA_PAGES.entries()) {
+    if (i > 0) await new Promise((r) => setTimeout(r, 31000)) // 1 requête / 30 s
+    const url = `https://liquipedia.net/${src.wiki}/api.php?action=parse&format=json&prop=text&page=${src.page}`
+    try {
+      const j = await json(url, { 'User-Agent': 'mon-calendrier/1.0 (calendrier perso, 1 lecture par jour)', 'Accept-Encoding': 'gzip' })
+      if (j.error) throw new Error(j.error.info)
+      const html = j.parse?.text?.['*'] ?? ''
+      const list = parseLiquipedia(html, src)
+      const stamps = (html.match(/data-timestamp=/g) ?? []).length
+      console.log(`  liquipedia ${src.wiki}/${src.page} : ${list.length} matchs (${stamps} horodatages dans la page)`)
+      if (!list.length && stamps) {
+        const k = html.indexOf('data-timestamp=')
+        console.log(`  extrait : ${JSON.stringify(html.slice(Math.max(0, k - 1500), k + 1500))}`)
+      }
+      all.push(...list)
+    } catch (e) {
+      console.warn(`  liquipedia ${src.wiki}/${src.page} : ${e.message}`)
+    }
+  }
+  if (!all.length) throw new Error('aucun match trouvé sur Liquipedia')
+  return all
 }
 
 /** MotoGP — API publique utilisée par motogp.com (Pulselive, non documentée) */
@@ -285,10 +334,9 @@ async function cinema() {
 }
 
 // À brancher plus tard (à vérifier) :
-//  - Gentlemates sur leurs autres jeux (Rocket League, Fortnite…) : pas de source gratuite trouvée
-const sources = { f1, psg, karmineLol, valorant, motogp, cinema }
+const sources = { f1, psg, karmineLol, liquipedia, motogp, cinema }
 // Préfixe des ids de chaque source : si une source échoue, on garde ses anciens événements.
-const PREFIX = { f1: ['f1-'], psg: ['fx-', 'fd-', 'tsdb-'], karmineLol: ['lol-'], valorant: ['vlr-'], motogp: ['motogp-'], cinema: ['allocine-', 'tmdb-'] }
+const PREFIX = { f1: ['f1-'], psg: ['fx-', 'fd-', 'tsdb-'], karmineLol: ['lol-'], liquipedia: ['lq-'], motogp: ['motogp-'], cinema: ['allocine-', 'tmdb-'] }
 
 
 if (process.argv[1]?.endsWith('fetch-sports.mjs')) await run()
