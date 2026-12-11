@@ -7,7 +7,8 @@ import type { WorkTask } from '../types'
 export default function Recap() {
   const { data } = useStore()
   const [copied, setCopied] = useState(false)
-  const thisMon = mondayOf(new Date())
+  // Bascule le samedi : à partir du samedi, « cette semaine » = celle qui vient.
+  const thisMon = mondayOf(addDays(new Date(), 2))
   const lastMon = addDays(thisMon, -7)
   const inRange = (t: WorkTask, from: Date, days: number) => t.date >= dayKey(from) && t.date < dayKey(addDays(from, days))
 
@@ -17,7 +18,7 @@ export default function Recap() {
     `✅ Fait la semaine du ${dayLabel(lastMon)}`,
     ...(done.length ? done.map((t) => `- ${t.text}`) : ['- (rien de noté)']),
     '',
-    `📋 Prévu cette semaine`,
+    `📋 Prévu la semaine du ${dayLabel(thisMon)}`,
     ...(planned.length ? planned.map((t) => `- ${t.text}`) : ['- (rien de prévu)']),
   ].join('\n')
 
