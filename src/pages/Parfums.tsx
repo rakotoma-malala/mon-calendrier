@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { uid, useStore } from '../store'
 import { Empty } from '../components'
 import { dayLabel, keyToDate, today } from '../dates'
@@ -71,7 +71,7 @@ function Card({ p, onEdit, extra }: { p: Perfume; onEdit: () => void; extra?: Re
       <div className="perfume-body">
         <strong>{p.name}</strong>
         <span className="muted">{[p.brand, p.size].filter(Boolean).join(' · ')}</span>
-        {p.description && <p>{p.description}</p>}
+        {p.description ? <p>{p.description}</p> : !p.notes.top && !p.notes.heart && <p className="muted">Notes à compléter (Modifier).</p>}
         {notes.map(([k, v]) => <span key={k} className="note"><b>{k}</b> {v}</span>)}
         {(p.seasons.length > 0 || p.moments.length > 0) && <span className="muted">{[...p.seasons, ...p.moments].join(' · ')}</span>}
         <div className="row">
@@ -103,6 +103,14 @@ export default function Parfums() {
   }
   const remove = (id: string) => { update((d) => ({ ...d, perfumes: d.perfumes.filter((x) => x.id !== id) })); setEditing(null) }
   const wear = (id: string) => update((d) => ({ ...d, perfumeLog: { ...d.perfumeLog, [today()]: id } }))
+  const [toImport, setToImport] = useState<Omit<Perfume, 'id' | 'addedAt'>[]>([])
+  useEffect(() => {
+    fetch(`${import.meta.env.BASE_URL}data/parfums-import.json`).then((r) => r.json()).then((j) => setToImport(j.perfumes ?? [])).catch(() => {})
+  }, [])
+  const key = (p: { name: string; brand: string }) => `${p.brand}|${p.name}`.toLowerCase()
+  const missing = toImport.filter((p) => !data.perfumes.some((x) => key(x) === key(p)))
+  const importAll = () =>
+    update((d) => ({ ...d, perfumes: [...d.perfumes, ...missing.map((p) => ({ ...p, id: uid(), addedAt: today() }))] }))
   const todayId = data.perfumeLog[today()]
   const todayP = data.perfumes.find((p) => p.id === todayId)
   const history = Object.entries(data.perfumeLog).sort(([a], [b]) => b.localeCompare(a)).slice(0, 14)
@@ -120,6 +128,12 @@ export default function Parfums() {
           <button key={k} className={k === tab ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>
+
+      {missing.length > 0 && (
+        <button className="add-wide" onClick={importAll}>
+          ⬇️ Importer ma garde‑robe Fragrantica ({missing.length} parfums)
+        </button>
+      )}
 
       {tab === 'jour' && (
         <>
