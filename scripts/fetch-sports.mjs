@@ -64,7 +64,7 @@ async function psg() {
     const d = (n) => new Date(Date.now() + n * 86400e3).toISOString().slice(0, 10)
     return parseFootballData(await json(`https://api.football-data.org/v4/teams/${PSG_FD}/matches?dateFrom=${d(-60)}&dateTo=${d(120)}`, { 'X-Auth-Token': key }))
   }
-  const base = 'https://www.thesportsdb.com/api/v1/json/3'
+  const base = 'https://www.thesportsdb.com/api/v1/json/123'
   const [next, last] = await Promise.all([json(`${base}/eventsnext.php?id=${PSG_TSDB}`), json(`${base}/eventslast.php?id=${PSG_TSDB}`)])
   return parseTheSportsDb([...(next.events ?? []), ...(last.results ?? [])])
 }
