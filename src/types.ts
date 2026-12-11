@@ -1,4 +1,4 @@
-export type SectionId = 'foot' | 'esport' | 'moto' | 'medias' | 'jeux' | 'sorties' | 'travail'
+export type SectionId = 'foot' | 'esport' | 'moto' | 'medias' | 'jeux' | 'parfum' | 'sorties' | 'travail'
 
 export interface Section {
   id: SectionId
@@ -69,6 +69,20 @@ export interface GenshinState {
   resin?: { value: number; at: string }
 }
 
+export interface Perfume {
+  id: string
+  name: string
+  brand: string
+  list: 'collection' | 'wishlist'
+  description?: string
+  notes: { top: string; heart: string; base: string }
+  seasons: string[] // Printemps, Été, Automne, Hiver
+  moments: string[] // Journée, Soirée, Bureau, Rendez‑vous…
+  size?: string // "100 ml", "décant 10 ml"
+  photo?: string // image compressée (data URL)
+  addedAt: string
+}
+
 export interface AppData {
   version: 1
   events: UserEvent[]
@@ -76,4 +90,7 @@ export interface AppData {
   medias: Media[]
   games: Game[]
   genshin: GenshinState
+  perfumes: Perfume[]
+  /** Parfum du jour : AAAA-MM-JJ → id du parfum */
+  perfumeLog: Record<string, string>
 }

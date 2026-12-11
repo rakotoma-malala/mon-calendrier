@@ -8,6 +8,7 @@ import Medias from './Medias'
 import Sorties from './Sorties'
 import Travail from './Travail'
 import Jeux from './Jeux'
+import Parfums from './Parfums'
 
 export default function Sections() {
   const [open, setOpen] = useState<SectionId | null>(null)
@@ -20,7 +21,7 @@ export default function Sections() {
     return (
       <>
         <Header title={title} back={back} />
-        {open === 'medias' ? <Medias /> : open === 'jeux' ? <Jeux /> : open === 'sorties' ? <Sorties /> : open === 'travail' ? <Travail /> : <SportSection section={open} />}
+        {open === 'medias' ? <Medias /> : open === 'jeux' ? <Jeux /> : open === 'parfum' ? <Parfums /> : open === 'sorties' ? <Sorties /> : open === 'travail' ? <Travail /> : <SportSection section={open} />}
       </>
     )
   }

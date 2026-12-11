@@ -26,7 +26,7 @@ export default function Medias() {
 
   const now = Date.now()
   const films = sports
-    .filter((s) => s.tag === 'Cinéma' && Math.abs(new Date(s.start).getTime() - now) < 8 * 86400e3)
+    .filter((s) => s.tag === 'Cinéma' && new Date(s.start).getTime() > now - 7 * 86400e3)
     .sort((a, b) => a.start.localeCompare(b.start))
   const has = (t: string) => data.medias.some((m) => m.title.toLowerCase() === t.toLowerCase())
   const addFilm = (t: string) =>
@@ -36,18 +36,26 @@ export default function Medias() {
     <>
       {films.length > 0 && (
         <section className="card">
-          <h2>🎬 Au cinéma cette semaine</h2>
-          <ul className="tasks">
-            {films.map((f) => {
-              const t = f.title.replace(/^🎬\s*/, '')
-              return (
-                <li key={f.id}>
-                  <span className="grow">{t} <span className="muted">· {new Date(f.start).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })}</span></span>
-                  {has(t) ? <span className="muted">✓</span> : <button className="link" onClick={() => addFilm(t)}>+ À voir</button>}
-                </li>
-              )
-            })}
-          </ul>
+          <h2>🎬 Au cinéma</h2>
+          {[...new Set(films.map((f) => f.start.slice(0, 10)))].map((wed) => (
+            <div key={wed}>
+              <h3 className="cine-week">
+                {new Date(`${wed}T12:00:00`).getTime() > now ? 'Semaine prochaine' : 'Cette semaine'} · sortie le{' '}
+                {new Date(`${wed}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}
+              </h3>
+              <ul className="tasks">
+                {films.filter((f) => f.start.startsWith(wed)).map((f) => {
+                  const t = f.title.replace(/^🎬\s*/, '')
+                  return (
+                    <li key={f.id}>
+                      <span className="grow">{t}</span>
+                      {has(t) ? <span className="muted">✓</span> : <button className="link" onClick={() => addFilm(t)}>+ À voir</button>}
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          ))}
         </section>
       )}
       <div className="chips">

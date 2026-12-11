@@ -28,15 +28,15 @@ export default function Sorties() {
   return (
     <>
       <form className="card form" onSubmit={(e) => (e.preventDefault(), add())}>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex. Resto avec Léa" />
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex. Resto avec Léa, rdv médecin…" />
         <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
         <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (facultatif)" />
         <button>Ajouter</button>
       </form>
       <h2 className="day">À venir</h2>
-      {items.some((i) => i.start >= now) ? <ul className="list">{items.filter((i) => i.start >= now).map((i) => <ItemRow key={i.id} item={i} />)}</ul> : <Empty>Aucune sortie prévue.</Empty>}
+      {items.some((i) => i.start >= now) ? <ul className="list">{items.filter((i) => i.start >= now).map((i) => <ItemRow key={i.id} item={i} />)}</ul> : <Empty>Rien de prévu.</Empty>}
       <h2 className="day">Déjà faites</h2>
-      {items.some((i) => i.start < now) ? <ul className="list">{items.filter((i) => i.start < now).reverse().map((i) => <ItemRow key={i.id} item={i} />)}</ul> : <Empty>Pas encore de souvenirs.</Empty>}
+      {items.some((i) => i.start < now) ? <ul className="list">{items.filter((i) => i.start < now).reverse().map((i) => <ItemRow key={i.id} item={i} />)}</ul> : <Empty>Rien pour l'instant.</Empty>}
     </>
   )
 }

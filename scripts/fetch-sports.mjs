@@ -315,15 +315,26 @@ async function cinema() {
   const now = new Date()
   const wedDate = new Date(now); wedDate.setUTCDate(now.getUTCDate() - ((now.getUTCDay() + 4) % 7))
   const wednesday = wedDate.toISOString().slice(0, 10)
-  try {
-    const r = await fetch('https://www.allocine.fr/film/sorties-semaine/', { headers: { 'User-Agent': 'Mozilla/5.0 (mon-calendrier, appli perso)', 'Accept-Language': 'fr-FR' } })
-    const html = await r.text()
-    const list = parseAllocine(html, wednesday)
-    console.log(`  allociné : HTTP ${r.status}, ${list.length} films`)
-    if (list.length) return list
-  } catch (e) {
-    console.warn(`  allociné : ${e.message}`)
+  // Cette semaine + la semaine suivante (pages « agenda » d'AlloCiné, une par mercredi de sortie).
+  const nextWed = new Date(wedDate.getTime() + 7 * 86400e3).toISOString().slice(0, 10)
+  const weeks = [
+    { wed: wednesday, urls: [`https://www.allocine.fr/film/agenda/sem-${wednesday}/`, 'https://www.allocine.fr/film/sorties-semaine/'] },
+    { wed: nextWed, urls: [`https://www.allocine.fr/film/agenda/sem-${nextWed}/`] },
+  ]
+  const films = []
+  for (const w of weeks) {
+    for (const url of w.urls) {
+      try {
+        const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (mon-calendrier, appli perso)', 'Accept-Language': 'fr-FR' } })
+        const list = r.ok ? parseAllocine(await r.text(), w.wed) : []
+        console.log(`  allociné ${w.wed} : HTTP ${r.status}, ${list.length} films (${url})`)
+        if (list.length) { films.push(...list); break }
+      } catch (e) {
+        console.warn(`  allociné ${w.wed} : ${e.message}`)
+      }
+    }
   }
+  if (films.length) return films
   const key = process.env.TMDB_API_KEY
   if (!key) throw new Error('AlloCiné vide et pas de TMDB_API_KEY')
   // Les films sortent le mercredi en France : du mercredi de cette semaine au mardi d'après le prochain mercredi.

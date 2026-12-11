@@ -49,6 +49,11 @@ export default function Cartes() {
               <span className="tile-main">{tasks.length ? `${done}/${tasks.length} tâches` : 'Aucune tâche'}</span>
               {tasks.length > 0 && <span className="bar"><i style={{ width: `${(done / tasks.length) * 100}%` }} /></span>}
             </>
+          } else if (s.id === 'parfum') {
+            const p = data.perfumes.find((x) => x.id === data.perfumeLog[today()])
+            body = p
+              ? <span className="tile-main">{p.name}<small>{p.brand}</small></span>
+              : <span className="tile-main muted">Pas encore choisi</span>
           } else if (s.id === 'medias') {
             body = reading.length
               ? <span className="tile-main">{reading[0].title}<small>{[reading[0].progress, reading.length > 1 && `+${reading.length - 1}`].filter(Boolean).join(' · ')}</small></span>

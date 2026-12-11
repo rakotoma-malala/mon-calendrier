@@ -7,7 +7,8 @@ export const SECTIONS: Section[] = [
   { id: 'moto', label: 'Sport auto/moto', emoji: '🏎️', color: '#e5484d' },
   { id: 'medias', label: 'Séries / Films / Livres', emoji: '📺', color: '#f76b15' },
   { id: 'jeux', label: 'Jeux vidéo', emoji: '🕹️', color: '#12a594' },
-  { id: 'sorties', label: 'Sorties entre amis', emoji: '🍻', color: '#30a46c' },
+  { id: 'parfum', label: 'Parfums', emoji: '🌸', color: '#d6409f' },
+  { id: 'sorties', label: 'Perso', emoji: '🙋', color: '#30a46c' },
   { id: 'travail', label: 'Travail', emoji: '💼', color: '#8d8d86' },
 ]
 

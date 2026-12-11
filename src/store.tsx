@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { AppData, SportEvent } from './types'
 
 const KEY = 'mon-calendrier:v1'
-const empty: AppData = { version: 1, events: [], tasks: [], medias: [], games: [], genshin: { checks: {} } }
+const empty: AppData = { version: 1, events: [], tasks: [], medias: [], games: [], genshin: { checks: {} }, perfumes: [], perfumeLog: {} }
 
 function load(): AppData {
   try {

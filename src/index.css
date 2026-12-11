@@ -137,3 +137,16 @@ ul { list-style: none; margin: 0; padding: 0; }
 .advice { padding-left: 18px; list-style: disc; font-size: 14px; display: flex; flex-direction: column; gap: 2px; }
 label.grow { display: flex; align-items: center; gap: 8px; }
 label.grow input { flex: 1; }
+.cine-week { font-size: 13px; color: var(--muted); margin: 12px 0 2px; font-weight: 600; }
+
+/* Parfums */
+.chips.wrap { flex-wrap: wrap; overflow: visible; }
+.add-wide { width: 100%; margin-bottom: 12px; padding: 12px; }
+.photo-pick { display: grid; place-items: center; height: 180px; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); cursor: pointer; overflow: hidden; }
+.photo-pick img { height: 100%; width: 100%; object-fit: contain; }
+.perfume { display: flex; gap: 12px; align-items: flex-start; }
+.perfume > img, .perfume-ph { width: 84px; height: 112px; flex: none; object-fit: cover; border-radius: 10px; background: var(--line); display: grid; place-items: center; font-size: 28px; }
+.perfume-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.perfume-body p { margin: 4px 0; font-size: 14px; }
+.perfume-body .row { margin: 4px 0 0; }
+.note { font-size: 13px; } .note b { font-weight: 600; color: var(--muted); margin-right: 4px; }
