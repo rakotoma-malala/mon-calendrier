@@ -117,7 +117,10 @@ async function psg() {
       // Page HTML : on cherche le lien d'abonnement (.ics ou webcal://)
       const links = [...text.matchAll(/(?:href|value|data-[\w-]+)=["']([^"']*(?:\.ics|webcal:|\/ics\/|calendar)[^"']*)["']/gi)].map((m) => m[1])
       console.log(`  fixtur.es : liens candidats ${JSON.stringify(links.slice(0, 8))}`)
-      const ics = links.find((l) => /\.ics|webcal:/i.test(l))
+      // Le lien est construit en JavaScript : on cherche une adresse ics.fixtur.es dans la page, sinon le format habituel.
+      const inPage = text.match(/(?:https?:|webcal:)?\/\/ics\.fixtur\.es\/[^"'\s<>\\]+/i)?.[0]
+      const ics = links.find((l) => /\.ics|webcal:/i.test(l)) ?? inPage ?? 'https://ics.fixtur.es/v2/paris-saint-germain.ics'
+      console.log(`  fixtur.es : calendrier essayé ${ics}`)
       if (ics) {
         const url = new URL(ics.replace(/^webcal:/i, 'https:'), page).href
         r = await fetch(url, { headers: UA })
@@ -202,26 +205,29 @@ async function valorant() {
 }
 
 /** MotoGP — API publique utilisée par motogp.com (Pulselive, non documentée) */
+const titleCase = (t) => t.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase())
+
 export function parseMotoGp(list) {
   return (Array.isArray(list) ? list : [])
-    .filter((e) => e.date_start && !/test/i.test(e.kind ?? '') && e.test !== true)
-    .map((e) => ({
-      id: `motogp-${e.id}`,
-      section: 'moto',
-      title: e.country?.name ? `GP ${e.country.name}` : (e.name ?? e.sponsored_name ?? 'Grand Prix'),
-      // Pas d'heure de course fiable dans cette liste : on place la course le dimanche (dernier jour) à 14:00 heure de Paris.
-      start: `${String(e.date_end ?? e.date_start).slice(0, 10)}T12:00:00Z`,
-      competition: [e.circuit?.name, e.country?.name].filter(Boolean).join(' · '),
-      tag: 'MotoGP',
-    }))
+    .filter((e) => /GRAND PRIX/i.test(e.name ?? '') && e.date_end && (e.kind ?? 'GP') !== 'TEST')
+    .map((e) => {
+      const place = (e.name.match(/GRAND PRIX OF (?:THE )?(.+)$/i)?.[1] ?? e.name).trim()
+      return {
+        id: `motogp-${e.id}`,
+        section: 'moto',
+        title: `GP ${titleCase(place)}`,
+        // La liste ne donne pas l'heure de la course : on la place le dimanche (dernier jour) à 14:00, heure de Paris.
+        start: `${String(e.date_end).slice(0, 10)}T13:00:00Z`,
+        competition: e.status === 'FINISHED' ? 'MotoGP · terminé' : 'MotoGP',
+        tag: 'MotoGP',
+      }
+    })
 }
 
 async function motogp() {
   const year = new Date().getUTCFullYear()
   const base = 'https://api.motogp.pulselive.com/motogp/v1'
   const list = await json(`${base}/events?seasonYear=${year}`).catch(() => json(`${base}/events?seasonYear=${year + 1}`))
-  console.log(`  motogp : exemple ${JSON.stringify((list ?? []).slice(0, 2).map(({ id, name, kind, test, type, status, date_start, date_end, short_name }) => ({ id, name, kind, test, type, status, date_start, date_end, short_name })))}`)
-  console.log(`  motogp : noms ${JSON.stringify((list ?? []).map((e) => e.name).slice(0, 40))}`)
   return parseMotoGp(list)
 }
 
