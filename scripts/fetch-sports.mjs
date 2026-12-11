@@ -58,7 +58,66 @@ export function parseTheSportsDb(list) {
   }))
 }
 
+/** Lecture minimale d'un calendrier ICS (VEVENT : UID, DTSTART, SUMMARY, LOCATION) */
+export function parseIcs(text) {
+  const lines = text.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '').split(/\r?\n/)
+  const out = []
+  let cur = null
+  for (const l of lines) {
+    if (l === 'BEGIN:VEVENT') cur = {}
+    else if (l === 'END:VEVENT') { if (cur) out.push(cur); cur = null }
+    else if (cur) {
+      const i = l.indexOf(':')
+      if (i < 0) continue
+      const [key, ...params] = l.slice(0, i).split(';')
+      cur[key] = { value: l.slice(i + 1).replace(/\\([,;\\])/g, '$1').replace(/\\n/gi, ' '), params }
+    }
+  }
+  return out.map((e) => ({ uid: e.UID?.value, summary: e.SUMMARY?.value ?? '', location: e.LOCATION?.value, start: icsDate(e.DTSTART) }))
+}
+
+function icsDate(f) {
+  if (!f) return undefined
+  const m = f.value.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?/)
+  if (!m) return undefined
+  const [, y, mo, d, h = '12', mi = '00', se = '00', z] = m
+  const iso = `${y}-${mo}-${d}T${h}:${mi}:${se}`
+  if (z) return `${iso}Z`
+  // Heure locale avec TZID (Europe/Paris en pratique) : on applique le décalage de Paris à cette date.
+  const tz = f.params.find((p) => p.startsWith('TZID='))?.slice(5) ?? 'Europe/Paris'
+  const guess = new Date(`${iso}Z`)
+  const local = new Date(guess.toLocaleString('en-US', { timeZone: tz }))
+  return new Date(guess.getTime() - (local.getTime() - guess.getTime())).toISOString()
+}
+
+/** Score dans un titre ICS du type « PSG - Lyon (2-1) » ou « PSG 2 - 1 Lyon » */
+export function parseFixtures(ics) {
+  return parseIcs(ics).filter((e) => e.start).map((e) => {
+    const score = e.summary.match(/\((\d+)\s*[-–]\s*(\d+)\)/) ?? e.summary.match(/\s(\d+)\s*[-–]\s*(\d+)\s/)
+    const title = e.summary.replace(/\s*\(\d+\s*[-–]\s*\d+\)/, '').replace(/^[^\p{L}]+/u, '').trim()
+    return {
+      id: `fx-${e.uid ?? e.start}`,
+      section: 'foot',
+      title: title.replace(/\s+-\s+/, ' – '),
+      start: e.start,
+      competition: e.location ?? '',
+      result: score ? `${score[1]}–${score[2]}` : undefined,
+    }
+  })
+}
+
 async function psg() {
+  // Source principale : calendrier fixtur.es (lien donné par l'utilisateur).
+  try {
+    const r = await fetch('https://fixtur.es/up-to-date?path=paris-saint-germain', { headers: { 'User-Agent': 'mon-calendrier (appli perso)' } })
+    const text = await r.text()
+    if (!r.ok || !text.includes('BEGIN:VCALENDAR')) throw new Error(`fixtur.es : HTTP ${r.status}, pas un calendrier ICS (début : ${JSON.stringify(text.slice(0, 120))})`)
+    const list = parseFixtures(text)
+    if (list.length) return list
+    throw new Error('fixtur.es : calendrier vide')
+  } catch (e) {
+    console.warn(`  ${e.message} → source de secours`)
+  }
   const key = process.env.FOOTBALL_DATA_KEY
   if (key) {
     const d = (n) => new Date(Date.now() + n * 86400e3).toISOString().slice(0, 10)
@@ -71,7 +130,7 @@ async function psg() {
 
 /** Karmine Corp (LoL) — API publique de lolesports.com (clé partagée publiée par le site lui‑même) */
 const LOLESPORTS_KEY = '0TvQnueqKa5mxJntVWt0w4LpLfEkrV1Ta8rQBb9Z'
-const isKC = (t) => /karmine/i.test(t?.name ?? '') || /^KC/.test(t?.code ?? '')
+const isKC = (t) => /karmine|gentlemates/i.test(t?.name ?? '') || /^KC/.test(t?.code ?? '') || t?.code === 'M8'
 
 export function parseLolSchedule(j) {
   return (j.data?.schedule?.events ?? [])
@@ -100,12 +159,85 @@ async function karmineLol() {
   return [...new Map(all.map((e) => [e.id, e])).values()]
 }
 
+/** Valorant : Karmine Corp GC + Gentlemates — vlrggapi (non officielle, reprend vlr.gg) */
+const VAL_TEAMS = /karmine corp gc|gentlemates/i
+export function parseVlr(j, done) {
+  return (j.data?.segments ?? [])
+    .filter((m) => VAL_TEAMS.test(m.team1 ?? '') || VAL_TEAMS.test(m.team2 ?? ''))
+    .map((m) => {
+      const ts = m.unix_timestamp ? new Date(String(m.unix_timestamp).replace(' ', 'T') + (/\d{4}-/.test(String(m.unix_timestamp)) ? 'Z' : '')) : null
+      const start = ts && !isNaN(ts) ? ts.toISOString() : typeof m.unix_timestamp === 'number' ? new Date(m.unix_timestamp * 1000).toISOString() : undefined
+      return {
+        id: `vlr-${m.match_page ?? `${m.team1}-${m.team2}-${start}`}`.replace(/[^\w-]/g, ''),
+        section: 'esport',
+        title: `${m.team1} – ${m.team2}`,
+        start,
+        competition: [m.match_event ?? m.tournament_name, m.match_series ?? m.round_info].filter(Boolean).join(' · '),
+        tag: 'Valorant',
+        result: done && m.score1 != null ? `${m.score1}–${m.score2}` : undefined,
+      }
+    })
+    .filter((e) => e.start)
+}
+
+async function valorant() {
+  const base = 'https://vlrggapi.vercel.app/match'
+  const [up, res] = await Promise.all([json(`${base}?q=upcoming`), json(`${base}?q=results`).catch(() => ({}))])
+  return [...parseVlr(up, false), ...parseVlr(res, true)]
+}
+
+/** MotoGP — API publique utilisée par motogp.com (Pulselive, non documentée) */
+export function parseMotoGp(list) {
+  return (Array.isArray(list) ? list : [])
+    .filter((e) => e.date_start && !/test/i.test(e.kind ?? '') && e.test !== true)
+    .map((e) => ({
+      id: `motogp-${e.id}`,
+      section: 'moto',
+      title: e.country?.name ? `GP ${e.country.name}` : (e.name ?? e.sponsored_name ?? 'Grand Prix'),
+      // Pas d'heure de course fiable dans cette liste : on place la course le dimanche (dernier jour) à 14:00 heure de Paris.
+      start: `${String(e.date_end ?? e.date_start).slice(0, 10)}T12:00:00Z`,
+      competition: [e.circuit?.name, e.country?.name].filter(Boolean).join(' · '),
+      tag: 'MotoGP',
+    }))
+}
+
+async function motogp() {
+  const year = new Date().getUTCFullYear()
+  const base = 'https://api.motogp.pulselive.com/motogp/v1'
+  const list = await json(`${base}/events?seasonYear=${year}`).catch(() => json(`${base}/events?seasonYear=${year + 1}`))
+  return parseMotoGp(list)
+}
+
+/** Sorties cinéma de la semaine en France — TMDB (clé gratuite, secret TMDB_API_KEY) */
+export function parseTmdb(j) {
+  return (j.results ?? []).filter((f) => f.release_date).slice(0, 15).map((f) => ({
+    id: `tmdb-${f.id}`,
+    section: 'medias',
+    title: `🎬 ${f.title}`,
+    start: `${f.release_date}T09:00:00Z`,
+    competition: 'Sortie cinéma',
+    tag: 'Cinéma',
+  }))
+}
+
+async function cinema() {
+  const key = process.env.TMDB_API_KEY
+  if (!key) throw new Error('TMDB_API_KEY manquant')
+  // Les films sortent le mercredi en France : on prend du mercredi dernier au mardi d'après le prochain mercredi.
+  const now = new Date()
+  const wed = new Date(now); wed.setUTCDate(now.getUTCDate() - ((now.getUTCDay() + 4) % 7))
+  const from = wed.toISOString().slice(0, 10)
+  const to = new Date(wed.getTime() + 13 * 86400e3).toISOString().slice(0, 10)
+  const url = `https://api.themoviedb.org/3/discover/movie?language=fr-FR&region=FR&with_release_type=3&sort_by=popularity.desc&release_date.gte=${from}&release_date.lte=${to}`
+  const auth = key.length > 40 ? { Authorization: `Bearer ${key}` } : {}
+  return parseTmdb(await json(key.length > 40 ? url : `${url}&api_key=${key}`, auth))
+}
+
 // À brancher plus tard (à vérifier) :
-//  - Karmine Corp GC (Valorant Game Changers) et Gentlemates : pas d'API gratuite fiable trouvée (Liquipedia/vlr.gg = scraping)
-//  - MotoGP : pas d'API officielle gratuite connue
-const sources = { f1, psg, karmineLol }
+//  - Gentlemates sur leurs autres jeux (Rocket League, Fortnite…) : pas de source gratuite trouvée
+const sources = { f1, psg, karmineLol, valorant, motogp, cinema }
 // Préfixe des ids de chaque source : si une source échoue, on garde ses anciens événements.
-const PREFIX = { f1: ['f1-'], psg: ['fd-', 'tsdb-'], karmineLol: ['lol-'] }
+const PREFIX = { f1: ['f1-'], psg: ['fx-', 'fd-', 'tsdb-'], karmineLol: ['lol-'], valorant: ['vlr-'], motogp: ['motogp-'], cinema: ['tmdb-'] }
 
 
 if (process.argv[1]?.endsWith('fetch-sports.mjs')) await run()

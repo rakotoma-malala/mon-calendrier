@@ -30,6 +30,7 @@ jobs:
       - run: npm ci
       - run: node scripts/fetch-sports.mjs
         env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }} # sorties cinéma (clé gratuite themoviedb.org)
           FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }} # facultatif : sans clé, TheSportsDB (5 derniers + 5 prochains)
       - run: node scripts/fetch-genshin.mjs
         env:

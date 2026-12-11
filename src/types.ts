@@ -16,10 +16,10 @@ export interface UserEvent {
   note?: string
 }
 
-/** Match / course récupéré automatiquement (public/data/sports.json) */
+/** Match, course ou sortie ciné récupéré automatiquement (public/data/sports.json) */
 export interface SportEvent {
   id: string
-  section: 'foot' | 'esport' | 'moto'
+  section: 'foot' | 'esport' | 'moto' | 'medias'
   title: string
   start: string // ISO
   competition: string
