@@ -46,6 +46,7 @@ function Editor({ initial, onSave, onCancel, onDelete }: { initial: Perfume; onS
       </label>
       <input value={p.name} onChange={(e) => set({ name: e.target.value })} placeholder="Nom (ex. Sauvage Elixir)" />
       <input value={p.brand} onChange={(e) => set({ brand: e.target.value })} placeholder="Marque (ex. Dior)" />
+      <input value={p.perfumers ?? ''} onChange={(e) => set({ perfumers: e.target.value })} placeholder="Nez / parfumeur(s) (ex. François Demachy)" />
       {p.list === 'collection' && <input value={p.size ?? ''} onChange={(e) => set({ size: e.target.value })} placeholder="Taille (ex. 100 ml, décant 10 ml)" />}
       <textarea value={p.description ?? ''} onChange={(e) => set({ description: e.target.value })} placeholder="Petite description (ton ressenti, le style…)" />
       <input value={p.notes.top} onChange={(e) => note('top', e.target.value)} placeholder="Notes de tête (ex. bergamote, poivre)" />
@@ -71,6 +72,7 @@ function Card({ p, onEdit, extra }: { p: Perfume; onEdit: () => void; extra?: Re
       <div className="perfume-body">
         <strong>{p.name}</strong>
         <span className="muted">{[p.brand, p.size].filter(Boolean).join(' · ')}</span>
+        {p.perfumers && <span className="muted">👃 {p.perfumers}</span>}
         {p.description ? <p>{p.description}</p> : !p.notes.top && !p.notes.heart && <p className="muted">Notes à compléter (Modifier).</p>}
         {notes.map(([k, v]) => <span key={k} className="note"><b>{k}</b> {v}</span>)}
         {(p.seasons.length > 0 || p.moments.length > 0) && <span className="muted">{[...p.seasons, ...p.moments].join(' · ')}</span>}
@@ -103,7 +105,7 @@ export default function Parfums() {
   }
   const remove = (id: string) => { update((d) => ({ ...d, perfumes: d.perfumes.filter((x) => x.id !== id) })); setEditing(null) }
   const wear = (id: string) => update((d) => ({ ...d, perfumeLog: { ...d.perfumeLog, [today()]: id } }))
-  const [toImport, setToImport] = useState<(Omit<Perfume, 'id' | 'addedAt'> & { aliases?: string[] })[]>([])
+  const [toImport, setToImport] = useState<(Omit<Perfume, 'id' | 'addedAt'> & { aliases?: string[]; replaces?: { top: string } })[]>([])
   useEffect(() => {
     fetch(`${import.meta.env.BASE_URL}data/parfums-import.json`).then((r) => r.json()).then((j) => setToImport(j.perfumes ?? [])).catch(() => {})
   }, [])
@@ -112,21 +114,26 @@ export default function Parfums() {
   const findOwn = (p: (typeof toImport)[number]) => data.perfumes.find((x) => keys(p).includes(key(x)))
   const missing = toImport.filter((p) => !findOwn(p))
   // Fiches déjà là mais incomplètes : on ne remplit que les champs vides, jamais ce que tu as saisi.
-  const fill = (x: Perfume, p: (typeof toImport)[number]): Perfume => ({
+  const fill = (x0: Perfume, p: (typeof toImport)[number]): Perfume => {
+    // Fiche corrigée (ex. EDP → Extrait) : on remplace seulement si les notes sont encore les anciennes importées.
+    const old = p.replaces && x0.notes.top === p.replaces.top
+    const x = old ? { ...x0, name: p.name, description: p.description, notes: p.notes } : x0
+    return {
     ...x,
+    perfumers: x.perfumers || p.perfumers,
     name: x.name === (p.aliases ?? []).find((a) => a.toLowerCase() === x.name.toLowerCase()) ? p.name : x.name,
     description: x.description || p.description,
     notes: { top: x.notes.top || p.notes.top, heart: x.notes.heart || p.notes.heart, base: x.notes.base || p.notes.base },
     seasons: x.seasons.length ? x.seasons : p.seasons,
     moments: x.moments.length ? x.moments : p.moments,
-  })
+  }}
   const incomplete = toImport.filter((p) => { const x = findOwn(p); return x && JSON.stringify(fill(x, p)) !== JSON.stringify(x) })
   const importAll = () =>
     update((d) => ({
       ...d,
       perfumes: [
         ...d.perfumes.map((x) => { const p = toImport.find((q) => keys(q).includes(key(x))); return p ? fill(x, p) : x }),
-        ...missing.map(({ aliases: _a, ...p }) => ({ ...p, id: uid(), addedAt: today() })),
+        ...missing.map(({ aliases: _a, replaces: _r, ...p }) => ({ ...p, id: uid(), addedAt: today() })),
       ],
     }))
   const todayId = data.perfumeLog[today()]

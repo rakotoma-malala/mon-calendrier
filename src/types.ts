@@ -78,6 +78,7 @@ export interface Perfume {
   notes: { top: string; heart: string; base: string }
   seasons: string[] // Printemps, Été, Automne, Hiver
   moments: string[] // Journée, Soirée, Bureau, Rendez‑vous…
+  perfumers?: string // le ou les nez
   size?: string // "100 ml", "décant 10 ml"
   photo?: string // image compressée (data URL)
   addedAt: string

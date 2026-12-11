@@ -1,5 +1,5 @@
 {
- "source": "Garde-robe Fragrantica (capture du 11/12/2026). Notes vérifiées sur les sites des marques et des revendeurs (version eau de parfum) ; quelques-unes de mémoire pour les classiques.",
+ "source": "Garde-robe Fragrantica (capture du 11/12/2026). Notes vérifiées sur les sites des marques et des revendeurs (version eau de parfum) ; quelques-unes de mémoire pour les classiques. Nez : sites des marques, revendeurs et presse spécialisée.",
  "perfumes": [
   {
    "list": "collection",
@@ -17,7 +17,8 @@
    ],
    "moments": [
     "Soirée"
-   ]
+   ],
+   "perfumers": "Christophe Raynaud, Olivier Pescheux, Michel Girard"
   },
   {
    "list": "collection",
@@ -35,7 +36,8 @@
    ],
    "moments": [
     "Journée"
-   ]
+   ],
+   "perfumers": "Jérôme Epinette"
   },
   {
    "list": "collection",
@@ -54,7 +56,8 @@
    "moments": [
     "Journée",
     "Bureau"
-   ]
+   ],
+   "perfumers": "Jérôme Epinette"
   },
   {
    "list": "collection",
@@ -73,7 +76,8 @@
    "moments": [
     "Journée",
     "Sport"
-   ]
+   ],
+   "perfumers": "Alberto Morillas, Harry Fremont"
   },
   {
    "list": "collection",
@@ -91,7 +95,8 @@
    ],
    "moments": [
     "Soirée"
-   ]
+   ],
+   "perfumers": "Marine Mercé"
   },
   {
    "list": "collection",
@@ -129,7 +134,8 @@
    "moments": [
     "Journée",
     "Rendez‑vous"
-   ]
+   ],
+   "perfumers": "Quentin Bisch"
   },
   {
    "list": "collection",
@@ -147,7 +153,8 @@
    ],
    "moments": [
     "Journée"
-   ]
+   ],
+   "perfumers": "Jérôme Epinette"
   },
   {
    "list": "collection",
@@ -166,7 +173,8 @@
    "moments": [
     "Soirée",
     "Rendez‑vous"
-   ]
+   ],
+   "perfumers": "Quentin Bisch, Sonia Constant"
   },
   {
    "list": "collection",
@@ -185,17 +193,18 @@
    "moments": [
     "Soirée",
     "Rendez‑vous"
-   ]
+   ],
+   "perfumers": "Christophe Raynaud, Amandine Clerc-Marie"
   },
   {
    "list": "collection",
    "brand": "Ex Nihilo",
-   "name": "Lust in Paradise",
-   "description": "Floral fruité lumineux : pivoine et litchi sur un fond musqué.",
+   "name": "Lust in Paradise Extrait",
+   "description": "Version Extrait : plus dense et plus fruitée, cassis et rose sur un fond boisé‑musqué.",
    "notes": {
-    "top": "poivre rose",
-    "heart": "pivoine blanche, litchi",
-    "base": "cèdre blanc, musc, ambre"
+    "top": "cassis, poivre rose, gingembre rouge",
+    "heart": "rose, jasmin sambac, pétales de rose",
+    "base": "cèdre, musc, ambre (Ambrofix), akigalawood"
    },
    "seasons": [
     "Printemps",
@@ -204,6 +213,13 @@
    "moments": [
     "Journée",
     "Rendez‑vous"
+   ],
+   "perfumers": "Louise Turner",
+   "replaces": {
+    "top": "poivre rose"
+   },
+   "aliases": [
+    "Lust in Paradise"
    ]
   },
   {
@@ -223,7 +239,8 @@
    "moments": [
     "Journée",
     "Bureau"
-   ]
+   ],
+   "perfumers": "Jérôme Epinette"
   },
   {
    "list": "collection",
@@ -241,7 +258,8 @@
    ],
    "moments": [
     "Journée"
-   ]
+   ],
+   "perfumers": "Antoine Maisondieu"
   },
   {
    "list": "collection",
@@ -258,7 +276,8 @@
    ],
    "moments": [
     "Journée"
-   ]
+   ],
+   "perfumers": "Jérôme Epinette"
   },
   {
    "list": "collection",
@@ -280,7 +299,8 @@
    ],
    "aliases": [
     "Scarlet Sand"
-   ]
+   ],
+   "perfumers": "Jordi Fernández"
   },
   {
    "list": "collection",
@@ -298,7 +318,8 @@
    ],
    "moments": [
     "Soirée"
-   ]
+   ],
+   "perfumers": "Julie Massé"
   },
   {
    "list": "collection",
@@ -316,7 +337,8 @@
    ],
    "moments": [
     "Soirée"
-   ]
+   ],
+   "perfumers": "Caroline Dumur"
   },
   {
    "list": "collection",
@@ -338,7 +360,8 @@
    ],
    "aliases": [
     "Marshmallow Boogie"
-   ]
+   ],
+   "perfumers": "Gabriela Chelariu"
   },
   {
    "list": "wishlist",
@@ -357,7 +380,8 @@
    "moments": [
     "Journée",
     "Bureau"
-   ]
+   ],
+   "perfumers": "Jacques Cavallier Belletrud"
   },
   {
    "list": "wishlist",
@@ -374,7 +398,8 @@
    ],
    "moments": [
     "Journée"
-   ]
+   ],
+   "perfumers": "Jacques Cavallier Belletrud"
   },
   {
    "list": "wishlist",
@@ -393,7 +418,8 @@
    "moments": [
     "Soirée",
     "Rendez‑vous"
-   ]
+   ],
+   "perfumers": "Louise Turner"
   },
   {
    "list": "wishlist",
@@ -412,7 +438,8 @@
    "moments": [
     "Journée",
     "Bureau"
-   ]
+   ],
+   "perfumers": "Jérôme Di Marino"
   },
   {
    "list": "wishlist",
@@ -430,7 +457,8 @@
    ],
    "moments": [
     "Journée"
-   ]
+   ],
+   "perfumers": "François Demachy"
   },
   {
    "list": "wishlist",
@@ -449,7 +477,8 @@
    "moments": [
     "Journée",
     "Bureau"
-   ]
+   ],
+   "perfumers": "Quentin Bisch"
   },
   {
    "list": "wishlist",
@@ -468,7 +497,8 @@
    "moments": [
     "Journée",
     "Soirée"
-   ]
+   ],
+   "perfumers": "Quentin Bisch"
   }
  ]
 }
