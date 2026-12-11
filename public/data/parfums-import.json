@@ -1,30 +1,474 @@
 {
-  "source": "Garde-robe Fragrantica (capture du 11/12/2026). Notes pré-remplies de mémoire quand elles sont connues avec certitude : à vérifier sur Fragrantica.",
-  "perfumes": [
-    { "list": "collection", "brand": "Rabanne", "name": "1 Million", "description": "Épicé et cuiré, sucré‑ambré, très reconnaissable.", "notes": { "top": "mandarine sanguine, pamplemousse, menthe", "heart": "rose, cannelle, épices", "base": "cuir, ambre, bois, patchouli" }, "seasons": ["Automne", "Hiver"], "moments": ["Soirée"] },
-    { "list": "collection", "brand": "Byredo", "name": "Bal d'Afrique", "description": "Agrumes et fleurs sur un fond boisé‑vétiver, solaire et élégant.", "notes": { "top": "bergamote, citron, néroli, tagète", "heart": "violette, jasmin, cyclamen", "base": "vétiver, musc, ambre, cèdre" }, "seasons": ["Printemps", "Été"], "moments": ["Journée"] },
-    { "list": "collection", "brand": "Byredo", "name": "Blanche", "description": "Propre et poudré, effet « linge blanc ».", "notes": { "top": "aldéhydes, rose blanche, poivre rose", "heart": "pivoine, néroli, violette", "base": "santal, musc, bois blonds" }, "seasons": ["Printemps", "Été"], "moments": ["Journée", "Bureau"] },
-    { "list": "collection", "brand": "Calvin Klein", "name": "CK One", "description": "Frais, agrumes et thé, le classique unisexe facile à porter.", "notes": { "top": "citron, bergamote, ananas, mandarine, cardamome", "heart": "muguet, jasmin, violette, rose", "base": "musc, cèdre, santal, ambre" }, "seasons": ["Printemps", "Été"], "moments": ["Journée", "Sport"] },
-    { "list": "collection", "brand": "Rituals", "name": "Cloudscape", "description": "", "notes": { "top": "", "heart": "", "base": "" }, "seasons": [], "moments": [] },
-    { "list": "collection", "brand": "Yves Rocher", "name": "Eau Fraîche Pétillante", "description": "", "notes": { "top": "", "heart": "", "base": "" }, "seasons": [], "moments": [] },
-    { "list": "collection", "brand": "Ex Nihilo", "name": "Fleur Narcotique", "description": "Floral fruité lumineux, pivoine et litchi.", "notes": { "top": "litchi, pêche, bergamote", "heart": "pivoine, jasmin, fleur d'oranger", "base": "mousse, musc, bois" }, "seasons": ["Printemps", "Été"], "moments": ["Journée", "Rendez‑vous"] },
-    { "list": "collection", "brand": "Byredo", "name": "Gypsy Water", "description": "Boisé frais, pin et encens, ambiance feu de camp en forêt.", "notes": { "top": "bergamote, citron, poivre, genièvre", "heart": "encens, aiguilles de pin, iris", "base": "ambre, vanille, santal" }, "seasons": ["Printemps", "Automne"], "moments": ["Journée"] },
-    { "list": "collection", "brand": "Jean Paul Gaultier", "name": "La Belle Le Parfum", "description": "", "notes": { "top": "", "heart": "", "base": "" }, "seasons": [], "moments": [] },
-    { "list": "collection", "brand": "Lancôme", "name": "La Nuit Trésor", "description": "Gourmand et floral, rose et praliné, chaleureux.", "notes": { "top": "poire, litchi, framboise, bergamote", "heart": "rose, orchidée, jasmin", "base": "praliné, vanille, patchouli, encens" }, "seasons": ["Automne", "Hiver"], "moments": ["Soirée", "Rendez‑vous"] },
-    { "list": "collection", "brand": "Ex Nihilo", "name": "Lust in Paradise", "description": "", "notes": { "top": "", "heart": "", "base": "" }, "seasons": [], "moments": [] },
-    { "list": "collection", "brand": "Byredo", "name": "Mojave Ghost", "description": "Floral boisé doux et musqué, discret et lumineux.", "notes": { "top": "ambrette, sapotille", "heart": "magnolia, violette, santal", "base": "cèdre, musc, ambre" }, "seasons": ["Printemps", "Été"], "moments": ["Journée", "Bureau"] },
-    { "list": "collection", "brand": "Essential Parfums", "name": "Nice Bergamote", "description": "Hespéridé autour de la bergamote.", "notes": { "top": "bergamote", "heart": "", "base": "" }, "seasons": ["Printemps", "Été"], "moments": ["Journée"] },
-    { "list": "collection", "brand": "Byredo", "name": "Rose of No Man's Land", "description": "Rose épicée et légère au poivre rose.", "notes": { "top": "poivre rose", "heart": "rose de Turquie, fleur de framboisier", "base": "papyrus, ambre blanc" }, "seasons": ["Printemps"], "moments": ["Journée"] },
-    { "list": "collection", "brand": "Ex Nihilo", "name": "Scarlet Sand", "description": "", "notes": { "top": "", "heart": "", "base": "" }, "seasons": [], "moments": [] },
-    { "list": "collection", "brand": "Giorgio Armani", "name": "Sì Passione", "description": "Fruité floral intense, poire et rose sur fond vanillé.", "notes": { "top": "poire, poivre rose, cassis, pamplemousse", "heart": "rose, jasmin, héliotrope", "base": "vanille, cèdre, notes boisées" }, "seasons": ["Automne", "Hiver"], "moments": ["Soirée"] },
-    { "list": "collection", "brand": "Horace", "name": "Vintage Vanilla", "description": "", "notes": { "top": "", "heart": "", "base": "" }, "seasons": [], "moments": [] },
-    { "list": "collection", "brand": "Kayali", "name": "Marshmallow Boogie", "description": "", "notes": { "top": "", "heart": "", "base": "" }, "seasons": [], "moments": [] },
-    { "list": "wishlist", "brand": "Louis Vuitton", "name": "Imagination", "description": "Agrumes, thé noir et gingembre, frais et lumineux.", "notes": { "top": "cédrat, bergamote, orange", "heart": "gingembre, cannelle, néroli", "base": "ambroxan, gaïac, oliban, thé noir" }, "seasons": ["Printemps", "Été"], "moments": ["Journée", "Bureau"] },
-    { "list": "wishlist", "brand": "Louis Vuitton", "name": "Pacific Chill", "description": "Agrumes et herbes fraîches, très désaltérant.", "notes": { "top": "cédrat, citron, menthe", "heart": "", "base": "" }, "seasons": ["Été"], "moments": ["Journée"] },
-    { "list": "wishlist", "brand": "Tom Ford", "name": "Lost Cherry", "description": "Cerise liquoreuse et amande, gourmand et sensuel.", "notes": { "top": "cerise noire, liqueur de cerise, amande amère", "heart": "rose de Turquie, jasmin sambac", "base": "baume du Pérou, tonka, santal, vétiver, cèdre" }, "seasons": ["Automne", "Hiver"], "moments": ["Soirée", "Rendez‑vous"] },
-    { "list": "wishlist", "brand": "Room 1015", "name": "Wasabi Klub", "description": "", "notes": { "top": "", "heart": "", "base": "" }, "seasons": [], "moments": [] },
-    { "list": "wishlist", "brand": "Dior", "name": "Rouge Trafalgar", "description": "", "notes": { "top": "", "heart": "", "base": "" }, "seasons": [], "moments": [] },
-    { "list": "wishlist", "brand": "Ex Nihilo", "name": "Blue Talisman", "description": "", "notes": { "top": "", "heart": "", "base": "" }, "seasons": [], "moments": [] },
-    { "list": "wishlist", "brand": "Essential Parfums", "name": "Bois Impérial", "description": "Boisé moderne autour de l'akigalawood et du vétiver.", "notes": { "top": "", "heart": "akigalawood, vétiver", "base": "" }, "seasons": ["Automne", "Hiver"], "moments": ["Journée", "Soirée"] }
-  ]
+ "source": "Garde-robe Fragrantica (capture du 11/12/2026). Notes vérifiées sur les sites des marques et des revendeurs (version eau de parfum) ; quelques-unes de mémoire pour les classiques.",
+ "perfumes": [
+  {
+   "list": "collection",
+   "brand": "Rabanne",
+   "name": "1 Million",
+   "description": "Épicé et cuiré, sucré‑ambré, très reconnaissable.",
+   "notes": {
+    "top": "mandarine sanguine, pamplemousse, menthe",
+    "heart": "rose, cannelle, épices",
+    "base": "cuir, ambre, bois, patchouli"
+   },
+   "seasons": [
+    "Automne",
+    "Hiver"
+   ],
+   "moments": [
+    "Soirée"
+   ]
+  },
+  {
+   "list": "collection",
+   "brand": "Byredo",
+   "name": "Bal d'Afrique",
+   "description": "Agrumes et fleurs sur un fond boisé‑vétiver, solaire et élégant.",
+   "notes": {
+    "top": "bergamote, citron, néroli, tagète",
+    "heart": "violette, jasmin, cyclamen",
+    "base": "vétiver, musc, ambre, cèdre"
+   },
+   "seasons": [
+    "Printemps",
+    "Été"
+   ],
+   "moments": [
+    "Journée"
+   ]
+  },
+  {
+   "list": "collection",
+   "brand": "Byredo",
+   "name": "Blanche",
+   "description": "Propre et poudré, effet « linge blanc ».",
+   "notes": {
+    "top": "aldéhydes, rose blanche, poivre rose",
+    "heart": "pivoine, néroli, violette",
+    "base": "santal, musc, bois blonds"
+   },
+   "seasons": [
+    "Printemps",
+    "Été"
+   ],
+   "moments": [
+    "Journée",
+    "Bureau"
+   ]
+  },
+  {
+   "list": "collection",
+   "brand": "Calvin Klein",
+   "name": "CK One",
+   "description": "Frais, agrumes et thé, le classique unisexe facile à porter.",
+   "notes": {
+    "top": "citron, bergamote, ananas, mandarine, cardamome",
+    "heart": "muguet, jasmin, violette, rose",
+    "base": "musc, cèdre, santal, ambre"
+   },
+   "seasons": [
+    "Printemps",
+    "Été"
+   ],
+   "moments": [
+    "Journée",
+    "Sport"
+   ]
+  },
+  {
+   "list": "collection",
+   "brand": "Rituals",
+   "name": "Cloudscape",
+   "description": "Floral crémeux et chaud : pêche, rhum et tubéreuse.",
+   "notes": {
+    "top": "pêche, rhum",
+    "heart": "tubéreuse",
+    "base": "musc, santal, vanille"
+   },
+   "seasons": [
+    "Automne",
+    "Hiver"
+   ],
+   "moments": [
+    "Soirée"
+   ]
+  },
+  {
+   "list": "collection",
+   "brand": "Yves Rocher",
+   "name": "Eau Fraîche Pétillante",
+   "description": "Hespéridé floral léger : citron et baies roses (Yves Rocher ne publie que ces deux notes).",
+   "notes": {
+    "top": "citron, baies roses",
+    "heart": "",
+    "base": ""
+   },
+   "seasons": [
+    "Printemps",
+    "Été"
+   ],
+   "moments": [
+    "Journée",
+    "Sport"
+   ]
+  },
+  {
+   "list": "collection",
+   "brand": "Ex Nihilo",
+   "name": "Fleur Narcotique",
+   "description": "Floral fruité lumineux, pivoine et litchi.",
+   "notes": {
+    "top": "litchi, pêche, bergamote",
+    "heart": "pivoine, jasmin, fleur d'oranger",
+    "base": "mousse, musc, bois"
+   },
+   "seasons": [
+    "Printemps",
+    "Été"
+   ],
+   "moments": [
+    "Journée",
+    "Rendez‑vous"
+   ]
+  },
+  {
+   "list": "collection",
+   "brand": "Byredo",
+   "name": "Gypsy Water",
+   "description": "Boisé frais, pin et encens, ambiance feu de camp en forêt.",
+   "notes": {
+    "top": "bergamote, citron, poivre, genièvre",
+    "heart": "encens, aiguilles de pin, iris",
+    "base": "ambre, vanille, santal"
+   },
+   "seasons": [
+    "Printemps",
+    "Automne"
+   ],
+   "moments": [
+    "Journée"
+   ]
+  },
+  {
+   "list": "collection",
+   "brand": "Jean Paul Gaultier",
+   "name": "La Belle Le Parfum",
+   "description": "Gourmand vanillé et fruité, plus intense que La Belle.",
+   "notes": {
+    "top": "poire",
+    "heart": "vanille",
+    "base": "fève tonka"
+   },
+   "seasons": [
+    "Automne",
+    "Hiver"
+   ],
+   "moments": [
+    "Soirée",
+    "Rendez‑vous"
+   ]
+  },
+  {
+   "list": "collection",
+   "brand": "Lancôme",
+   "name": "La Nuit Trésor",
+   "description": "Gourmand et floral, rose et praliné, chaleureux.",
+   "notes": {
+    "top": "poire, litchi, framboise, bergamote",
+    "heart": "rose, orchidée, jasmin",
+    "base": "praliné, vanille, patchouli, encens"
+   },
+   "seasons": [
+    "Automne",
+    "Hiver"
+   ],
+   "moments": [
+    "Soirée",
+    "Rendez‑vous"
+   ]
+  },
+  {
+   "list": "collection",
+   "brand": "Ex Nihilo",
+   "name": "Lust in Paradise",
+   "description": "Floral fruité lumineux : pivoine et litchi sur un fond musqué.",
+   "notes": {
+    "top": "poivre rose",
+    "heart": "pivoine blanche, litchi",
+    "base": "cèdre blanc, musc, ambre"
+   },
+   "seasons": [
+    "Printemps",
+    "Été"
+   ],
+   "moments": [
+    "Journée",
+    "Rendez‑vous"
+   ]
+  },
+  {
+   "list": "collection",
+   "brand": "Byredo",
+   "name": "Mojave Ghost",
+   "description": "Floral boisé doux et musqué, discret et lumineux.",
+   "notes": {
+    "top": "ambrette, sapotille",
+    "heart": "magnolia, violette, santal",
+    "base": "cèdre, musc, ambre"
+   },
+   "seasons": [
+    "Printemps",
+    "Été"
+   ],
+   "moments": [
+    "Journée",
+    "Bureau"
+   ]
+  },
+  {
+   "list": "collection",
+   "brand": "Essential Parfums",
+   "name": "Nice Bergamote",
+   "description": "Hommage à la bergamote de Calabre, agrume solaire et floral.",
+   "notes": {
+    "top": "bergamote",
+    "heart": "jasmin, ylang‑ylang",
+    "base": "cèdre, fève tonka"
+   },
+   "seasons": [
+    "Printemps",
+    "Été"
+   ],
+   "moments": [
+    "Journée"
+   ]
+  },
+  {
+   "list": "collection",
+   "brand": "Byredo",
+   "name": "Rose of No Man's Land",
+   "description": "Rose épicée et légère au poivre rose.",
+   "notes": {
+    "top": "poivre rose",
+    "heart": "rose de Turquie, fleur de framboisier",
+    "base": "papyrus, ambre blanc"
+   },
+   "seasons": [
+    "Printemps"
+   ],
+   "moments": [
+    "Journée"
+   ]
+  },
+  {
+   "list": "collection",
+   "brand": "Ex Nihilo",
+   "name": "Scarlet Sands",
+   "description": "Floral fruité ambré : framboise et fleur d’oranger sur un fond vanillé‑boisé.",
+   "notes": {
+    "top": "mandarine, framboise",
+    "heart": "fleur d’oranger, jasmin, freesia",
+    "base": "akigalawood, vanille, ambre"
+   },
+   "seasons": [
+    "Automne",
+    "Hiver"
+   ],
+   "moments": [
+    "Soirée",
+    "Rendez‑vous"
+   ],
+   "aliases": [
+    "Scarlet Sand"
+   ]
+  },
+  {
+   "list": "collection",
+   "brand": "Giorgio Armani",
+   "name": "Sì Passione",
+   "description": "Fruité floral intense, poire et rose sur fond vanillé.",
+   "notes": {
+    "top": "poire, poivre rose, cassis, pamplemousse",
+    "heart": "rose, jasmin, héliotrope",
+    "base": "vanille, cèdre, notes boisées"
+   },
+   "seasons": [
+    "Automne",
+    "Hiver"
+   ],
+   "moments": [
+    "Soirée"
+   ]
+  },
+  {
+   "list": "collection",
+   "brand": "Horace",
+   "name": "Vintage Vanilla",
+   "description": "Vanille épicée et cuirée, puissante et enveloppante.",
+   "notes": {
+    "top": "muscade, cumin, poivre rose",
+    "heart": "safran, violette",
+    "base": "vanille, cuir, labdanum"
+   },
+   "seasons": [
+    "Automne",
+    "Hiver"
+   ],
+   "moments": [
+    "Soirée"
+   ]
+  },
+  {
+   "list": "collection",
+   "brand": "Kayali",
+   "name": "Yum Boujee Marshmallow | 81",
+   "description": "Gourmand très sucré : guimauve rose, fraise et vanille fouettée.",
+   "notes": {
+    "top": "pomme Pink Lady, citron, freesia, fleur de nectarine",
+    "heart": "eau de fleur d’oranger, guimauve rose, fraise, noix de coco",
+    "base": "vanille fouettée, sucre de framboise, musc rose, ambrox"
+   },
+   "seasons": [
+    "Automne",
+    "Hiver"
+   ],
+   "moments": [
+    "Journée",
+    "Rendez‑vous"
+   ],
+   "aliases": [
+    "Marshmallow Boogie"
+   ]
+  },
+  {
+   "list": "wishlist",
+   "brand": "Louis Vuitton",
+   "name": "Imagination",
+   "description": "Agrumes, thé noir et gingembre, frais et lumineux.",
+   "notes": {
+    "top": "cédrat, bergamote, orange",
+    "heart": "gingembre, cannelle, néroli",
+    "base": "ambroxan, gaïac, oliban, thé noir"
+   },
+   "seasons": [
+    "Printemps",
+    "Été"
+   ],
+   "moments": [
+    "Journée",
+    "Bureau"
+   ]
+  },
+  {
+   "list": "wishlist",
+   "brand": "Louis Vuitton",
+   "name": "Pacific Chill",
+   "description": "Agrumes, cassis et herbes fraîches, très désaltérant.",
+   "notes": {
+    "top": "cédrat, orange, citron, menthe, cassis, coriandre",
+    "heart": "abricot, basilic, graine de carotte, rose de mai",
+    "base": "figue, datte, ambrette"
+   },
+   "seasons": [
+    "Été"
+   ],
+   "moments": [
+    "Journée"
+   ]
+  },
+  {
+   "list": "wishlist",
+   "brand": "Tom Ford",
+   "name": "Lost Cherry",
+   "description": "Cerise liquoreuse et amande, gourmand et sensuel.",
+   "notes": {
+    "top": "cerise noire, liqueur de cerise, amande amère",
+    "heart": "rose de Turquie, jasmin sambac",
+    "base": "baume du Pérou, tonka, santal, vétiver, cèdre"
+   },
+   "seasons": [
+    "Automne",
+    "Hiver"
+   ],
+   "moments": [
+    "Soirée",
+    "Rendez‑vous"
+   ]
+  },
+  {
+   "list": "wishlist",
+   "brand": "Room 1015",
+   "name": "Wasabi Klub",
+   "description": "Agrumes et épices piquantes autour d’un accord wasabi, original et frais.",
+   "notes": {
+    "top": "yuzu, pamplemousse, citron vert",
+    "heart": "accord wasabi, poivre de Timut, poivre du Sichuan, poivre noir",
+    "base": "bois ambrés, Orcanox, accord béton"
+   },
+   "seasons": [
+    "Printemps",
+    "Été"
+   ],
+   "moments": [
+    "Journée",
+    "Bureau"
+   ]
+  },
+  {
+   "list": "wishlist",
+   "brand": "Dior",
+   "name": "Rouge Trafalgar",
+   "description": "Fruité floral : framboise et feuille de cassis sur patchouli et muscs (Dior ne publie pas de pyramide complète).",
+   "notes": {
+    "top": "framboise, feuille de cassis",
+    "heart": "",
+    "base": "patchouli, muscs"
+   },
+   "seasons": [
+    "Printemps",
+    "Automne"
+   ],
+   "moments": [
+    "Journée"
+   ]
+  },
+  {
+   "list": "wishlist",
+   "brand": "Ex Nihilo",
+   "name": "Blue Talisman",
+   "description": "Frais et lumineux : poire, agrumes et fleur d’oranger sur un fond boisé‑ambré.",
+   "notes": {
+    "top": "bergamote, gingembre, mandarine, poire",
+    "heart": "fleur d’oranger, Georgywood",
+    "base": "akigalawood, muscs, Ambrofix"
+   },
+   "seasons": [
+    "Printemps",
+    "Été"
+   ],
+   "moments": [
+    "Journée",
+    "Bureau"
+   ]
+  },
+  {
+   "list": "wishlist",
+   "brand": "Essential Parfums",
+   "name": "Bois Impérial",
+   "description": "Boisé moderne et poivré : basilic, vétiver et akigalawood.",
+   "notes": {
+    "top": "basilic thaï, poivre de Timut",
+    "heart": "vétiver, Petalia",
+    "base": "akigalawood, patchouli, Ambrofix"
+   },
+   "seasons": [
+    "Automne",
+    "Hiver"
+   ],
+   "moments": [
+    "Journée",
+    "Soirée"
+   ]
+  }
+ ]
 }

@@ -103,14 +103,32 @@ export default function Parfums() {
   }
   const remove = (id: string) => { update((d) => ({ ...d, perfumes: d.perfumes.filter((x) => x.id !== id) })); setEditing(null) }
   const wear = (id: string) => update((d) => ({ ...d, perfumeLog: { ...d.perfumeLog, [today()]: id } }))
-  const [toImport, setToImport] = useState<Omit<Perfume, 'id' | 'addedAt'>[]>([])
+  const [toImport, setToImport] = useState<(Omit<Perfume, 'id' | 'addedAt'> & { aliases?: string[] })[]>([])
   useEffect(() => {
     fetch(`${import.meta.env.BASE_URL}data/parfums-import.json`).then((r) => r.json()).then((j) => setToImport(j.perfumes ?? [])).catch(() => {})
   }, [])
   const key = (p: { name: string; brand: string }) => `${p.brand}|${p.name}`.toLowerCase()
-  const missing = toImport.filter((p) => !data.perfumes.some((x) => key(x) === key(p)))
+  const keys = (p: (typeof toImport)[number]) => [key(p), ...(p.aliases ?? []).map((a) => key({ name: a, brand: p.brand }))]
+  const findOwn = (p: (typeof toImport)[number]) => data.perfumes.find((x) => keys(p).includes(key(x)))
+  const missing = toImport.filter((p) => !findOwn(p))
+  // Fiches déjà là mais incomplètes : on ne remplit que les champs vides, jamais ce que tu as saisi.
+  const fill = (x: Perfume, p: (typeof toImport)[number]): Perfume => ({
+    ...x,
+    name: x.name === (p.aliases ?? []).find((a) => a.toLowerCase() === x.name.toLowerCase()) ? p.name : x.name,
+    description: x.description || p.description,
+    notes: { top: x.notes.top || p.notes.top, heart: x.notes.heart || p.notes.heart, base: x.notes.base || p.notes.base },
+    seasons: x.seasons.length ? x.seasons : p.seasons,
+    moments: x.moments.length ? x.moments : p.moments,
+  })
+  const incomplete = toImport.filter((p) => { const x = findOwn(p); return x && JSON.stringify(fill(x, p)) !== JSON.stringify(x) })
   const importAll = () =>
-    update((d) => ({ ...d, perfumes: [...d.perfumes, ...missing.map((p) => ({ ...p, id: uid(), addedAt: today() }))] }))
+    update((d) => ({
+      ...d,
+      perfumes: [
+        ...d.perfumes.map((x) => { const p = toImport.find((q) => keys(q).includes(key(x))); return p ? fill(x, p) : x }),
+        ...missing.map(({ aliases: _a, ...p }) => ({ ...p, id: uid(), addedAt: today() })),
+      ],
+    }))
   const todayId = data.perfumeLog[today()]
   const todayP = data.perfumes.find((p) => p.id === todayId)
   const history = Object.entries(data.perfumeLog).sort(([a], [b]) => b.localeCompare(a)).slice(0, 14)
@@ -129,9 +147,11 @@ export default function Parfums() {
         ))}
       </div>
 
-      {missing.length > 0 && (
+      {(missing.length > 0 || incomplete.length > 0) && (
         <button className="add-wide" onClick={importAll}>
-          ⬇️ Importer ma garde‑robe Fragrantica ({missing.length} parfums)
+          ⬇️ {missing.length ? `Importer ma garde‑robe Fragrantica (${missing.length} parfums)` : ''}
+          {missing.length && incomplete.length ? ' + ' : ''}
+          {incomplete.length ? `compléter ${incomplete.length} fiche${incomplete.length > 1 ? 's' : ''}` : ''}
         </button>
       )}
 
