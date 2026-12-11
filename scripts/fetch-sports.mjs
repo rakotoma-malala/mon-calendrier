@@ -178,17 +178,17 @@ async function karmineLol() {
 /** Liquipedia — pages d'équipe, bloc « matchs à venir / récents ».
  *  Règles Liquipedia : User-Agent identifiable, action=parse limité à 1 requête / 30 s. */
 export const LIQUIPEDIA_PAGES = [
-  { wiki: 'valorant', page: 'Karmine_Corp_GC', tag: 'Valorant GC', team: /karmine/i },
-  { wiki: 'valorant', page: 'Gentle_Mates', tag: 'Valorant', team: /gentle ?mates/i },
-  { wiki: 'leagueoflegends', page: 'Gentle_Mates', tag: 'LoL', team: /gentle ?mates/i },
-  { wiki: 'rocketleague', page: 'Gentle_Mates', tag: 'Rocket League', team: /gentle ?mates/i },
-  { wiki: 'counterstrike', page: 'Gentle_Mates', tag: 'CS2', team: /gentle ?mates/i },
+  { wiki: 'valorant', page: 'Karmine_Corp_GC', tag: 'Valorant GC', team: /karmine/i, name: 'Karmine Corp GC' },
+  { wiki: 'valorant', page: 'Gentle_Mates', tag: 'Valorant', team: /gentle ?mates/i, name: 'Gentle Mates' },
+  { wiki: 'leagueoflegends', page: 'Gentle_Mates', tag: 'LoL', team: /gentle ?mates/i, name: 'Gentle Mates' },
+  { wiki: 'rocketleague', page: 'Gentle_Mates', tag: 'Rocket League', team: /gentle ?mates/i, name: 'Gentle Mates' },
+  { wiki: 'counterstrike', page: 'Gentle_Mates', tag: 'CS2', team: /gentle ?mates/i, name: 'Gentle Mates' },
 ]
 
 const strip = (h) => decode(h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '))
 
 /** Chaque match a un compte à rebours avec data-timestamp : on lit les équipes et le tournoi autour. */
-export function parseLiquipedia(html, { wiki, tag, team }) {
+export function parseLiquipedia(html, { wiki, tag, team, name }) {
   const out = []
   const re = /data-timestamp="(\d{9,11})"/g
   let m
@@ -196,18 +196,19 @@ export function parseLiquipedia(html, { wiki, tag, team }) {
   while ((m = re.exec(html))) {
     const ts = Number(m[1])
     // Le bloc d'un match : son conteneur (<table> de l'ancien format, ou <div class="match-info…"> du nouveau).
-    const STARTS = ['<table', 'class="match-info', 'class="brkts-match', 'class="match-row']
+    const STARTS = ['<table', '<tr', 'class="match-info', 'class="brkts-match', 'class="match-row']
     const from = Math.max(m.index - 3000, ...STARTS.map((k) => html.lastIndexOf(k, m.index)))
     const ends = [html.indexOf('</table>', m.index), ...STARTS.map((k) => html.indexOf(k, m.index))].filter((x) => x > 0)
     const to = Math.min(m.index + 3000, ...ends)
     const block = html.slice(Math.max(0, from), to)
     const names = [...block.matchAll(/<a [^>]*title="([^"]+)"[^>]*>/g)]
       .map((x) => decode(x[1]))
-      .filter((t) => !/^(Special|File|Category|Template|Help):|\(page does not exist\)|Twitch|YouTube|VOD|Kick/i.test(t))
+      .filter((t) => !/^(Special|File|Category|Template|Help):|\(page does not exist\)|Twitch|YouTube|VOD|Kick|Tier|Tournaments|Counter-Strike|^Valorant$|League of Legends|^Rocket League$|Extended list/i.test(t))
     const teams = [...new Set(names)].filter((n) => !/\/|20\d\d|Stage|Season|Split|Cup|League|Championship|Masters|Series|Open|Tour|Qualifier|Game Changers|VCT|Champions/i.test(n) || team.test(n))
     const tournament = names.find((n) => /20\d\d|Stage|Season|Split|Cup|League|Championship|Masters|Series|Open|Tour|Qualifier|Game Changers|VCT|Champions|\//i.test(n) && !team.test(n))
-    const ours = teams.find((t) => team.test(t))
-    const other = teams.find((t) => t !== ours)
+    // Tableau de la page d'équipe : seul l'adversaire est indiqué (dernière colonne).
+    const ours = teams.find((t) => team.test(t)) ?? name
+    const other = [...teams].reverse().find((t) => t !== ours && !team.test(t))
     if (!ours || !other) continue
     const score = strip(block).match(/\b(\d{1,2})\s*:\s*(\d{1,2})\b/)
     const start = new Date(ts * 1000).toISOString()
