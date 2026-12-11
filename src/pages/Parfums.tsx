@@ -112,7 +112,10 @@ export default function Parfums() {
   const key = (p: { name: string; brand: string }) => `${p.brand}|${p.name}`.toLowerCase()
   const keys = (p: (typeof toImport)[number]) => [key(p), ...(p.aliases ?? []).map((a) => key({ name: a, brand: p.brand }))]
   const findOwn = (p: (typeof toImport)[number]) => data.perfumes.find((x) => keys(p).includes(key(x)))
-  const missing = toImport.filter((p) => !findOwn(p))
+  // Déjà importés une fois : si tu en supprimes un, il ne revient pas.
+  const DONE = 'mon-calendrier:parfums-importes'
+  const done: string[] = JSON.parse(localStorage.getItem(DONE) ?? '[]')
+  const missing = toImport.filter((p) => !findOwn(p) && !done.includes(key(p)))
   // Fiches déjà là mais incomplètes : on ne remplit que les champs vides, jamais ce que tu as saisi.
   const fill = (x0: Perfume, p: (typeof toImport)[number]): Perfume => {
     // Fiche corrigée (ex. EDP → Extrait) : on remplace seulement si les notes sont encore les anciennes importées.
@@ -136,6 +139,13 @@ export default function Parfums() {
         ...missing.map(({ aliases: _a, replaces: _r, ...p }) => ({ ...p, id: uid(), addedAt: today() })),
       ],
     }))
+  // Import automatique à l'ouverture : pas besoin d'appuyer sur un bouton.
+  useEffect(() => {
+    if (!toImport.length) return
+    if (missing.length || incomplete.length) importAll()
+    localStorage.setItem(DONE, JSON.stringify([...new Set([...done, ...toImport.map(key)])]))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toImport])
   const todayId = data.perfumeLog[today()]
   const todayP = data.perfumes.find((p) => p.id === todayId)
   const history = Object.entries(data.perfumeLog).sort(([a], [b]) => b.localeCompare(a)).slice(0, 14)
