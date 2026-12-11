@@ -109,9 +109,22 @@ export function parseFixtures(ics) {
 async function psg() {
   // Source principale : calendrier fixtur.es (lien donné par l'utilisateur).
   try {
-    const r = await fetch('https://fixtur.es/up-to-date?path=paris-saint-germain', { headers: { 'User-Agent': 'mon-calendrier (appli perso)' } })
-    const text = await r.text()
-    if (!r.ok || !text.includes('BEGIN:VCALENDAR')) throw new Error(`fixtur.es : HTTP ${r.status}, pas un calendrier ICS (début : ${JSON.stringify(text.slice(0, 120))})`)
+    const UA = { 'User-Agent': 'mon-calendrier (appli perso)' }
+    const page = 'https://fixtur.es/up-to-date?path=paris-saint-germain'
+    let r = await fetch(page, { headers: UA })
+    let text = await r.text()
+    if (!text.includes('BEGIN:VCALENDAR')) {
+      // Page HTML : on cherche le lien d'abonnement (.ics ou webcal://)
+      const links = [...text.matchAll(/(?:href|value|data-[\w-]+)=["']([^"']*(?:\.ics|webcal:|\/ics\/|calendar)[^"']*)["']/gi)].map((m) => m[1])
+      console.log(`  fixtur.es : liens candidats ${JSON.stringify(links.slice(0, 8))}`)
+      const ics = links.find((l) => /\.ics|webcal:/i.test(l))
+      if (ics) {
+        const url = new URL(ics.replace(/^webcal:/i, 'https:'), page).href
+        r = await fetch(url, { headers: UA })
+        text = await r.text()
+      }
+    }
+    if (!r.ok || !text.includes('BEGIN:VCALENDAR')) throw new Error(`fixtur.es : pas de calendrier ICS trouvé (HTTP ${r.status})`)
     const list = parseFixtures(text)
     if (list.length) return list
     throw new Error('fixtur.es : calendrier vide')
@@ -183,6 +196,8 @@ export function parseVlr(j, done) {
 async function valorant() {
   const base = 'https://vlrggapi.vercel.app/match'
   const [up, res] = await Promise.all([json(`${base}?q=upcoming`), json(`${base}?q=results`).catch(() => ({}))])
+  const teams = new Set([...(up.data?.segments ?? []), ...(res.data?.segments ?? [])].flatMap((m) => [m.team1, m.team2]))
+  console.log(`  vlr : ${up.data?.segments?.length ?? 0} à venir, ${res.data?.segments?.length ?? 0} résultats ; équipes KC/GM vues : ${JSON.stringify([...teams].filter((t) => /karmine|gentle|kc|m8/i.test(t ?? '')))}`)
   return [...parseVlr(up, false), ...parseVlr(res, true)]
 }
 
@@ -205,6 +220,8 @@ async function motogp() {
   const year = new Date().getUTCFullYear()
   const base = 'https://api.motogp.pulselive.com/motogp/v1'
   const list = await json(`${base}/events?seasonYear=${year}`).catch(() => json(`${base}/events?seasonYear=${year + 1}`))
+  console.log(`  motogp : exemple ${JSON.stringify((list ?? []).slice(0, 2).map(({ id, name, kind, test, type, status, date_start, date_end, short_name }) => ({ id, name, kind, test, type, status, date_start, date_end, short_name })))}`)
+  console.log(`  motogp : noms ${JSON.stringify((list ?? []).map((e) => e.name).slice(0, 40))}`)
   return parseMotoGp(list)
 }
 
