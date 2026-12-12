@@ -4787,6 +4787,244 @@
 "Journée",
 "Bureau"
 ]
+},
+{
+"brand": "Goldfield & Banks",
+"name": "Pacific Rock Moss",
+"perfumers": "",
+"description": "Aquatique salé, mousse et citron.",
+"notes": {
+"top": "citron d'Italie, sauge",
+"heart": "mousse côtière, géranium",
+"base": "cèdre de Virginie"
+},
+"seasons": [
+"Printemps",
+"Été"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Goldfield & Banks",
+"name": "Bohemian Lime",
+"perfumers": "",
+"description": "Agrumes frais et boisés.",
+"notes": {
+"top": "citron caviar, bergamote, coriandre",
+"heart": "cèdre de l'Atlas",
+"base": "vétiver, santal australien"
+},
+"seasons": [
+"Printemps",
+"Été"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Goldfield & Banks",
+"name": "Sunset Hour",
+"perfumers": "",
+"description": "Fruité gourmand solaire.",
+"notes": {
+"top": "framboise",
+"heart": "caramel salé",
+"base": "santal australien"
+},
+"seasons": [
+"Printemps",
+"Automne"
+],
+"moments": [
+"Journée",
+"Soirée"
+]
+},
+{
+"brand": "Goldfield & Banks",
+"name": "Silky Woods",
+"perfumers": "",
+"description": "Boisé gourmand oud-vanille.",
+"notes": {
+"top": "safran, ylang-ylang",
+"heart": "tabac, oud",
+"base": "vanille"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée"
+]
+},
+{
+"brand": "Goldfield & Banks",
+"name": "Island Lush",
+"perfumers": "",
+"description": "Épicé frais tropical.",
+"notes": {
+"top": "noix de muscade, gingembre",
+"heart": "",
+"base": "vétiver"
+},
+"seasons": [
+"Printemps",
+"Été"
+],
+"moments": [
+"Journée"
+]
+},
+{
+"brand": "Goldfield & Banks",
+"name": "Purple Suede",
+"perfumers": "",
+"description": "Lavande cuirée.",
+"notes": {
+"top": "lavande, poivre rose, hysope",
+"heart": "cuir, patchouli, mousse de chêne",
+"base": "civette, ambre, oud"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée"
+]
+},
+{
+"brand": "Goldfield & Banks",
+"name": "Mystic Bliss",
+"perfumers": "",
+"description": "Aromatique ambré et figue.",
+"notes": {
+"top": "kunzea, oliban, figue, menthe, cardamome, cassis",
+"heart": "sauge sclarée, caramel, géranium, immortelle, iris",
+"base": "cèdre, santal, labdanum, vétiver"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Soirée"
+]
+},
+{
+"brand": "Goldfield & Banks",
+"name": "Wood Infusion",
+"perfumers": "",
+"description": "Boisé ambré.",
+"notes": {
+"top": "bergamote, lavande",
+"heart": "sauge sclarée, iris",
+"base": "patchouli, santal, oud, ambre, musc"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Goldfield & Banks",
+"name": "Velvet Splendour",
+"perfumers": "",
+"description": "Floral ambré velouté.",
+"notes": {
+"top": "orange, fleur d'oranger",
+"heart": "jasmin, mimosa",
+"base": "santal, patchouli, fève tonka, opoponax, cuir"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée"
+]
+},
+{
+"brand": "Goldfield & Banks",
+"name": "Ingenious Ginger",
+"perfumers": "",
+"description": "Gingembre lumineux.",
+"notes": {
+"top": "mandarine, gingembre",
+"heart": "fleurs blanches",
+"base": "ambre"
+},
+"seasons": [
+"Printemps",
+"Été"
+],
+"moments": [
+"Journée"
+]
+},
+{
+"brand": "Goldfield & Banks",
+"name": "Southern Bloom",
+"perfumers": "",
+"description": "Floral vert et velouté.",
+"notes": {
+"top": "",
+"heart": "fleurs",
+"base": "bois"
+},
+"seasons": [
+"Printemps"
+],
+"moments": [
+"Journée"
+]
+},
+{
+"brand": "Goldfield & Banks",
+"name": "Desert Rosewood",
+"perfumers": "",
+"description": "Boisé résineux et cuiré.",
+"notes": {
+"top": "",
+"heart": "",
+"base": "bois de rose, cuir, résines"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée"
+]
+},
+{
+"brand": "Goldfield & Banks",
+"name": "Blue Cypress",
+"perfumers": "",
+"description": "Aromatique vert.",
+"notes": {
+"top": "",
+"heart": "cyprès",
+"base": "notes vertes aromatiques"
+},
+"seasons": [
+"Printemps",
+"Été"
+],
+"moments": [
+"Journée"
+]
 }
 ]
 }
