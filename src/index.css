@@ -156,3 +156,15 @@ label.grow input { flex: 1; }
 .perfume .row { flex-wrap: wrap; }
 .rebuy { flex-basis: 100%; order: -1; margin: 4px 0 0; }
 .rebuy button { padding: 4px 10px; font-size: 13px; }
+.budget-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.budget-sum div { display: flex; flex-direction: column; gap: 2px; }
+.budget-sum b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.pos { color: #30a46c; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.neg { color: #e5484d; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.month-nav { align-items: center; margin-bottom: 12px; }
+.cats { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 8px; }
+.cats li { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.cats .bar { flex-basis: 100%; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.cats .bar i { display: block; height: 100%; background: #0090ff; border-radius: 3px; }
+.tx { cursor: pointer; }
+.tx-day { margin: 10px 0 4px; font-size: 13px; text-transform: capitalize; }

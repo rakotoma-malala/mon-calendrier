@@ -1,4 +1,4 @@
-export type SectionId = 'foot' | 'esport' | 'moto' | 'medias' | 'jeux' | 'parfum' | 'lego' | 'sorties' | 'travail'
+export type SectionId = 'foot' | 'esport' | 'moto' | 'medias' | 'jeux' | 'parfum' | 'lego' | 'budget' | 'sorties' | 'travail'
 
 export interface Section {
   id: SectionId
@@ -96,6 +96,8 @@ export interface AppData {
   /** Parfum du jour : AAAA-MM-JJ → id du parfum */
   perfumeLog: Record<string, string>
   legos: Lego[]
+  transactions: Transaction[]
+  recurrings: Recurring[]
 }
 
 export type LegoStatus = 'a-construire' | 'en-cours' | 'construit' | 'range' | 'wishlist'
@@ -110,4 +112,32 @@ export interface Lego {
   status: LegoStatus
   note?: string
   addedAt: string
+}
+
+export type TxKind = 'depense' | 'revenu'
+
+/** Une dépense ou une rentrée d'argent */
+export interface Transaction {
+  id: string
+  date: string // AAAA-MM-JJ
+  kind: TxKind
+  amount: number // en euros, toujours positif
+  label: string
+  category: string // catégorie de dépense, ou source de revenu
+  note?: string
+  recurringId?: string // générée automatiquement par une récurrence
+  ignored?: boolean // échéance récurrente supprimée à la main : ne pas la recréer
+}
+
+/** Dépense ou revenu qui revient tout seul (loyer, abonnement, salaire…) */
+export interface Recurring {
+  id: string
+  kind: TxKind
+  label: string
+  amount: number
+  category: string
+  frequency: 'mensuel' | 'hebdo' | 'annuel'
+  start: string // première échéance AAAA-MM-JJ ; le jour du mois/semaine/an en découle
+  end?: string
+  note?: string
 }

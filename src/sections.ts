@@ -9,6 +9,7 @@ export const SECTIONS: Section[] = [
   { id: 'jeux', label: 'Jeux vidéo', emoji: '🕹️', color: '#12a594' },
   { id: 'parfum', label: 'Parfums', emoji: '🌸', color: '#d6409f' },
   { id: 'lego', label: 'Lego', emoji: '🧱', color: '#ffc53d' },
+  { id: 'budget', label: 'Budget', emoji: '💶', color: '#0090ff' },
   { id: 'sorties', label: 'Perso', emoji: '🙋', color: '#30a46c' },
   { id: 'travail', label: 'Travail', emoji: '💼', color: '#8d8d86' },
 ]

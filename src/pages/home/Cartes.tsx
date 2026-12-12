@@ -54,6 +54,14 @@ export default function Cartes() {
             body = p
               ? <span className="tile-main">{p.name}<small>{p.brand}</small></span>
               : <span className="tile-main muted">Pas encore choisi</span>
+          } else if (s.id === 'budget') {
+            const m = today().slice(0, 7)
+            const tx = (data.transactions ?? []).filter((t) => !t.ignored && t.date.startsWith(m))
+            const solde = tx.reduce((n, t) => n + (t.kind === 'revenu' ? t.amount : -t.amount), 0)
+            const dep = tx.filter((t) => t.kind === 'depense').reduce((n, t) => n + t.amount, 0)
+            body = tx.length
+              ? <span className="tile-main">{solde.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })}<small>{dep.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })} dépensés ce mois</small></span>
+              : <span className="tile-main muted">Rien ce mois</span>
           } else if (s.id === 'lego') {
             const todo = data.legos.filter((l) => l.status === 'a-construire' || l.status === 'en-cours')
             body = todo.length
