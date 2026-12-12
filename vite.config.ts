@@ -4,11 +4,13 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 // BASE = "/<nom-du-depot>/" pour GitHub Pages (défini dans le workflow)
 export default defineConfig({
+  define: { __BUILD__: JSON.stringify(new Date().toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'short', timeStyle: 'short' })) },
   base: process.env.BASE ?? '/',
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: false,
       includeAssets: ['icon.svg'],
       manifest: {
         name: 'Mon Calendrier',

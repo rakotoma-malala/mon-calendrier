@@ -54,6 +54,7 @@ export default function Sections() {
         <p className="muted">Tes données restent sur ce téléphone. Exporte‑les régulièrement dans iCloud Drive.</p>
         <div className="row">
           <button onClick={() => exportData(data)}>Exporter</button>
+          <span className="muted">Version du {__BUILD__}</span>
           <button onClick={() => file.current?.click()}>Importer</button>
           <input ref={file} type="file" accept="application/json" hidden onChange={(e) => onImport(e.target.files?.[0])} />
         </div>
