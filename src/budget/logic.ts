@@ -8,14 +8,17 @@ export const INCOME_SOURCES = ['💼 Salaire', '⭐ Prime', '🧑‍💻 Freelan
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const key = (y: number, m: number, d: number) => {
-  const last = new Date(y, m + 1, 0).getDate() // 31 → dernier jour du mois si besoin
-  return `${y}-${pad(m + 1)}-${pad(Math.min(d, last))}`
+  // m peut dépasser 11 (mois suivants) : on normalise, puis on borne au dernier jour du mois (31 → 30/28…)
+  const first = new Date(y, m, 1)
+  const last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
+  return `${first.getFullYear()}-${pad(first.getMonth() + 1)}-${pad(Math.min(d, last))}`
 }
 
 /** Toutes les échéances d'une récurrence entre start et `until` (inclus) */
 export function occurrences(r: Recurring, until: string): string[] {
   const [y, m, d] = r.start.split('-').map(Number)
   const stop = r.end && r.end < until ? r.end : until
+  if (r.frequency === 'dates') return [...new Set(r.dates ?? [])].filter((x) => x && x <= stop).sort()
   const out: string[] = []
   for (let i = 0; i < 2000; i++) {
     let k: string
@@ -47,7 +50,7 @@ export function materialize(recurrings: Recurring[], txs: Transaction[], today: 
 }
 
 /** Montant mensuel équivalent (pour le total des récurrences) */
-export const monthly = (r: Recurring) => (r.frequency === 'mensuel' ? r.amount : r.frequency === 'annuel' ? r.amount / 12 : (r.amount * 52) / 12)
+export const monthly = (r: Recurring) => (r.frequency === 'dates' ? 0 : r.frequency === 'mensuel' ? r.amount : r.frequency === 'annuel' ? r.amount / 12 : (r.amount * 52) / 12)
 
 export const euros = (n: number) => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })
 

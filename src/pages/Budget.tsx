@@ -7,7 +7,7 @@ import { EXPENSE_CATEGORIES, INCOME_SOURCES, euros, materialize, monthly, upcomi
 
 type Tab = 'mois' | 'recurrents'
 const cats = (k: TxKind) => (k === 'depense' ? EXPENSE_CATEGORIES : INCOME_SOURCES)
-const FREQ = { mensuel: 'Tous les mois', hebdo: 'Toutes les semaines', annuel: 'Tous les ans' } as const
+const FREQ = { mensuel: 'Tous les mois', hebdo: 'Toutes les semaines', annuel: 'Tous les ans', dates: 'Dates au choix (jours différents)' } as const
 const parseAmount = (s: string) => Math.abs(Number(s.replace(/\s/g, '').replace(',', '.'))) || 0
 
 function TxForm({ initial, onSave, onCancel, onDelete }: { initial: Transaction; onSave: (t: Transaction) => void; onCancel: () => void; onDelete?: () => void }) {
@@ -43,7 +43,13 @@ function RecForm({ initial, onSave, onCancel, onDelete }: { initial: Recurring; 
   const [amount, setAmount] = useState(initial.amount ? String(initial.amount).replace('.', ',') : '')
   const set = (p: Partial<Recurring>) => setR((x) => ({ ...x, ...p }))
   return (
-    <form className="card form" onSubmit={(e) => { e.preventDefault(); const a = parseAmount(amount); if (a && r.label.trim()) onSave({ ...r, amount: a, label: r.label.trim() }) }}>
+    <form className="card form" onSubmit={(e) => {
+      e.preventDefault()
+      const a = parseAmount(amount)
+      if (!a || !r.label.trim()) return
+      const dates = r.frequency === 'dates' ? [...new Set((r.dates ?? []).filter(Boolean))].sort() : undefined
+      onSave({ ...r, amount: a, label: r.label.trim(), dates, start: dates?.[0] ?? r.start })
+    }}>
       <div className="seg">
         {(['depense', 'revenu'] as const).map((k) => (
           <button type="button" key={k} className={r.kind === k ? 'on' : ''} onClick={() => set({ kind: k, category: cats(k)[0] })}>{k === 'depense' ? '➖ Dépense' : '➕ Revenu'}</button>
@@ -54,7 +60,7 @@ function RecForm({ initial, onSave, onCancel, onDelete }: { initial: Recurring; 
       <select value={r.category} onChange={(e) => set({ category: e.target.value })}>
         {cats(r.kind).map((c) => <option key={c}>{c}</option>)}
       </select>
-      <select value={r.frequency} onChange={(e) => set({ frequency: e.target.value as Recurring['frequency'] })}>
+      <select value={r.frequency} onChange={(e) => { const f = e.target.value as Recurring['frequency']; set({ frequency: f, dates: f === 'dates' && !r.dates?.length ? [r.start] : r.dates }) }}>
         {Object.entries(FREQ).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
       </select>
       {r.frequency === 'mensuel' && (
@@ -64,8 +70,23 @@ function RecForm({ initial, onSave, onCancel, onDelete }: { initial: Recurring; 
           <option value="dernier-ouvre">Le dernier jour ouvré du mois (ex. salaire)</option>
         </select>
       )}
-      <label className="muted">Première échéance <input type="date" value={r.start} onChange={(e) => set({ start: e.target.value })} /></label>
-      <label className="muted">Jusqu'au (facultatif) <input type="date" value={r.end ?? ''} onChange={(e) => set({ end: e.target.value || undefined })} /></label>
+      {r.frequency === 'dates' ? (
+        <>
+          <span className="muted">Échéances (une ligne par date)</span>
+          {(r.dates ?? []).map((d, i) => (
+            <div className="row" key={i}>
+              <input className="grow" type="date" value={d} onChange={(e) => set({ dates: (r.dates ?? []).map((x, j) => (j === i ? e.target.value : x)) })} />
+              <button type="button" onClick={() => set({ dates: (r.dates ?? []).filter((_, j) => j !== i) })}>✕</button>
+            </div>
+          ))}
+          <button type="button" onClick={() => set({ dates: [...(r.dates ?? []), (r.dates ?? []).at(-1) ?? today()] })}>+ Ajouter une échéance</button>
+        </>
+      ) : (
+        <>
+          <label className="muted">Première échéance <input type="date" value={r.start} onChange={(e) => set({ start: e.target.value })} /></label>
+          <label className="muted">Jusqu'au (facultatif) <input type="date" value={r.end ?? ''} onChange={(e) => set({ end: e.target.value || undefined })} /></label>
+        </>
+      )}
       <div className="row">
         <button>Enregistrer</button>
         <button type="button" onClick={onCancel}>Annuler</button>
@@ -205,7 +226,7 @@ export default function Budget() {
                 <ul className="tasks">
                   {list.map((r) => (
                     <li key={r.id} onClick={() => setRec(r)} className="tx">
-                      <span className="grow">{r.label}<small className="muted"> · {r.category} · {r.frequency === 'mensuel' && r.rule === 'dernier' ? 'fin de mois' : r.frequency === 'mensuel' && r.rule === 'dernier-ouvre' ? 'dernier jour ouvré' : r.frequency === 'mensuel' ? `le ${Number(r.start.slice(8))} du mois` : FREQ[r.frequency].toLowerCase()}</small></span>
+                      <span className="grow">{r.label}<small className="muted"> · {r.category} · {r.frequency === 'mensuel' && r.rule === 'dernier' ? 'fin de mois' : r.frequency === 'mensuel' && r.rule === 'dernier-ouvre' ? 'dernier jour ouvré' : r.frequency === 'mensuel' ? `le ${Number(r.start.slice(8))} du mois` : r.frequency === 'dates' ? `${r.dates?.length ?? 0} échéance(s)` : FREQ[r.frequency].toLowerCase()}</small></span>
                       <span className={r.kind === 'revenu' ? 'pos' : 'neg'}>{euros(r.amount)}</span>
                     </li>
                   ))}

@@ -137,7 +137,9 @@ export interface Recurring {
   label: string
   amount: number
   category: string
-  frequency: 'mensuel' | 'hebdo' | 'annuel'
+  frequency: 'mensuel' | 'hebdo' | 'annuel' | 'dates'
+  /** Fréquence « dates » : chaque échéance choisie à la main (jours différents) */
+  dates?: string[]
   /** Mensuel : même jour chaque mois (défaut), dernier jour du mois, ou dernier jour ouvré (lun–ven) */
   rule?: 'jour' | 'dernier' | 'dernier-ouvre'
   start: string // première échéance AAAA-MM-JJ ; le jour du mois/semaine/an en découle
