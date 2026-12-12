@@ -13,8 +13,8 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['icon.svg', 'apple-icon-v2.png'],
       manifest: {
-        name: 'Mon Calendrier',
-        short_name: 'Calendrier',
+        name: 'Paddock',
+        short_name: 'Paddock',
         lang: 'fr',
         display: 'standalone',
         background_color: '#111114',
