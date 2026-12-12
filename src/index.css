@@ -171,3 +171,4 @@ label.grow input { flex: 1; }
 .budget-sum .prevu { font-size: 13px; padding-top: 6px; border-top: 1px dashed var(--line); }
 .budget-sum .prevu b, .budget-sum .prevu span:last-child { font-size: 14px; }
 .cat-detail { flex-basis: 100%; margin: 4px 0 6px 8px; font-size: 14px; }
+.group { flex-wrap: wrap; }

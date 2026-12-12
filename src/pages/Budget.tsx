@@ -6,6 +6,18 @@ import type { Recurring, Transaction, TxKind } from '../types'
 import { EXPENSE_CATEGORIES, INCOME_SOURCES, euros, materialize, monthly, upcomingOccurrences } from '../budget/logic'
 
 type Tab = 'mois' | 'recurrents'
+/** Regroupe les dépenses portant le même nom (sans tenir compte des majuscules/accents/espaces) */
+function groupByLabel(list: Transaction[]) {
+  const groups = new Map<string, { key: string; label: string; total: number; items: Transaction[] }>()
+  for (const t of [...list].sort((a, b) => b.date.localeCompare(a.date))) {
+    const key = t.label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
+    const g = groups.get(key) ?? { key, label: t.label, total: 0, items: [] }
+    g.total += t.amount
+    g.items.push(t)
+    groups.set(key, g)
+  }
+  return [...groups.values()].sort((a, b) => b.total - a.total)
+}
 const cats = (k: TxKind) => (k === 'depense' ? EXPENSE_CATEGORIES : INCOME_SOURCES)
 const FREQ = { mensuel: 'Tous les mois', hebdo: 'Toutes les semaines', annuel: 'Tous les ans', dates: 'Dates au choix (jours différents)' } as const
 const parseAmount = (s: string) => Math.abs(Number(s.replace(/\s/g, '').replace(',', '.'))) || 0
@@ -103,6 +115,7 @@ export default function Budget() {
   const [tx, setTx] = useState<Transaction | null>(null)
   const [rec, setRec] = useState<Recurring | null>(null)
   const [openCat, setOpenCat] = useState<string | null>(null)
+  const [openLabel, setOpenLabel] = useState<string | null>(null)
   const txs = data.transactions ?? []
   const recs = data.recurrings ?? []
 
@@ -208,10 +221,22 @@ export default function Budget() {
                     <span className="bar"><i style={{ width: `${(n / max) * 100}%` }} /></span>
                     {openCat === c && (
                       <ul className="tasks cat-detail" onClick={(e) => e.stopPropagation()}>
-                        {inMonth.filter((t) => t.kind === 'depense' && t.date <= now && t.category === c).sort((a, b) => b.date.localeCompare(a.date)).map((t) => (
-                          <li key={t.id} className="tx" onClick={() => setTx(t)}>
-                            <span className="grow">{t.recurringId ? '🔁 ' : ''}{t.label}<small className="muted"> · {dayLabel(keyToDate(t.date))}</small></span>
-                            <span className="neg">−{euros(t.amount)}</span>
+                        {groupByLabel(inMonth.filter((t) => t.kind === 'depense' && t.date <= now && t.category === c)).map((g) => (
+                          <li key={g.key} className="tx group" onClick={() => (g.items.length > 1 ? setOpenLabel(openLabel === g.key ? null : g.key) : setTx(g.items[0]))}>
+                            <span className="grow">{g.items.some((t) => t.recurringId) ? '🔁 ' : ''}{g.label}
+                              <small className="muted"> · {g.items.length > 1 ? `${g.items.length} fois ${openLabel === g.key ? '▾' : '▸'}` : dayLabel(keyToDate(g.items[0].date))}</small>
+                            </span>
+                            <span className="neg">−{euros(g.total)}</span>
+                            {openLabel === g.key && (
+                              <ul className="tasks cat-detail" onClick={(e) => e.stopPropagation()}>
+                                {g.items.map((t) => (
+                                  <li key={t.id} className="tx" onClick={() => setTx(t)}>
+                                    <span className="grow muted">{dayLabel(keyToDate(t.date))}{t.note ? ` · ${t.note}` : ''}</span>
+                                    <span className="neg">−{euros(t.amount)}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
                           </li>
                         ))}
                       </ul>
