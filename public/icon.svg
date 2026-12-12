@@ -11,6 +11,6 @@
 <rect x="20.0" y="22.0" width="7.5" height="7.5" fill="#111"/><rect x="35.0" y="22.0" width="7.5" height="7.5" fill="#111"/><rect x="50.0" y="22.0" width="7.5" height="7.5" fill="#111"/><rect x="65.0" y="22.0" width="7.5" height="7.5" fill="#111"/><rect x="27.5" y="29.5" width="7.5" height="7.5" fill="#111"/><rect x="42.5" y="29.5" width="7.5" height="7.5" fill="#111"/><rect x="57.5" y="29.5" width="7.5" height="7.5" fill="#111"/><rect x="72.5" y="29.5" width="7.5" height="7.5" fill="#111"/>
 <rect x="20" y="37" width="60" height="3" fill="#e10600"/>
 </g>
-<text x="50" y="70" text-anchor="middle" font-family="-apple-system, Helvetica, Arial, sans-serif" font-weight="800" font-style="italic" font-size="27" fill="#111">17</text>
-<rect x="20" y="22" width="60" height="58" rx="9" fill="none" stroke="#fff" stroke-width="1"/>
+<text x="50" y="73" text-anchor="middle" font-family="-apple-system, Helvetica, Arial, sans-serif" font-weight="800" font-style="italic" font-size="27" fill="#111">17</text>
+<polygon points="44.50,43.90 45.39,46.28 47.92,46.39 45.94,47.97 46.62,50.41 44.50,49.01 42.38,50.41 43.06,47.97 41.08,46.39 43.61,46.28" fill="#e8b923"/><polygon points="55.50,43.90 56.39,46.28 58.92,46.39 56.94,47.97 57.62,50.41 55.50,49.01 53.38,50.41 54.06,47.97 52.08,46.39 54.61,46.28" fill="#e8b923"/><rect x="20" y="22" width="60" height="58" rx="9" fill="none" stroke="#fff" stroke-width="1"/>
 </svg>
