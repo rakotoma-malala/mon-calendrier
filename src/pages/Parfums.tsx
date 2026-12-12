@@ -9,6 +9,24 @@ const MOMENTS = ['Journée', 'Soirée', 'Bureau', 'Rendez‑vous', 'Sport', 'Occ
 type Tab = 'jour' | 'collection' | 'wishlist' | 'finis'
 type CatalogEntry = Pick<Perfume, 'name' | 'brand' | 'perfumers' | 'description' | 'notes' | 'seasons' | 'moments'>
 const norm = (s: string) => s.normalize('NFD').replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
+// Recherche souple : chaque mot tapé doit apparaître dans « marque + nom » (pluriels et « and/& » tolérés).
+const words = (s: string) => s.toLowerCase().split(/[\s&]+/).map((w) => norm(w).replace(/s$/, '')).filter((w) => w.length > 1 && w !== 'and' && w !== 'et')
+const searchCatalog = (catalog: CatalogEntry[], text: string) => {
+  const ws = words(text)
+  if (!ws.length) return []
+  return catalog.filter((c) => { const hay = norm(`${c.brand} ${c.name}`); return ws.every((w) => hay.includes(w)) })
+}
+/** Fiche du catalogue correspondant exactement au nom (et à la marque si elle est remplie) */
+const exactMatch = (catalog: CatalogEntry[], p: { name: string; brand: string }) =>
+  catalog.find((c) => norm(c.name) === norm(p.name) && (!p.brand.trim() || norm(c.brand).includes(norm(p.brand)) || norm(p.brand).includes(norm(c.brand))))
+const fromCatalog = (x: Perfume, c: CatalogEntry): Perfume => ({
+  ...x,
+  perfumers: x.perfumers || c.perfumers || undefined,
+  description: x.description || c.description,
+  notes: { top: x.notes.top || c.notes.top, heart: x.notes.heart || c.notes.heart, base: x.notes.base || c.notes.base },
+  seasons: x.seasons.length ? x.seasons : [...c.seasons],
+  moments: x.moments.length ? x.moments : [...c.moments],
+})
 const REBUY = [['oui', '🔁 À racheter'], ['peut-etre', '🤔 Peut‑être'], ['non', '🚫 Pas de rachat']] as const
 
 const blank = (list: Perfume['list']): Perfume => ({
@@ -29,12 +47,18 @@ function Toggles({ options, value, onChange }: { options: string[]; value: strin
 function Editor({ initial, catalog, onSave, onCancel, onDelete }: { initial: Perfume; catalog: CatalogEntry[]; onSave: (p: Perfume) => void; onCancel: () => void; onDelete?: () => void }) {
   const [p, setP] = useState(initial)
   const [picked, setPicked] = useState(false)
-  const q = norm(p.name)
-  const matches = q.length < 2 || picked ? [] : catalog.filter((c) => norm(c.name).includes(q) || norm(`${c.brand}${c.name}`).includes(q)).slice(0, 6)
+  const matches = picked ? [] : searchCatalog(catalog, p.name).slice(0, 8)
   const set = (patch: Partial<Perfume>) => setP((x) => ({ ...x, ...patch }))
   const note = (k: keyof Perfume['notes'], v: string) => setP((x) => ({ ...x, notes: { ...x.notes, [k]: v } }))
   return (
-    <form className="card form" onSubmit={(e) => { e.preventDefault(); if (p.name.trim()) onSave({ ...p, name: p.name.trim(), brand: p.brand.trim() }) }}>
+    <form className="card form" onSubmit={(e) => {
+      e.preventDefault()
+      if (!p.name.trim()) return
+      // Nom tapé en entier sans toucher la suggestion : on complète quand même depuis la base.
+      const c = exactMatch(catalog, p)
+      const done = { ...p, name: p.name.trim(), brand: p.brand.trim() || c?.brand || '' }
+      onSave(c ? fromCatalog(done, c) : done)
+    }}>
       <input value={p.name} onChange={(e) => { setPicked(false); set({ name: e.target.value }) }} placeholder="Nom (ex. Sauvage Elixir) — tape pour chercher" autoFocus />
       {matches.length > 0 && (
         <ul className="suggest">
@@ -147,6 +171,13 @@ export default function Parfums() {
         ...missing.map(({ aliases: _a, replaces: _r, ...p }) => ({ ...p, id: uid(), addedAt: today() })),
       ],
     }))
+  // Fiches existantes aux notes vides : complétées depuis la base (sans toucher à ce que tu as saisi).
+  useEffect(() => {
+    if (!catalog.length) return
+    const next = data.perfumes.map((x) => { const c = !x.notes.top && !x.notes.heart && !x.notes.base ? exactMatch(catalog, x) : undefined; return c ? fromCatalog(x, c) : x })
+    if (next.some((x, i) => x !== data.perfumes[i])) update((d) => ({ ...d, perfumes: next }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [catalog.length])
   // Import automatique à l'ouverture : pas besoin d'appuyer sur un bouton.
   useEffect(() => {
     if (!toImport.length) return
