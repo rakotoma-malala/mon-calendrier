@@ -1362,8 +1362,8 @@
 "description": "Ambre aérien sucré, reconnaissable.",
 "notes": {
 "top": "safran, jasmin",
-"heart": "ambroxan, ambre gris",
-"base": "cèdre, résine de sapin"
+"heart": "ambre boisé, ambre gris",
+"base": "résine de sapin, cèdre"
 },
 "seasons": [
 "Printemps",
@@ -1383,8 +1383,8 @@
 "description": "Ambre chaud et résineux.",
 "notes": {
 "top": "labdanum",
-"heart": "benjoin, vanille",
-"base": "fève tonka, ambre"
+"heart": "lavandin, cannelle (feuille)",
+"base": "accord vanille-ambre, benjoin, fève tonka"
 },
 "seasons": [
 "Automne",
@@ -1401,9 +1401,9 @@
 "perfumers": "Francis Kurkdjian",
 "description": "Linge propre lumineux.",
 "notes": {
-"top": "bergamote, citron",
-"heart": "muguet, fleurs blanches",
-"base": "musc, bois clairs"
+"top": "citron de Sicile, bergamote",
+"heart": "fleurs blanches (muguet, seringa)",
+"base": "musc léger, bois"
 },
 "seasons": [
 "Printemps",
@@ -1420,9 +1420,9 @@
 "perfumers": "Francis Kurkdjian",
 "description": "Musc ambré vanillé.",
 "notes": {
-"top": "baies de genièvre, coriandre",
-"heart": "noix de muscade",
-"base": "musc, vanille, ambre"
+"top": "baies de genièvre, noix de muscade",
+"heart": "coriandre",
+"base": "musc, bois ambrés, vanille"
 },
 "seasons": [
 "Automne",
@@ -1823,9 +1823,9 @@
 "perfumers": "Jacques Cavallier Belletrud",
 "description": "Pamplemousse-gingembre minéral.",
 "notes": {
-"top": "gingembre, pamplemousse, bergamote",
-"heart": "sauge, géranium, romarin",
-"base": "ambroxan, labdanum"
+"top": "pamplemousse, gingembre, bergamote",
+"heart": "sauge, romarin, géranium",
+"base": "ambroxan, ambre, labdanum"
 },
 "seasons": [
 "Printemps",
@@ -1842,9 +1842,9 @@
 "perfumers": "Jacques Cavallier Belletrud",
 "description": "Oud-framboise fumé.",
 "notes": {
-"top": "framboise, encens",
-"heart": "oud, rose",
-"base": "benjoin, bois de bouleau, safran"
+"top": "framboise, safran",
+"heart": "oud, rose, encens",
+"base": "benjoin"
 },
 "seasons": [
 "Automne",
@@ -1860,9 +1860,9 @@
 "perfumers": "Jacques Cavallier Belletrud",
 "description": "Agrumes frais boisé.",
 "notes": {
-"top": "mandarine, bergamote, orange",
-"heart": "poivre, muscade",
-"base": "vétiver"
+"top": "mandarine, orange, bergamote",
+"heart": "poivre rose, noix de muscade",
+"base": "vétiver de Java"
 },
 "seasons": [
 "Printemps",
@@ -1879,9 +1879,9 @@
 "perfumers": "Jacques Cavallier Belletrud",
 "description": "Cacao-pivoine.",
 "notes": {
-"top": "cacao, litchi",
-"heart": "pivoine",
-"base": "patchouli"
+"top": "litchi",
+"heart": "pivoine, cacao",
+"base": "thé noir, ambre"
 },
 "seasons": [
 "Automne",
@@ -2362,9 +2362,9 @@
 "perfumers": "Jacques Cavallier Belletrud",
 "description": "Rose fraîche et lumineuse.",
 "notes": {
-"top": "rose de mai",
-"heart": "rose, poivre rose",
-"base": "cèdre"
+"top": "rose centifolia, rose de Turquie",
+"heart": "rose de Bulgarie, iris",
+"base": "cèdre de Virginie"
 },
 "seasons": [
 "Printemps"
@@ -2382,7 +2382,7 @@
 "notes": {
 "top": "tubéreuse",
 "heart": "jasmin",
-"base": "cuir"
+"base": ""
 },
 "seasons": [
 "Printemps",
@@ -2398,8 +2398,8 @@
 "perfumers": "Jacques Cavallier Belletrud",
 "description": "Cuir doux, peau.",
 "notes": {
-"top": "jasmin sambac",
-"heart": "cuir",
+"top": "jasmin de Grasse, narcisse",
+"heart": "cuir naturel, magnolia",
 "base": "musc"
 },
 "seasons": [
@@ -2417,9 +2417,9 @@
 "perfumers": "Jacques Cavallier Belletrud",
 "description": "Vanille florale.",
 "notes": {
-"top": "vanille",
-"heart": "fleur d'oranger, rose",
-"base": "cacao, musc"
+"top": "fleur d'oranger",
+"heart": "rose, magnolia",
+"base": "vanille"
 },
 "seasons": [
 "Automne",
@@ -2437,8 +2437,8 @@
 "description": "Muguet frais.",
 "notes": {
 "top": "muguet",
-"heart": "magnolia, rose, jasmin",
-"base": "bois"
+"heart": "jasmin de Grasse, magnolia",
+"base": "gaïac, santal"
 },
 "seasons": [
 "Printemps"
@@ -2453,8 +2453,8 @@
 "perfumers": "Jacques Cavallier Belletrud",
 "description": "Fruit et cuir.",
 "notes": {
-"top": "framboise",
-"heart": "osmanthus, abricot",
+"top": "framboise, safran",
+"heart": "osmanthus, iris",
 "base": "cuir"
 },
 "seasons": [
@@ -2472,8 +2472,8 @@
 "description": "Mandarine pétillante.",
 "notes": {
 "top": "mandarine",
-"heart": "jasmin",
-"base": "cassis"
+"heart": "jasmin sambac",
+"base": "accord cassis"
 },
 "seasons": [
 "Printemps",
@@ -2489,9 +2489,9 @@
 "perfumers": "Jacques Cavallier Belletrud",
 "description": "Floral solaire.",
 "notes": {
-"top": "rose, jasmin",
-"heart": "mimosa",
-"base": "santal"
+"top": "mimosa",
+"heart": "jasmin, rose de Grasse",
+"base": "baume du Pérou, santal, musc"
 },
 "seasons": [
 "Printemps"
@@ -2507,8 +2507,8 @@
 "description": "Iris floral poudré.",
 "notes": {
 "top": "iris",
-"heart": "jasmin, rose",
-"base": "acacia"
+"heart": "rose centifolia de Grasse, jasmin sambac",
+"base": ""
 },
 "seasons": [
 "Printemps",
@@ -2525,9 +2525,9 @@
 "perfumers": "Jacques Cavallier Belletrud",
 "description": "Floral fruité lumineux.",
 "notes": {
-"top": "poire, néroli",
-"heart": "jasmin, rose",
-"base": "patchouli"
+"top": "accord poire",
+"heart": "jasmin sambac, ylang-ylang, narcisse",
+"base": "patchouli, ambrette"
 },
 "seasons": [
 "Printemps",
@@ -2543,9 +2543,9 @@
 "perfumers": "Jacques Cavallier Belletrud",
 "description": "Oud floral.",
 "notes": {
-"top": "rose",
-"heart": "oud, fleur d'oranger",
-"base": "ambre"
+"top": "miel, cannelle",
+"heart": "jasmin, rose, fleur d'oranger",
+"base": "oud, ambroxan, ambrette"
 },
 "seasons": [
 "Automne",
@@ -2561,9 +2561,9 @@
 "perfumers": "Jacques Cavallier Belletrud",
 "description": "Agrumes, frais.",
 "notes": {
-"top": "cédrat, citron",
-"heart": "menthe",
-"base": "cèdre"
+"top": "bergamote de Calabre",
+"heart": "noix de muscade",
+"base": "patchouli"
 },
 "seasons": [
 "Été"
@@ -2578,9 +2578,9 @@
 "perfumers": "Jacques Cavallier Belletrud",
 "description": "Cuir oud épicé.",
 "notes": {
-"top": "safran",
-"heart": "cuir, cacao",
-"base": "oud"
+"top": "cacao",
+"heart": "oud",
+"base": "patchouli"
 },
 "seasons": [
 "Automne",
@@ -2598,7 +2598,7 @@
 "notes": {
 "top": "iris",
 "heart": "vétiver",
-"base": "cèdre"
+"base": "patchouli"
 },
 "seasons": [
 "Printemps",
@@ -2615,9 +2615,9 @@
 "perfumers": "Jacques Cavallier Belletrud",
 "description": "Santal ambré.",
 "notes": {
-"top": "cardamome",
-"heart": "ambrette",
-"base": "santal"
+"top": "",
+"heart": "",
+"base": "santal du Sri Lanka"
 },
 "seasons": [
 "Automne",
@@ -2633,9 +2633,9 @@
 "perfumers": "Jacques Cavallier Belletrud",
 "description": "Oud fumé.",
 "notes": {
-"top": "cuir",
-"heart": "oud",
-"base": "bois fumé"
+"top": "encens blanc, encens noir",
+"heart": "cuir naturel",
+"base": "oud"
 },
 "seasons": [
 "Automne",
@@ -2651,9 +2651,9 @@
 "perfumers": "Jacques Cavallier Belletrud",
 "description": "Cologne gingembre.",
 "notes": {
-"top": "gingembre",
-"heart": "pamplemousse",
-"base": "bergamote"
+"top": "",
+"heart": "",
+"base": ""
 },
 "seasons": [
 "Printemps",
@@ -2671,7 +2671,7 @@
 "notes": {
 "top": "orange, mandarine",
 "heart": "bergamote",
-"base": "ambre gris"
+"base": ""
 },
 "seasons": [
 "Été"
@@ -2687,9 +2687,9 @@
 "perfumers": "Jacques Cavallier Belletrud",
 "description": "Cologne fleur d'oranger.",
 "notes": {
-"top": "fleur d'oranger",
-"heart": "néroli",
-"base": "bergamote"
+"top": "fleur d'oranger, citron",
+"heart": "néroli, jasmin",
+"base": "musc"
 },
 "seasons": [
 "Été"
@@ -2704,9 +2704,9 @@
 "perfumers": "Jacques Cavallier Belletrud",
 "description": "Cologne verte.",
 "notes": {
-"top": "thé maté",
-"heart": "yuzu",
-"base": "bergamote"
+"top": "bergamote, citronnelle",
+"heart": "maté",
+"base": "géranium, encens"
 },
 "seasons": [
 "Été"
@@ -2721,9 +2721,9 @@
 "perfumers": "Jacques Cavallier Belletrud",
 "description": "Cologne solaire.",
 "notes": {
-"top": "mandarine",
-"heart": "poivre noir",
-"base": "ambrette, benjoin"
+"top": "",
+"heart": "",
+"base": "musc blanc, benjoin"
 },
 "seasons": [
 "Printemps",
@@ -2739,9 +2739,9 @@
 "perfumers": "Jacques Cavallier Belletrud",
 "description": "Agrumes et fleurs.",
 "notes": {
-"top": "citron sanguin, orange",
-"heart": "fleur de tiaré",
-"base": "bois de santal, musc"
+"top": "orange sanguine, citron, mandarine rouge, citron vert",
+"heart": "accord tiaré",
+"base": "santal, musc"
 },
 "seasons": [
 "Printemps",
@@ -2758,9 +2758,9 @@
 "perfumers": "Jacques Cavallier Belletrud",
 "description": "Plage, agrumes.",
 "notes": {
-"top": "yuzu, néroli",
-"heart": "thym, romarin",
-"base": "bois"
+"top": "yuzu",
+"heart": "néroli",
+"base": "cyprès"
 },
 "seasons": [
 "Été"
@@ -2775,9 +2775,9 @@
 "perfumers": "Jacques Cavallier Belletrud",
 "description": "Rose oud.",
 "notes": {
-"top": "rose",
-"heart": "oud",
-"base": "ambre gris"
+"top": "poivre noir, safran",
+"heart": "rose centifolia, rose de Bulgarie",
+"base": "oud, ambre gris"
 },
 "seasons": [
 "Automne",
@@ -3304,8 +3304,8 @@
 "description": "Version Extrait, plus riche et amandée.",
 "notes": {
 "top": "amande amère, safran",
-"heart": "jasmin égyptien, cèdre",
-"base": "ambre gris, musc"
+"heart": "jasmin d'Égypte, rose",
+"base": "ambre gris, bois, musc"
 },
 "seasons": [
 "Automne",
@@ -3322,9 +3322,9 @@
 "perfumers": "Francis Kurkdjian",
 "description": "Rose fraîche et lumineuse.",
 "notes": {
-"top": "rose de Bulgarie, rose de Grasse",
-"heart": "violette, magnolia",
-"base": "cèdre, musc"
+"top": "pois de senteur, rose de Damas",
+"heart": "rose centifolia, rose de Bulgarie",
+"base": "musc blanc, ambrette, cèdre de Virginie"
 },
 "seasons": [
 "Printemps"
@@ -3341,8 +3341,8 @@
 "description": "Musc propre et aérien.",
 "notes": {
 "top": "aldéhydes, bergamote",
-"heart": "jasmin d'Égypte, freesia",
-"base": "musc blanc, santal"
+"heart": "jasmin d'Égypte, pois de senteur, seringa",
+"base": "santal, musc blanc"
 },
 "seasons": [
 "Printemps",
@@ -3361,9 +3361,9 @@
 "perfumers": "Francis Kurkdjian",
 "description": "Version fraîche et musquée.",
 "notes": {
-"top": "baies de genièvre, coriandre",
-"heart": "noix de muscade",
-"base": "musc, bois"
+"top": "baies de genièvre, noix de muscade",
+"heart": "coriandre",
+"base": "musc, bois ambrés"
 },
 "seasons": [
 "Printemps",
@@ -3380,9 +3380,9 @@
 "perfumers": "Francis Kurkdjian",
 "description": "Cologne matinale.",
 "notes": {
-"top": "citron d'Italie",
-"heart": "fleur d'oranger, lavande",
-"base": "musc"
+"top": "fleur d'oranger, litsea cubeba, lavande",
+"heart": "accord aubépine",
+"base": "musc, ambroxan"
 },
 "seasons": [
 "Printemps",
@@ -3398,7 +3398,7 @@
 "perfumers": "Francis Kurkdjian",
 "description": "Boisé iris doux.",
 "notes": {
-"top": "romarin, mandarine",
+"top": "mandarine, romarin",
 "heart": "amyris, iris",
 "base": "fève tonka, bois"
 },
@@ -3418,9 +3418,9 @@
 "perfumers": "Francis Kurkdjian",
 "description": "Iris-vanille boisé.",
 "notes": {
-"top": "amyris, mandarine",
-"heart": "iris",
-"base": "vanille, ambre"
+"top": "mandarine, poire",
+"heart": "iris, jasmin d'Égypte",
+"base": "amyris"
 },
 "seasons": [
 "Automne",
@@ -3437,8 +3437,8 @@
 "description": "Oud-rose-vanille velouté.",
 "notes": {
 "top": "violette",
-"heart": "rose de Bulgarie, oud",
-"base": "vanille, benjoin"
+"heart": "rose de Turquie, oud",
+"base": "vanille, ambre, benjoin"
 },
 "seasons": [
 "Automne",
@@ -3455,9 +3455,9 @@
 "perfumers": "Francis Kurkdjian",
 "description": "Oud et rose soyeux.",
 "notes": {
-"top": "rose de Bulgarie",
-"heart": "oud, camomille",
-"base": "papyrus"
+"top": "bergamote, rose de Damas, camomille",
+"heart": "gaïac, hédione",
+"base": "oud, papyrus"
 },
 "seasons": [
 "Automne",
@@ -3490,9 +3490,9 @@
 "perfumers": "Francis Kurkdjian",
 "description": "Oud sec et boisé.",
 "notes": {
-"top": "safran",
-"heart": "oud, cèdre, patchouli",
-"base": "musc"
+"top": "",
+"heart": "",
+"base": ""
 },
 "seasons": [
 "Automne",
@@ -3508,9 +3508,9 @@
 "perfumers": "Francis Kurkdjian",
 "description": "Rose masculine fraîche.",
 "notes": {
-"top": "pamplemousse, sauge sclarée",
-"heart": "rose de Damas, rose de Grasse",
-"base": "ambroxan, cèdre"
+"top": "pamplemousse, rose de Damas",
+"heart": "sauge sclarée, bois ambrés",
+"base": "rose centifolia, ciste"
 },
 "seasons": [
 "Printemps",
@@ -3527,9 +3527,9 @@
 "perfumers": "Francis Kurkdjian",
 "description": "Frais cassis-mimosa.",
 "notes": {
-"top": "citron vert, menthe",
-"heart": "mimosa, cassis",
-"base": "musc"
+"top": "citron vert, mandarine, menthe, bergamote",
+"heart": "bourgeon de cassis, mimosa",
+"base": "cèdre, musc"
 },
 "seasons": [
 "Printemps",
@@ -3545,9 +3545,9 @@
 "perfumers": "Francis Kurkdjian",
 "description": "Agrumes dorés.",
 "notes": {
-"top": "mandarine, citron",
-"heart": "vanille, fève tonka",
-"base": "bois dorés"
+"top": "citron, mandarine",
+"heart": "hédione",
+"base": "fève tonka, vanille, gaïac"
 },
 "seasons": [
 "Printemps",
@@ -3582,8 +3582,8 @@
 "perfumers": "Francis Kurkdjian",
 "description": "Version plus concentrée.",
 "notes": {
-"top": "bergamote, citron",
-"heart": "muguet, fleurs blanches",
+"top": "citron, bergamote",
+"heart": "accord fleurs blanches",
 "base": "musc"
 },
 "seasons": [
@@ -3601,9 +3601,9 @@
 "perfumers": "Francis Kurkdjian",
 "description": "Fleur d'oranger ambrée.",
 "notes": {
-"top": "fleur d'oranger",
-"heart": "ambre",
-"base": "musc"
+"top": "",
+"heart": "",
+"base": ""
 },
 "seasons": [
 "Printemps",
@@ -3619,9 +3619,9 @@
 "perfumers": "Francis Kurkdjian",
 "description": "Rose patchouli.",
 "notes": {
-"top": "rose",
-"heart": "patchouli",
-"base": "musc"
+"top": "poivre, cumin",
+"heart": "rose, narcisse, muguet",
+"base": "patchouli, iris"
 },
 "seasons": [
 "Automne",
@@ -3637,9 +3637,9 @@
 "perfumers": "Francis Kurkdjian",
 "description": "Rose-patchouli épicée.",
 "notes": {
-"top": "cumin",
-"heart": "rose, patchouli",
-"base": "musc"
+"top": "cumin, cannelle, cardamome",
+"heart": "rose de Bulgarie, armoise",
+"base": "patchouli"
 },
 "seasons": [
 "Automne",
@@ -3656,8 +3656,8 @@
 "description": "Ambre miellé dense.",
 "notes": {
 "top": "cumin",
-"heart": "ylang-ylang, rose",
-"base": "miel, encens, benjoin"
+"heart": "rose, ylang-ylang",
+"base": "miel, santal, encens, benjoin"
 },
 "seasons": [
 "Hiver"
@@ -3673,9 +3673,9 @@
 "perfumers": "Francis Kurkdjian",
 "description": "Frais et lumineux.",
 "notes": {
-"top": "bergamote",
-"heart": "lavande, romarin",
-"base": "musc"
+"top": "",
+"heart": "",
+"base": ""
 },
 "seasons": [
 "Printemps",
@@ -3729,9 +3729,9 @@
 "perfumers": "Francis Kurkdjian",
 "description": "Fruité gourmand.",
 "notes": {
-"top": "fruits rouges",
-"heart": "fleur d'oranger",
-"base": "vanille"
+"top": "",
+"heart": "",
+"base": ""
 },
 "seasons": [
 "Printemps",
