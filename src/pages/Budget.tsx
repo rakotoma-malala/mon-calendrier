@@ -102,6 +102,7 @@ export default function Budget() {
   const [month, setMonth] = useState(() => today().slice(0, 7))
   const [tx, setTx] = useState<Transaction | null>(null)
   const [rec, setRec] = useState<Recurring | null>(null)
+  const [openCat, setOpenCat] = useState<string | null>(null)
   const txs = data.transactions ?? []
   const recs = data.recurrings ?? []
 
@@ -202,7 +203,20 @@ export default function Budget() {
               <h2 className="day">Dépenses par catégorie</h2>
               <ul className="cats">
                 {byCat.map(([c, n]) => (
-                  <li key={c}><span className="grow">{c}</span><b>{euros(n)}</b><span className="bar"><i style={{ width: `${(n / max) * 100}%` }} /></span></li>
+                  <li key={c} className="tx" onClick={() => setOpenCat(openCat === c ? null : c)}>
+                    <span className="grow">{c} <small className="muted">{openCat === c ? '▾' : '▸'}</small></span><b>{euros(n)}</b>
+                    <span className="bar"><i style={{ width: `${(n / max) * 100}%` }} /></span>
+                    {openCat === c && (
+                      <ul className="tasks cat-detail" onClick={(e) => e.stopPropagation()}>
+                        {inMonth.filter((t) => t.kind === 'depense' && t.date <= now && t.category === c).sort((a, b) => b.date.localeCompare(a.date)).map((t) => (
+                          <li key={t.id} className="tx" onClick={() => setTx(t)}>
+                            <span className="grow">{t.recurringId ? '🔁 ' : ''}{t.label}<small className="muted"> · {dayLabel(keyToDate(t.date))}</small></span>
+                            <span className="neg">−{euros(t.amount)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
                 ))}
               </ul>
             </>
