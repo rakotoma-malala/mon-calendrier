@@ -27,6 +27,23 @@ const fromCatalog = (x: Perfume, c: CatalogEntry): Perfume => ({
   seasons: x.seasons.length ? x.seasons : [...c.seasons],
   moments: x.moments.length ? x.moments : [...c.moments],
 })
+/** Rangement par taille : « échantillon » écrit → Échantillons ; sinon selon les mL */
+const SIZE_GROUPS = [
+  ['grand', '🧴 Grand format (100 mL et +)'],
+  ['petit', '🫙 Petit format (30–50 mL)'],
+  ['mini', '🔹 Miniatures (moins de 10 mL)'],
+  ['echantillon', '🧪 Échantillons'],
+  ['inconnu', '❔ Taille non précisée'],
+] as const
+export function sizeGroup(size?: string): (typeof SIZE_GROUPS)[number][0] {
+  const s = (size ?? '').toLowerCase()
+  if (/[ée]chantillon|sample/.test(s)) return 'echantillon'
+  const ml = Number(s.replace(',', '.').match(/(\d+(?:\.\d+)?)\s*m?l/)?.[1] ?? s.match(/\d+/)?.[0])
+  if (!ml) return 'inconnu'
+  if (ml < 10) return 'mini'
+  if (ml < 100) return 'petit'
+  return 'grand'
+}
 const REBUY = [['oui', '🔁 À racheter'], ['peut-etre', '🤔 Peut‑être'], ['non', '🚫 Pas de rachat']] as const
 
 const blank = (list: Perfume['list']): Perfume => ({
@@ -73,7 +90,7 @@ function Editor({ initial, catalog, onSave, onCancel, onDelete }: { initial: Per
       )}
       <input value={p.brand} onChange={(e) => set({ brand: e.target.value })} placeholder="Marque (ex. Dior)" />
       <input value={p.perfumers ?? ''} onChange={(e) => set({ perfumers: e.target.value })} placeholder="Nez / parfumeur(s) (ex. François Demachy)" />
-      {p.list === 'collection' && <input value={p.size ?? ''} onChange={(e) => set({ size: e.target.value })} placeholder="Taille (ex. 100 ml, décant 10 ml)" />}
+      {p.list === 'collection' && <input value={p.size ?? ''} onChange={(e) => set({ size: e.target.value })} placeholder="Taille (ex. 100 ml, 50 ml, 5 ml, échantillon)" />}
       <textarea value={p.description ?? ''} onChange={(e) => set({ description: e.target.value })} placeholder="Petite description (ton ressenti, le style…)" />
       <input value={p.notes.top} onChange={(e) => note('top', e.target.value)} placeholder="Notes de tête (ex. bergamote, poivre)" />
       <input value={p.notes.heart} onChange={(e) => note('heart', e.target.value)} placeholder="Notes de cœur (ex. lavande, iris)" />
@@ -253,14 +270,22 @@ export default function Parfums() {
         <>
           <button className="add-wide" onClick={() => setEditing(blank(tab))}>+ Ajouter {tab === 'collection' ? 'un parfum' : 'à la wishlist'}</button>
           {data.perfumes.filter((p) => p.list === tab && !p.finished).length ? (
-            <ul className="list">
-              {data.perfumes.filter((p) => p.list === tab && !p.finished).map((p) => (
-                <Card key={p.id} p={p} onEdit={() => setEditing(p)}
-                  extra={tab === 'wishlist'
-                    ? <button className="link" onClick={() => save({ ...p, list: 'collection', addedAt: today() })}>✓ Je l’ai acheté</button>
-                    : <button className="link" onClick={() => confirm(`Tu as fini ton flacon de ${p.name} ?`) && save({ ...p, finished: { date: today(), rebuy: 'peut-etre' } })}>🫙 Flacon fini</button>} />
-              ))}
-            </ul>
+            (tab === 'wishlist' ? [['tout', '']] as const : SIZE_GROUPS).map(([g, label]) => {
+              const items = data.perfumes.filter((p) => p.list === tab && !p.finished && (tab === 'wishlist' || sizeGroup(p.size) === g)).sort((a, b) => a.name.localeCompare(b.name))
+              return items.length ? (
+                <section key={g}>
+                  {label && <h2 className="day">{label} · {items.length}</h2>}
+                  <ul className="list">
+                    {items.map((p) => (
+                      <Card key={p.id} p={p} onEdit={() => setEditing(p)}
+                        extra={tab === 'wishlist'
+                          ? <button className="link" onClick={() => save({ ...p, list: 'collection', addedAt: today() })}>✓ Je l’ai acheté</button>
+                          : <button className="link" onClick={() => confirm(`Tu as fini ton flacon de ${p.name} ?`) && save({ ...p, finished: { date: today(), rebuy: 'peut-etre' } })}>🫙 Flacon fini</button>} />
+                    ))}
+                  </ul>
+                </section>
+              ) : null
+            })
           ) : (
             <Empty>{tab === 'collection' ? 'Aucun parfum pour l’instant.' : 'Ta wishlist est vide.'}</Empty>
           )}
