@@ -94,7 +94,8 @@ export default function Parfums() {
   useEffect(() => {
     fetch(`${import.meta.env.BASE_URL}data/parfums-import.json`).then((r) => r.json()).then((j) => setToImport(j.perfumes ?? [])).catch(() => {})
   }, [])
-  const key = (p: { name: string; brand: string }) => `${p.brand}|${p.name}`.toLowerCase()
+  // Comparaison souple sur le nom seul (sans accents, majuscules ni ponctuation) : retrouve tes fiches même si la marque est écrite autrement.
+  const key = (p: { name: string; brand: string }) => p.name.normalize('NFD').replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
   const keys = (p: (typeof toImport)[number]) => [key(p), ...(p.aliases ?? []).map((a) => key({ name: a, brand: p.brand }))]
   const findOwn = (p: (typeof toImport)[number]) => data.perfumes.find((x) => keys(p).includes(key(x)))
   // Déjà importés une fois : si tu en supprimes un, il ne revient pas.
