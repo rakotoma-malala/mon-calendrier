@@ -16,8 +16,20 @@ type CatalogSet = [num: string, name: string, year: number, theme: string, piece
 const norm = (s: string) => s.normalize('NFD').replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
 let catalogPromise: Promise<CatalogSet[]> | null = null
 const loadCatalog = () => (catalogPromise ??= fetch(`${import.meta.env.BASE_URL}data/lego-sets.json`).then((r) => r.json()).catch(() => []))
+// Les noms viennent de Rebrickable (en anglais) : on traduit les mots français courants pour la recherche.
+const FR_EN: Record<string, string> = {
+  faucon: 'falcon', chateau: 'castle', maison: 'house', voiture: 'car', camion: 'truck', bateau: 'ship', navire: 'ship', avion: 'plane',
+  train: 'train', gare: 'station', ecole: 'school', fleur: 'flower', fleurs: 'flowers', bouquet: 'bouquet', arbre: 'tree', dragon: 'dragon',
+  chevalier: 'knight', chevaliers: 'knights', lion: 'lion', pirate: 'pirate', etoile: 'star', noir: 'black', blanc: 'white', rouge: 'red',
+  bleu: 'blue', vert: 'green', grand: 'great', petit: 'small', fusee: 'rocket', navette: 'shuttle', velo: 'bike', moto: 'motorcycle',
+  pompiers: 'fire', police: 'police', hopital: 'hospital', zoo: 'zoo', ferme: 'farm', parc: 'park', manege: 'carousel', foire: 'fair',
+  tour: 'tower', pont: 'bridge', temple: 'temple', jardin: 'garden', cafe: 'cafe', boulangerie: 'bakery', librairie: 'bookshop',
+  cinema: 'cinema', musee: 'museum', vaisseau: 'ship', etoiles: 'star', destroyer: 'destroyer', chasseur: 'fighter', casque: 'helmet',
+  poudlard: 'hogwarts', anneau: 'ring', anneaux: 'rings', comte: 'shire', bonsai: 'bonsai', orchidee: 'orchid', rose: 'rose',
+  tournesol: 'sunflower', tulipe: 'tulip', cerisier: 'cherry', sapin: 'christmas', noel: 'christmas', village: 'village', hiver: 'winter',
+}
 function search(cat: CatalogSet[], text: string) {
-  const q = norm(text)
+  const q = norm(text.split(/\s+/).map((w) => FR_EN[norm(w)] ?? w).join(' '))
   if (q.length < 2) return []
   const byNum = /^\d+$/.test(q)
   return cat
