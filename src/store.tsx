@@ -2,12 +2,16 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { AppData, SportEvent } from './types'
 
 const KEY = 'mon-calendrier:v1'
-const empty: AppData = { version: 1, events: [], tasks: [], medias: [], games: [], genshin: { checks: {} }, perfumes: [], perfumeLog: {} }
+const empty: AppData = { version: 1, events: [], tasks: [], medias: [], games: [], genshin: { checks: {} }, perfumes: [], perfumeLog: {}, legos: [] }
 
 function load(): AppData {
   try {
     const raw = localStorage.getItem(KEY)
-    return raw ? { ...empty, ...JSON.parse(raw) } : empty
+    if (!raw) return empty
+    const d: AppData = { ...empty, ...JSON.parse(raw) }
+    // Les photos de parfum ont été retirées : on libère la place qu'elles prenaient.
+    d.perfumes = d.perfumes.map(({ photo: _p, ...x }: AppData['perfumes'][number] & { photo?: string }) => x)
+    return d
   } catch {
     return empty
   }

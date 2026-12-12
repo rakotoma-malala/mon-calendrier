@@ -54,6 +54,11 @@ export default function Cartes() {
             body = p
               ? <span className="tile-main">{p.name}<small>{p.brand}</small></span>
               : <span className="tile-main muted">Pas encore choisi</span>
+          } else if (s.id === 'lego') {
+            const todo = data.legos.filter((l) => l.status === 'a-construire' || l.status === 'en-cours')
+            body = todo.length
+              ? <span className="tile-main">{todo.length} à construire<small>{todo.find((l) => l.status === 'en-cours')?.name ?? todo[0].name}</small></span>
+              : <span className="tile-main muted">{data.legos.length ? 'Tout est construit' : 'Aucun set'}</span>
           } else if (s.id === 'medias') {
             body = reading.length
               ? <span className="tile-main">{reading[0].title}<small>{[reading[0].progress, reading.length > 1 && `+${reading.length - 1}`].filter(Boolean).join(' · ')}</small></span>

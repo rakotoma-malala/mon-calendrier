@@ -1,0 +1,90 @@
+import { useState } from 'react'
+import { uid, useStore } from '../store'
+import { Empty } from '../components'
+import type { Lego as LegoSet, LegoStatus } from '../types'
+
+const STATUS: [LegoStatus, string][] = [
+  ['a-construire', '📦 À construire'],
+  ['en-cours', '🔨 En cours'],
+  ['construit', '✅ Construit'],
+  ['range', '🗃️ Démonté / rangé'],
+  ['wishlist', '⭐ Wishlist'],
+]
+const label = (s: LegoStatus) => STATUS.find(([k]) => k === s)![1]
+const today = () => new Date().toISOString().slice(0, 10)
+const blank = (): LegoSet => ({ id: uid(), name: '', status: 'a-construire', addedAt: today() })
+
+function Editor({ initial, onSave, onCancel, onDelete }: { initial: LegoSet; onSave: (l: LegoSet) => void; onCancel: () => void; onDelete?: () => void }) {
+  const [l, setL] = useState(initial)
+  const set = (patch: Partial<LegoSet>) => setL((x) => ({ ...x, ...patch }))
+  return (
+    <form className="card form" onSubmit={(e) => { e.preventDefault(); if (l.name.trim()) onSave({ ...l, name: l.name.trim() }) }}>
+      <input value={l.name} onChange={(e) => set({ name: e.target.value })} placeholder="Nom (ex. Faucon Millenium)" />
+      <input value={l.setNumber ?? ''} onChange={(e) => set({ setNumber: e.target.value })} placeholder="N° du set (ex. 75192)" inputMode="numeric" />
+      <input value={l.theme ?? ''} onChange={(e) => set({ theme: e.target.value })} placeholder="Gamme (ex. Star Wars, Technic, Icons)" />
+      <input value={l.pieces ?? ''} onChange={(e) => set({ pieces: e.target.value ? Number(e.target.value) : undefined })} placeholder="Nombre de pièces" inputMode="numeric" />
+      <select value={l.status} onChange={(e) => set({ status: e.target.value as LegoStatus })}>
+        {STATUS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+      </select>
+      <textarea value={l.note ?? ''} onChange={(e) => set({ note: e.target.value })} placeholder="Note (où il est exposé, pièces manquantes…)" />
+      <div className="row">
+        <button>Enregistrer</button>
+        <button type="button" onClick={onCancel}>Annuler</button>
+        {onDelete && <button type="button" className="danger" onClick={() => confirm('Supprimer ce set ?') && onDelete()}>Supprimer</button>}
+      </div>
+    </form>
+  )
+}
+
+export default function Lego() {
+  const { data, update } = useStore()
+  const [editing, setEditing] = useState<LegoSet | null>(null)
+  const [filter, setFilter] = useState<LegoStatus | 'tous'>('tous')
+  const legos = data.legos ?? []
+  const save = (l: LegoSet) => {
+    update((d) => ({ ...d, legos: d.legos.some((x) => x.id === l.id) ? d.legos.map((x) => (x.id === l.id ? l : x)) : [...d.legos, l] }))
+    setEditing(null)
+  }
+  const setStatus = (id: string, status: LegoStatus) => update((d) => ({ ...d, legos: d.legos.map((x) => (x.id === id ? { ...x, status } : x)) }))
+
+  if (editing) {
+    return <Editor initial={editing} onSave={save} onCancel={() => setEditing(null)}
+      onDelete={legos.some((x) => x.id === editing.id) ? () => { update((d) => ({ ...d, legos: d.legos.filter((x) => x.id !== editing.id) })); setEditing(null) } : undefined} />
+  }
+
+  const owned = legos.filter((l) => l.status !== 'wishlist')
+  const shown = filter === 'tous' ? owned : legos.filter((l) => l.status === filter)
+  const order = STATUS.map(([k]) => k)
+  return (
+    <>
+      <p className="muted">{owned.length} set{owned.length > 1 ? "s" : ""} · {owned.filter((l) => l.status === 'a-construire').length} à construire · {owned.reduce((n, l) => n + (l.pieces ?? 0), 0).toLocaleString('fr-FR')} pièces</p>
+      <div className="row chips">
+        {([['tous', 'Tous'], ...STATUS] as [LegoStatus | 'tous', string][]).map(([k, t]) => (
+          <button key={k} className={filter === k ? 'chip on' : 'chip'} onClick={() => setFilter(k)}>
+            {t} ({k === 'tous' ? owned.length : legos.filter((l) => l.status === k).length})
+          </button>
+        ))}
+      </div>
+      <button className="add-wide" onClick={() => setEditing({ ...blank(), status: filter === 'tous' ? 'a-construire' : filter })}>+ Ajouter un set</button>
+      {shown.length ? (
+        <ul className="list">
+          {[...shown].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || a.name.localeCompare(b.name)).map((l) => (
+            <li key={l.id} className="card lego">
+              <div className="grow">
+                <strong>{l.name}</strong>
+                <span className="muted">{[l.setNumber && `#${l.setNumber}`, l.theme, l.pieces && `${l.pieces} pièces`].filter(Boolean).join(' · ')}</span>
+                {l.note && <p>{l.note}</p>}
+                <div className="row">
+                  <select value={l.status} onChange={(e) => setStatus(l.id, e.target.value as LegoStatus)} aria-label="Statut">
+                    {STATUS.map(([k]) => <option key={k} value={k}>{label(k)}</option>)}
+                  </select>
+                  <button className="link" onClick={() => setEditing(l)}>Modifier</button>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : <Empty>Aucun set ici pour l'instant.</Empty>}
+    </>
+  )
+}

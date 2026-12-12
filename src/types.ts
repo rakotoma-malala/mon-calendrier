@@ -1,4 +1,4 @@
-export type SectionId = 'foot' | 'esport' | 'moto' | 'medias' | 'jeux' | 'parfum' | 'sorties' | 'travail'
+export type SectionId = 'foot' | 'esport' | 'moto' | 'medias' | 'jeux' | 'parfum' | 'lego' | 'sorties' | 'travail'
 
 export interface Section {
   id: SectionId
@@ -80,7 +80,6 @@ export interface Perfume {
   moments: string[] // Journée, Soirée, Bureau, Rendez‑vous…
   perfumers?: string // le ou les nez
   size?: string // "100 ml", "décant 10 ml"
-  photo?: string // image compressée (data URL)
   addedAt: string
 }
 
@@ -94,4 +93,18 @@ export interface AppData {
   perfumes: Perfume[]
   /** Parfum du jour : AAAA-MM-JJ → id du parfum */
   perfumeLog: Record<string, string>
+  legos: Lego[]
+}
+
+export type LegoStatus = 'a-construire' | 'en-cours' | 'construit' | 'range' | 'wishlist'
+
+export interface Lego {
+  id: string
+  name: string
+  setNumber?: string // ex. 10305
+  theme?: string // ex. Icons, Technic
+  pieces?: number
+  status: LegoStatus
+  note?: string
+  addedAt: string
 }

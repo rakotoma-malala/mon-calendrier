@@ -142,11 +142,11 @@ label.grow input { flex: 1; }
 /* Parfums */
 .chips.wrap { flex-wrap: wrap; overflow: visible; }
 .add-wide { width: 100%; margin-bottom: 12px; padding: 12px; }
-.photo-pick { display: grid; place-items: center; height: 180px; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); cursor: pointer; overflow: hidden; }
-.photo-pick img { height: 100%; width: 100%; object-fit: contain; }
 .perfume { display: flex; gap: 12px; align-items: flex-start; }
-.perfume > img, .perfume-ph { width: 84px; height: 112px; flex: none; object-fit: cover; border-radius: 10px; background: var(--line); display: grid; place-items: center; font-size: 28px; }
+.perfume-ph { width: 44px; height: 44px; flex: none; object-fit: cover; border-radius: 10px; background: var(--line); display: grid; place-items: center; font-size: 28px; }
 .perfume-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
 .perfume-body p { margin: 4px 0; font-size: 14px; }
 .perfume-body .row { margin: 4px 0 0; }
 .note { font-size: 13px; } .note b { font-weight: 600; color: var(--muted); margin-right: 4px; }
+.lego .grow { display: flex; flex-direction: column; gap: 4px; }
+.lego select { flex: 1; }
