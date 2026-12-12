@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store'
-import { agendaItems, itemsOnDay } from '../agenda'
+import { agendaItems, budgetItems, itemsOnDay } from '../agenda'
 import { SECTIONS, sectionById } from '../sections'
 import { dayKey, dayLabel, keyToDate, monthLabel, mondayOf, addDays, today } from '../dates'
 import { Empty, Header, ItemRow } from '../components'
@@ -12,7 +12,8 @@ export default function Calendar() {
   const [selected, setSelected] = useState(today())
   const [filter, setFilter] = useState<SectionId | 'all'>('all')
 
-  const items = agendaItems(data.events, sports).filter((i) => filter === 'all' || i.section === filter)
+  const until = dayKey(new Date(new Date().getFullYear() + 1, new Date().getMonth() + 1, 0))
+  const items = [...agendaItems(data.events, sports), ...budgetItems(data.transactions ?? [], data.recurrings ?? [], today(), until)].sort((a, b) => a.start.localeCompare(b.start)).filter((i) => filter === 'all' || i.section === filter)
   const start = mondayOf(month)
   const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i))
   const shift = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1))

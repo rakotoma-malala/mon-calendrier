@@ -7,7 +7,7 @@ export function ItemRow({ item }: { item: AgendaItem }) {
   const s = sectionById(item.section)
   return (
     <li className="item" style={{ '--c': s.color } as React.CSSProperties}>
-      <span className="item-time">{timeLabel(item.start)}</span>
+      <span className="item-time">{item.allDay ? '€' : timeLabel(item.start)}</span>
       <span className="item-body">
         <span className="item-title">
           {s.emoji} {item.title}

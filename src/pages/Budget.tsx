@@ -3,7 +3,7 @@ import { uid, useStore } from '../store'
 import { Empty } from '../components'
 import { dayLabel, keyToDate, monthLabel, today } from '../dates'
 import type { Recurring, Transaction, TxKind } from '../types'
-import { EXPENSE_CATEGORIES, INCOME_SOURCES, euros, materialize, monthly, occurrences } from '../budget/logic'
+import { EXPENSE_CATEGORIES, INCOME_SOURCES, euros, materialize, monthly, upcomingOccurrences } from '../budget/logic'
 
 type Tab = 'mois' | 'recurrents'
 const cats = (k: TxKind) => (k === 'depense' ? EXPENSE_CATEGORIES : INCOME_SOURCES)
@@ -57,6 +57,13 @@ function RecForm({ initial, onSave, onCancel, onDelete }: { initial: Recurring; 
       <select value={r.frequency} onChange={(e) => set({ frequency: e.target.value as Recurring['frequency'] })}>
         {Object.entries(FREQ).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
       </select>
+      {r.frequency === 'mensuel' && (
+        <select value={r.rule ?? 'jour'} onChange={(e) => set({ rule: e.target.value as Recurring['rule'] })}>
+          <option value="jour">Le même jour chaque mois (jour de la 1re échéance)</option>
+          <option value="dernier">Le dernier jour du mois</option>
+          <option value="dernier-ouvre">Le dernier jour ouvré du mois (ex. salaire)</option>
+        </select>
+      )}
       <label className="muted">Première échéance <input type="date" value={r.start} onChange={(e) => set({ start: e.target.value })} /></label>
       <label className="muted">Jusqu'au (facultatif) <input type="date" value={r.end ?? ''} onChange={(e) => set({ end: e.target.value || undefined })} /></label>
       <div className="row">
@@ -107,7 +114,7 @@ export default function Budget() {
   const sum = (k: TxKind) => inMonth.filter((t) => t.kind === k).reduce((n, t) => n + t.amount, 0)
   const revenus = sum('revenu'), depenses = sum('depense')
   const lastDay = `${month}-31`
-  const upcoming = recs.flatMap((r) => occurrences(r, lastDay).filter((d) => d.startsWith(month) && d > today()).map((date) => ({ r, date })))
+  const upcoming = upcomingOccurrences(recs, txs, today(), lastDay).filter(({ date }) => date.startsWith(month) && date > today())
   const byCat = Object.entries(inMonth.filter((t) => t.kind === 'depense').reduce<Record<string, number>>((m, t) => ({ ...m, [t.category]: (m[t.category] ?? 0) + t.amount }), {})).sort((a, b) => b[1] - a[1])
   const max = byCat[0]?.[1] ?? 1
   const days = [...new Set(inMonth.map((t) => t.date))].sort().reverse()
@@ -198,7 +205,7 @@ export default function Budget() {
                 <ul className="tasks">
                   {list.map((r) => (
                     <li key={r.id} onClick={() => setRec(r)} className="tx">
-                      <span className="grow">{r.label}<small className="muted"> · {r.category} · {FREQ[r.frequency].toLowerCase()}</small></span>
+                      <span className="grow">{r.label}<small className="muted"> · {r.category} · {r.frequency === 'mensuel' && r.rule === 'dernier' ? 'fin de mois' : r.frequency === 'mensuel' && r.rule === 'dernier-ouvre' ? 'dernier jour ouvré' : r.frequency === 'mensuel' ? `le ${Number(r.start.slice(8))} du mois` : FREQ[r.frequency].toLowerCase()}</small></span>
                       <span className={r.kind === 'revenu' ? 'pos' : 'neg'}>{euros(r.amount)}</span>
                     </li>
                   ))}

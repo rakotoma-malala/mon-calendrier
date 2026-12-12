@@ -126,6 +126,7 @@ export interface Transaction {
   category: string // catégorie de dépense, ou source de revenu
   note?: string
   recurringId?: string // générée automatiquement par une récurrence
+  dueDate?: string // échéance d'origine (si tu as déplacé la date)
   ignored?: boolean // échéance récurrente supprimée à la main : ne pas la recréer
 }
 
@@ -137,6 +138,8 @@ export interface Recurring {
   amount: number
   category: string
   frequency: 'mensuel' | 'hebdo' | 'annuel'
+  /** Mensuel : même jour chaque mois (défaut), dernier jour du mois, ou dernier jour ouvré (lun–ven) */
+  rule?: 'jour' | 'dernier' | 'dernier-ouvre'
   start: string // première échéance AAAA-MM-JJ ; le jour du mois/semaine/an en découle
   end?: string
   note?: string
