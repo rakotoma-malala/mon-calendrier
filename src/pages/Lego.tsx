@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { uid, useStore } from '../store'
 import { Empty } from '../components'
 import type { Lego as LegoSet, LegoStatus } from '../types'
@@ -12,13 +12,40 @@ const STATUS: [LegoStatus, string][] = [
 ]
 const label = (s: LegoStatus) => STATUS.find(([k]) => k === s)![1]
 const today = () => new Date().toISOString().slice(0, 10)
+type CatalogSet = [num: string, name: string, year: number, theme: string, pieces: number]
+const norm = (s: string) => s.normalize('NFD').replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
+let catalogPromise: Promise<CatalogSet[]> | null = null
+const loadCatalog = () => (catalogPromise ??= fetch(`${import.meta.env.BASE_URL}data/lego-sets.json`).then((r) => r.json()).catch(() => []))
+function search(cat: CatalogSet[], text: string) {
+  const q = norm(text)
+  if (q.length < 2) return []
+  const byNum = /^\d+$/.test(q)
+  return cat
+    .filter(([num, name]) => (byNum ? num.startsWith(q) : norm(name).includes(q)))
+    .sort((a, b) => (byNum ? a[0].length - b[0].length : 0) || b[2] - a[2])
+    .slice(0, 8)
+}
+
 const blank = (): LegoSet => ({ id: uid(), name: '', status: 'a-construire', addedAt: today() })
 
 function Editor({ initial, onSave, onCancel, onDelete }: { initial: LegoSet; onSave: (l: LegoSet) => void; onCancel: () => void; onDelete?: () => void }) {
   const [l, setL] = useState(initial)
   const set = (patch: Partial<LegoSet>) => setL((x) => ({ ...x, ...patch }))
+  const [cat, setCat] = useState<CatalogSet[]>([])
+  const [query, setQuery] = useState('')
+  useEffect(() => { loadCatalog().then(setCat) }, [])
+  const results = search(cat, query)
+  const pick = ([num, name, year, theme, pieces]: CatalogSet) => { set({ name, setNumber: num, year, theme, pieces }); setQuery('') }
   return (
     <form className="card form" onSubmit={(e) => { e.preventDefault(); if (l.name.trim()) onSave({ ...l, name: l.name.trim() }) }}>
+      <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={cat.length ? '🔎 Chercher un set (n° ou nom)' : '🔎 Catalogue en chargement…'} autoFocus />
+      {results.length > 0 && (
+        <ul className="suggest">
+          {results.map((r) => (
+            <li key={r[0]}><button type="button" onClick={() => pick(r)}><b>{r[1]}</b> <span className="muted">#{r[0]} · {r[3]} · {r[2]} · {r[4]} pièces</span></button></li>
+          ))}
+        </ul>
+      )}
       <input value={l.name} onChange={(e) => set({ name: e.target.value })} placeholder="Nom (ex. Faucon Millenium)" />
       <input value={l.setNumber ?? ''} onChange={(e) => set({ setNumber: e.target.value })} placeholder="N° du set (ex. 75192)" inputMode="numeric" />
       <input value={l.theme ?? ''} onChange={(e) => set({ theme: e.target.value })} placeholder="Gamme (ex. Star Wars, Technic, Icons)" />
@@ -72,7 +99,7 @@ export default function Lego() {
             <li key={l.id} className="card lego">
               <div className="grow">
                 <strong>{l.name}</strong>
-                <span className="muted">{[l.setNumber && `#${l.setNumber}`, l.theme, l.pieces && `${l.pieces} pièces`].filter(Boolean).join(' · ')}</span>
+                <span className="muted">{[l.setNumber && `#${l.setNumber}`, l.theme, l.year, l.pieces && `${l.pieces} pièces`].filter(Boolean).join(' · ')}</span>
                 {l.note && <p>{l.note}</p>}
                 <div className="row">
                   <select value={l.status} onChange={(e) => setStatus(l.id, e.target.value as LegoStatus)} aria-label="Statut">

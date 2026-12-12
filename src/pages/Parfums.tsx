@@ -6,7 +6,10 @@ import type { Perfume } from '../types'
 
 const SEASONS = ['Printemps', 'Été', 'Automne', 'Hiver']
 const MOMENTS = ['Journée', 'Soirée', 'Bureau', 'Rendez‑vous', 'Sport', 'Occasion spéciale']
-type Tab = 'jour' | 'collection' | 'wishlist'
+type Tab = 'jour' | 'collection' | 'wishlist' | 'finis'
+type CatalogEntry = Pick<Perfume, 'name' | 'brand' | 'perfumers' | 'description' | 'notes' | 'seasons' | 'moments'>
+const norm = (s: string) => s.normalize('NFD').replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
+const REBUY = [['oui', '🔁 À racheter'], ['peut-etre', '🤔 Peut‑être'], ['non', '🚫 Pas de rachat']] as const
 
 const blank = (list: Perfume['list']): Perfume => ({
   id: uid(), name: '', brand: '', list, notes: { top: '', heart: '', base: '' }, seasons: [], moments: [], addedAt: today(),
@@ -23,13 +26,27 @@ function Toggles({ options, value, onChange }: { options: string[]; value: strin
   )
 }
 
-function Editor({ initial, onSave, onCancel, onDelete }: { initial: Perfume; onSave: (p: Perfume) => void; onCancel: () => void; onDelete?: () => void }) {
+function Editor({ initial, catalog, onSave, onCancel, onDelete }: { initial: Perfume; catalog: CatalogEntry[]; onSave: (p: Perfume) => void; onCancel: () => void; onDelete?: () => void }) {
   const [p, setP] = useState(initial)
+  const [picked, setPicked] = useState(false)
+  const q = norm(p.name)
+  const matches = q.length < 2 || picked ? [] : catalog.filter((c) => norm(c.name).includes(q) || norm(`${c.brand}${c.name}`).includes(q)).slice(0, 6)
   const set = (patch: Partial<Perfume>) => setP((x) => ({ ...x, ...patch }))
   const note = (k: keyof Perfume['notes'], v: string) => setP((x) => ({ ...x, notes: { ...x.notes, [k]: v } }))
   return (
     <form className="card form" onSubmit={(e) => { e.preventDefault(); if (p.name.trim()) onSave({ ...p, name: p.name.trim(), brand: p.brand.trim() }) }}>
-      <input value={p.name} onChange={(e) => set({ name: e.target.value })} placeholder="Nom (ex. Sauvage Elixir)" />
+      <input value={p.name} onChange={(e) => { setPicked(false); set({ name: e.target.value }) }} placeholder="Nom (ex. Sauvage Elixir) — tape pour chercher" autoFocus />
+      {matches.length > 0 && (
+        <ul className="suggest">
+          {matches.map((c) => (
+            <li key={c.brand + c.name}>
+              <button type="button" onClick={() => { setPicked(true); setP((x) => ({ ...x, name: c.name, brand: c.brand, perfumers: c.perfumers || undefined, description: c.description, notes: { ...c.notes }, seasons: [...c.seasons], moments: [...c.moments] })) }}>
+                <b>{c.name}</b> <span className="muted">{c.brand}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <input value={p.brand} onChange={(e) => set({ brand: e.target.value })} placeholder="Marque (ex. Dior)" />
       <input value={p.perfumers ?? ''} onChange={(e) => set({ perfumers: e.target.value })} placeholder="Nez / parfumeur(s) (ex. François Demachy)" />
       {p.list === 'collection' && <input value={p.size ?? ''} onChange={(e) => set({ size: e.target.value })} placeholder="Taille (ex. 100 ml, décant 10 ml)" />}
@@ -83,16 +100,21 @@ export default function Parfums() {
   const { data, update } = useStore()
   const [tab, setTab] = useState<Tab>('jour')
   const [editing, setEditing] = useState<Perfume | null>(null)
-  const collection = data.perfumes.filter((p) => p.list === 'collection')
+  const collection = data.perfumes.filter((p) => p.list === 'collection' && !p.finished)
+  const finis = data.perfumes.filter((p) => p.finished)
   const save = (p: Perfume) => {
     update((d) => ({ ...d, perfumes: d.perfumes.some((x) => x.id === p.id) ? d.perfumes.map((x) => (x.id === p.id ? p : x)) : [...d.perfumes, p] }))
     setEditing(null)
   }
   const remove = (id: string) => { update((d) => ({ ...d, perfumes: d.perfumes.filter((x) => x.id !== id) })); setEditing(null) }
   const wear = (id: string) => update((d) => ({ ...d, perfumeLog: { ...d.perfumeLog, [today()]: id } }))
+  const [catalog, setCatalog] = useState<CatalogEntry[]>([])
+  useEffect(() => {
+    fetch(`${import.meta.env.BASE_URL}data/parfums-catalogue.json`).then((r) => r.json()).then((j) => setCatalog((c) => [...c, ...(j.perfumes ?? [])])).catch(() => {})
+  }, [])
   const [toImport, setToImport] = useState<(Omit<Perfume, 'id' | 'addedAt'> & { aliases?: string[]; replaces?: { top: string } })[]>([])
   useEffect(() => {
-    fetch(`${import.meta.env.BASE_URL}data/parfums-import.json`).then((r) => r.json()).then((j) => setToImport(j.perfumes ?? [])).catch(() => {})
+    fetch(`${import.meta.env.BASE_URL}data/parfums-import.json`).then((r) => r.json()).then((j) => { setToImport(j.perfumes ?? []); setCatalog((c) => [...(j.perfumes ?? []), ...c]) }).catch(() => {})
   }, [])
   // Comparaison souple sur le nom seul (sans accents, majuscules ni ponctuation) : retrouve tes fiches même si la marque est écrite autrement.
   const key = (p: { name: string; brand: string }) => p.name.normalize('NFD').replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
@@ -137,7 +159,7 @@ export default function Parfums() {
   const history = Object.entries(data.perfumeLog).sort(([a], [b]) => b.localeCompare(a)).slice(0, 14)
 
   if (editing) {
-    return <Editor initial={editing} onSave={save} onCancel={() => setEditing(null)}
+    return <Editor initial={editing} catalog={catalog} onSave={save} onCancel={() => setEditing(null)}
       onDelete={data.perfumes.some((x) => x.id === editing.id) ? () => remove(editing.id) : undefined} />
   }
 
@@ -145,7 +167,7 @@ export default function Parfums() {
   return (
     <>
       <div className="chips">
-        {([['jour', 'Parfum du jour'], ['collection', `Ma collection (${collection.length})`], ['wishlist', `Wishlist (${data.perfumes.length - collection.length})`]] as const).map(([k, l]) => (
+        {([['jour', 'Parfum du jour'], ['collection', `Ma collection (${collection.length})`], ['wishlist', `Wishlist (${data.perfumes.filter((p) => p.list === 'wishlist').length})`], ['finis', `Finis (${finis.length})`]] as const).map(([k, l]) => (
           <button key={k} className={k === tab ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>
@@ -182,14 +204,30 @@ export default function Parfums() {
         </>
       )}
 
-      {tab !== 'jour' && (
+      {tab === 'finis' && (
+        finis.length ? (
+          <ul className="list">
+            {[...finis].sort((a, b) => ['oui', 'peut-etre', 'non'].indexOf(a.finished!.rebuy) - ['oui', 'peut-etre', 'non'].indexOf(b.finished!.rebuy)).map((p) => (
+              <Card key={p.id} p={p} onEdit={() => setEditing(p)} extra={
+                <div className="chips wrap rebuy">
+                  {REBUY.map(([k, l]) => <button key={k} className={p.finished!.rebuy === k ? 'on' : ''} onClick={() => save({ ...p, finished: { ...p.finished!, rebuy: k } })}>{l}</button>)}
+                  {p.finished!.rebuy === 'oui' && <button onClick={() => save({ ...p, finished: undefined, size: undefined, addedAt: today() })}>✓ Racheté</button>}
+                </div>} />
+            ))}
+          </ul>
+        ) : <Empty>Aucun flacon terminé. Dans « Ma collection », appuie sur « Flacon fini » quand tu en finis un.</Empty>
+      )}
+
+      {(tab === 'collection' || tab === 'wishlist') && (
         <>
           <button className="add-wide" onClick={() => setEditing(blank(tab))}>+ Ajouter {tab === 'collection' ? 'un parfum' : 'à la wishlist'}</button>
-          {data.perfumes.filter((p) => p.list === tab).length ? (
+          {data.perfumes.filter((p) => p.list === tab && !p.finished).length ? (
             <ul className="list">
-              {data.perfumes.filter((p) => p.list === tab).map((p) => (
+              {data.perfumes.filter((p) => p.list === tab && !p.finished).map((p) => (
                 <Card key={p.id} p={p} onEdit={() => setEditing(p)}
-                  extra={tab === 'wishlist' && <button className="link" onClick={() => save({ ...p, list: 'collection', addedAt: today() })}>✓ Je l’ai acheté</button>} />
+                  extra={tab === 'wishlist'
+                    ? <button className="link" onClick={() => save({ ...p, list: 'collection', addedAt: today() })}>✓ Je l’ai acheté</button>
+                    : <button className="link" onClick={() => confirm(`Tu as fini ton flacon de ${p.name} ?`) && save({ ...p, finished: { date: today(), rebuy: 'peut-etre' } })}>🫙 Flacon fini</button>} />
               ))}
             </ul>
           ) : (

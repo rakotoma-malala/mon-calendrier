@@ -150,3 +150,9 @@ label.grow input { flex: 1; }
 .note { font-size: 13px; } .note b { font-weight: 600; color: var(--muted); margin-right: 4px; }
 .lego .grow { display: flex; flex-direction: column; gap: 4px; }
 .lego select { flex: 1; }
+.suggest { list-style: none; margin: -4px 0 0; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.suggest button { width: 100%; text-align: left; border: none; border-radius: 0; border-bottom: 1px solid var(--line); background: var(--card); padding: 10px 12px; }
+.suggest li:last-child button { border-bottom: none; }
+.perfume .row { flex-wrap: wrap; }
+.rebuy { flex-basis: 100%; order: -1; margin: 4px 0 0; }
+.rebuy button { padding: 4px 10px; font-size: 13px; }

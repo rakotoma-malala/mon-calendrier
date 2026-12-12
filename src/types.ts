@@ -79,6 +79,8 @@ export interface Perfume {
   seasons: string[] // Printemps, Été, Automne, Hiver
   moments: string[] // Journée, Soirée, Bureau, Rendez‑vous…
   perfumers?: string // le ou les nez
+  /** Flacon terminé, et est-ce que je le rachète */
+  finished?: { date: string; rebuy: 'oui' | 'non' | 'peut-etre' }
   size?: string // "100 ml", "décant 10 ml"
   addedAt: string
 }
@@ -104,6 +106,7 @@ export interface Lego {
   setNumber?: string // ex. 10305
   theme?: string // ex. Icons, Technic
   pieces?: number
+  year?: number
   status: LegoStatus
   note?: string
   addedAt: string

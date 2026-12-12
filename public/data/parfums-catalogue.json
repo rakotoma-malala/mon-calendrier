@@ -1,0 +1,2341 @@
+{
+"source": "Catalogue intégré : notes publiées par les marques et la presse spécialisée.",
+"perfumes": [
+{
+"brand": "Dior",
+"name": "Sauvage EDT",
+"perfumers": "François Demachy",
+"description": "Frais, épicé et ambré, très polyvalent.",
+"notes": {
+"top": "bergamote de Calabre, poivre",
+"heart": "poivre du Sichuan, lavande, géranium, élémi",
+"base": "ambroxan, cèdre, labdanum"
+},
+"seasons": [
+"Printemps",
+"Été",
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Bureau",
+"Sport"
+]
+},
+{
+"brand": "Dior",
+"name": "Sauvage Eau de Parfum",
+"perfumers": "François Demachy",
+"description": "Plus rond et vanillé que l'EDT.",
+"notes": {
+"top": "bergamote",
+"heart": "poivre du Sichuan, lavande, anis étoilé, muscade",
+"base": "ambroxan, vanille"
+},
+"seasons": [
+"Printemps",
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Dior",
+"name": "Sauvage Elixir",
+"perfumers": "François Demachy",
+"description": "Épicé, boisé et très puissant.",
+"notes": {
+"top": "cannelle, muscade, cardamome, pamplemousse",
+"heart": "lavande",
+"base": "réglisse, santal, ambre, patchouli, vétiver"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Dior",
+"name": "Dior Homme Intense",
+"perfumers": "François Demachy",
+"description": "Iris poudré et boisé, élégant.",
+"notes": {
+"top": "lavande",
+"heart": "iris, ambrette, poire",
+"base": "cèdre, vétiver"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Rendez‑vous",
+"Bureau"
+]
+},
+{
+"brand": "Dior",
+"name": "J'adore",
+"perfumers": "Calice Becker",
+"description": "Bouquet floral lumineux et doré.",
+"notes": {
+"top": "poire, melon, bergamote",
+"heart": "jasmin, rose, tubéreuse, magnolia",
+"base": "musc, vanille, cèdre"
+},
+"seasons": [
+"Printemps",
+"Été"
+],
+"moments": [
+"Journée",
+"Bureau",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Dior",
+"name": "Miss Dior Eau de Parfum",
+"perfumers": "François Demachy",
+"description": "Rose fraîche et poudrée.",
+"notes": {
+"top": "mandarine, poivre rose",
+"heart": "rose de Grasse, muguet, pivoine",
+"base": "musc, vanille"
+},
+"seasons": [
+"Printemps",
+"Été"
+],
+"moments": [
+"Journée",
+"Bureau",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Dior",
+"name": "Hypnotic Poison",
+"perfumers": "Annick Menardo",
+"description": "Amande-vanille envoûtante.",
+"notes": {
+"top": "noix de coco, prune, abricot",
+"heart": "jasmin sambac, tubéreuse, carvi, rose",
+"base": "vanille, amande, bois de santal, musc"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Dior",
+"name": "Fahrenheit",
+"perfumers": "Jean-Louis Sieuzac, Michel Almairac",
+"description": "Cuir-violette iconique, atypique.",
+"notes": {
+"top": "muscade, lavande, mandarine, aubépine",
+"heart": "violette (feuille), chèvrefeuille, cèdre",
+"base": "cuir, vétiver, patchouli, musc"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Bureau"
+]
+},
+{
+"brand": "Chanel",
+"name": "Bleu de Chanel Eau de Parfum",
+"perfumers": "Jacques Polge, Olivier Polge",
+"description": "Boisé-aromatique frais, passe-partout.",
+"notes": {
+"top": "pamplemousse, citron, menthe, poivre rose",
+"heart": "gingembre, muscade, jasmin",
+"base": "encens, vétiver, cèdre, santal, labdanum"
+},
+"seasons": [
+"Printemps",
+"Été",
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Bureau",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Chanel",
+"name": "Allure Homme Sport",
+"perfumers": "Jacques Polge",
+"description": "Frais, propre et ambré.",
+"notes": {
+"top": "orange, mandarine, aldéhydes",
+"heart": "poivre, néroli, cèdre",
+"base": "fève tonka, vanille, musc blanc, ambre"
+},
+"seasons": [
+"Printemps",
+"Été"
+],
+"moments": [
+"Journée",
+"Sport"
+]
+},
+{
+"brand": "Chanel",
+"name": "Coco Mademoiselle",
+"perfumers": "Jacques Polge, François Demachy, Christopher Sheldrake",
+"description": "Chypre floral moderne, chic.",
+"notes": {
+"top": "orange, bergamote, pamplemousse",
+"heart": "rose, jasmin, litchi",
+"base": "patchouli, vétiver, vanille, musc"
+},
+"seasons": [
+"Printemps",
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Bureau",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Chanel",
+"name": "N°5 Eau de Parfum",
+"perfumers": "Ernest Beaux, Jacques Polge",
+"description": "Le grand floral aldéhydé.",
+"notes": {
+"top": "aldéhydes, ylang-ylang, néroli, bergamote",
+"heart": "jasmin, rose, iris, muguet",
+"base": "santal, vanille, vétiver, musc"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Occasion spéciale"
+]
+},
+{
+"brand": "Chanel",
+"name": "Chance Eau Tendre",
+"perfumers": "Jacques Polge",
+"description": "Fruité-floral frais et doux.",
+"notes": {
+"top": "pamplemousse, coing",
+"heart": "jasmin, hyacinthe",
+"base": "musc blanc, iris, cèdre"
+},
+"seasons": [
+"Printemps",
+"Été"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Chanel",
+"name": "Égoïste Platinum",
+"perfumers": "Jacques Polge",
+"description": "Fougère propre et nette.",
+"notes": {
+"top": "lavande, romarin, néroli, petitgrain",
+"heart": "géranium, sauge sclarée, jasmin",
+"base": "vétiver, mousse de chêne, cèdre, ambre"
+},
+"seasons": [
+"Printemps",
+"Été"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Yves Saint Laurent",
+"name": "Libre Eau de Parfum",
+"perfumers": "Anne Flipo, Carlos Benaïm",
+"description": "Lavande et fleur d'oranger, vanillé.",
+"notes": {
+"top": "lavande, mandarine, cassis, petitgrain",
+"heart": "lavande, fleur d'oranger, jasmin",
+"base": "vanille de Madagascar, musc, cèdre, ambre gris"
+},
+"seasons": [
+"Printemps",
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Yves Saint Laurent",
+"name": "Black Opium",
+"perfumers": "Nathalie Lorson, Marie Salamagne, Olivier Cresp, Honorine Blanc",
+"description": "Café-vanille gourmand.",
+"notes": {
+"top": "poire, poivre rose, fleur d'oranger",
+"heart": "café, jasmin, amande amère, réglisse",
+"base": "vanille, patchouli, cèdre, cachemire"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Yves Saint Laurent",
+"name": "Y Eau de Parfum",
+"perfumers": "Dominique Ropion",
+"description": "Frais-boisé moderne.",
+"notes": {
+"top": "pomme, gingembre, bergamote",
+"heart": "sauge, baies de genièvre, géranium",
+"base": "ambre gris, fève tonka, cèdre, vétiver, encens"
+},
+"seasons": [
+"Printemps",
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Soirée",
+"Bureau"
+]
+},
+{
+"brand": "Yves Saint Laurent",
+"name": "La Nuit de l'Homme",
+"perfumers": "Anne Flipo, Pierre Wargnye, Dominique Ropion",
+"description": "Cardamome-lavande, séduisant.",
+"notes": {
+"top": "cardamome",
+"heart": "lavande, cèdre, bergamote",
+"base": "vétiver, carvi"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Yves Saint Laurent",
+"name": "MYSLF",
+"perfumers": "Daniela Andrier, Christophe Raynaud",
+"description": "Fleur d'oranger boisée.",
+"notes": {
+"top": "bergamote de Calabre",
+"heart": "fleur d'oranger, néroli",
+"base": "bois ambrés, patchouli"
+},
+"seasons": [
+"Printemps",
+"Été",
+"Automne"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Yves Saint Laurent",
+"name": "Mon Paris",
+"perfumers": "Olivier Cresp, Harry Fremont, Dora Baghriche",
+"description": "Fruité-chypré sucré.",
+"notes": {
+"top": "fraise, framboise, poire, bergamote",
+"heart": "pivoine, jasmin, datura",
+"base": "patchouli, musc blanc, ambroxan"
+},
+"seasons": [
+"Printemps",
+"Automne"
+],
+"moments": [
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Giorgio Armani",
+"name": "Acqua di Giò",
+"perfumers": "Alberto Morillas",
+"description": "Aquatique frais, classique de l'été.",
+"notes": {
+"top": "citron vert, citron, bergamote, néroli, calone",
+"heart": "jasmin, romarin, notes marines, freesia",
+"base": "musc blanc, cèdre, patchouli"
+},
+"seasons": [
+"Été"
+],
+"moments": [
+"Journée",
+"Sport"
+]
+},
+{
+"brand": "Giorgio Armani",
+"name": "Acqua di Giò Profondo",
+"perfumers": "Alberto Morillas",
+"description": "Aquatique plus profond et minéral.",
+"notes": {
+"top": "notes marines, mandarine verte, bergamote",
+"heart": "romarin, lavande, cyprès",
+"base": "patchouli, ambre, musc"
+},
+"seasons": [
+"Printemps",
+"Été"
+],
+"moments": [
+"Journée",
+"Sport"
+]
+},
+{
+"brand": "Giorgio Armani",
+"name": "Stronger With You Intensely",
+"perfumers": "Cécile Matton, Serge Majoullier",
+"description": "Châtaigne-vanille sucrée et chaude.",
+"notes": {
+"top": "poivre rose, mandarine, cannelle",
+"heart": "lavande, sauge, toffee",
+"base": "vanille, fève tonka, ambre, daim"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Giorgio Armani",
+"name": "My Way",
+"perfumers": "Carlos Benaïm, Bruno Jovanovic",
+"description": "Floral blanc lumineux.",
+"notes": {
+"top": "bergamote, fleur d'oranger",
+"heart": "tubéreuse, jasmin",
+"base": "vanille, musc blanc, cèdre"
+},
+"seasons": [
+"Printemps",
+"Automne"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Giorgio Armani",
+"name": "Sì Eau de Parfum",
+"perfumers": "Christine Nagel",
+"description": "Chypre fruité cassis-vanille.",
+"notes": {
+"top": "cassis",
+"heart": "rose de mai, freesia",
+"base": "vanille, patchouli, bois ambrés, musc"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Lancôme",
+"name": "La Vie est Belle",
+"perfumers": "Olivier Polge, Dominique Ropion, Anne Flipo",
+"description": "Gourmand iris-praliné.",
+"notes": {
+"top": "cassis, poire",
+"heart": "iris, jasmin, fleur d'oranger",
+"base": "praliné, vanille, patchouli, fève tonka"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Lancôme",
+"name": "Idôle",
+"perfumers": "Shyamala Maisondieu, Nadège Le Garlantezec, Adriana Medina-Baez",
+"description": "Rose musquée propre et lumineuse.",
+"notes": {
+"top": "poire, bergamote, poivre rose",
+"heart": "rose, jasmin",
+"base": "musc blanc, vanille, patchouli"
+},
+"seasons": [
+"Printemps",
+"Été"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Lancôme",
+"name": "Trésor",
+"perfumers": "Sophia Grojsman",
+"description": "Rose-abricot poudrée, classique.",
+"notes": {
+"top": "abricot, pêche, ananas, bergamote",
+"heart": "rose, iris, héliotrope, muguet",
+"base": "vanille, santal, musc, ambre"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée"
+]
+},
+{
+"brand": "Jean Paul Gaultier",
+"name": "Le Male",
+"perfumers": "Francis Kurkdjian",
+"description": "Lavande-vanille culte.",
+"notes": {
+"top": "lavande, menthe, cardamome, bergamote",
+"heart": "fleur d'oranger, cannelle, cumin",
+"base": "vanille, fève tonka, ambre, santal"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Jean Paul Gaultier",
+"name": "Le Male Elixir",
+"perfumers": "Quentin Bisch",
+"description": "Lavande-miel-tabac, très intense.",
+"notes": {
+"top": "lavande, menthe",
+"heart": "vanille, benjoin",
+"base": "fève tonka, tabac, miel"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Jean Paul Gaultier",
+"name": "Le Beau Le Parfum",
+"perfumers": "Quentin Bisch, Sonia Constant",
+"description": "Coco-tonka solaire.",
+"notes": {
+"top": "ananas, cyprès, gingembre, iris",
+"heart": "noix de coco",
+"base": "fève tonka, ambre, bois de santal"
+},
+"seasons": [
+"Été"
+],
+"moments": [
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Jean Paul Gaultier",
+"name": "Scandal",
+"perfumers": "Daphné Bugey, Christophe Raynaud",
+"description": "Miel-patchouli gourmand.",
+"notes": {
+"top": "mandarine, orange sanguine",
+"heart": "miel, gardénia, fleur d'oranger, jasmin",
+"base": "cire d'abeille, patchouli, caramel"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Paco Rabanne",
+"name": "Invictus",
+"perfumers": "Véronique Nyberg, Anne Flipo, Olivier Polge, Dominique Ropion",
+"description": "Frais-sucré sportif.",
+"notes": {
+"top": "pamplemousse, notes marines, mandarine",
+"heart": "laurier, jasmin",
+"base": "ambre gris, bois de gaïac, patchouli, mousse de chêne"
+},
+"seasons": [
+"Printemps",
+"Été"
+],
+"moments": [
+"Journée",
+"Sport"
+]
+},
+{
+"brand": "Rabanne",
+"name": "Phantom",
+"perfumers": "Juliette Karagueuzoglou, Loc Dong, Dominique Ropion",
+"description": "Lavande-citron, vanillé.",
+"notes": {
+"top": "citron, lavande",
+"heart": "pomme, vétiver",
+"base": "vanille, patchouli"
+},
+"seasons": [
+"Printemps",
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Soirée"
+]
+},
+{
+"brand": "Rabanne",
+"name": "Lady Million",
+"perfumers": "Anne Flipo, Béatrice Piquet, Dominique Ropion",
+"description": "Miel-floral lumineux.",
+"notes": {
+"top": "framboise, néroli, citron",
+"heart": "jasmin, fleur d'oranger, gardénia",
+"base": "miel, patchouli, ambre"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée"
+]
+},
+{
+"brand": "Prada",
+"name": "Luna Rossa Carbon",
+"perfumers": "Daniela Andrier",
+"description": "Frais-métallique, propre.",
+"notes": {
+"top": "bergamote, lavande",
+"heart": "poivre, ambroxan, patchouli",
+"base": "minéral, ambre"
+},
+"seasons": [
+"Printemps",
+"Été",
+"Automne"
+],
+"moments": [
+"Journée",
+"Bureau",
+"Sport"
+]
+},
+{
+"brand": "Prada",
+"name": "Paradoxe",
+"perfumers": "Antoine Maisondieu, Nadège Le Garlantezec, Shyamala Maisondieu",
+"description": "Néroli ambré et musqué.",
+"notes": {
+"top": "poire, mandarine, bergamote",
+"heart": "néroli, jasmin, fleur d'oranger",
+"base": "ambre, musc blanc, vanille, benjoin"
+},
+"seasons": [
+"Printemps",
+"Automne"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Prada",
+"name": "L'Homme",
+"perfumers": "Daniela Andrier",
+"description": "Iris savonneux, propre et élégant.",
+"notes": {
+"top": "néroli, poivre noir, cardamome",
+"heart": "iris, géranium, violette",
+"base": "ambre, cèdre, patchouli"
+},
+"seasons": [
+"Printemps",
+"Été",
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Valentino",
+"name": "Born in Roma Donna",
+"perfumers": "Amandine Clerc-Marie, Guillaume Flavigny",
+"description": "Jasmin-vanille.",
+"notes": {
+"top": "poivre rose, cassis, bergamote",
+"heart": "jasmin sambac",
+"base": "vanille bourbon, cashmeran, bois de gaïac"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Valentino",
+"name": "Born in Roma Uomo",
+"perfumers": "Antoine Maisondieu, Guillaume Flavigny",
+"description": "Salé-boisé moderne.",
+"notes": {
+"top": "sel minéral, gingembre, violette (feuille)",
+"heart": "sauge",
+"base": "vétiver, bois fumé"
+},
+"seasons": [
+"Printemps",
+"Été",
+"Automne"
+],
+"moments": [
+"Journée",
+"Soirée"
+]
+},
+{
+"brand": "Versace",
+"name": "Eros",
+"perfumers": "Aurélien Guichard",
+"description": "Menthe-vanille, très sucré.",
+"notes": {
+"top": "menthe, pomme verte, citron",
+"heart": "fève tonka, géranium, ambroxan",
+"base": "vanille, vétiver, cèdre, mousse de chêne"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée"
+]
+},
+{
+"brand": "Versace",
+"name": "Dylan Blue",
+"perfumers": "Alberto Morillas",
+"description": "Aromatique frais et propre.",
+"notes": {
+"top": "bergamote, pamplemousse, figuier",
+"heart": "violette (feuille), poivre noir, papyrus, ambroxan",
+"base": "encens, musc, fève tonka, safran"
+},
+"seasons": [
+"Printemps",
+"Été",
+"Automne"
+],
+"moments": [
+"Journée",
+"Sport"
+]
+},
+{
+"brand": "Versace",
+"name": "Bright Crystal",
+"perfumers": "Alberto Morillas",
+"description": "Floral frais et léger.",
+"notes": {
+"top": "yuzu, grenade",
+"heart": "pivoine, magnolia, lotus",
+"base": "musc, acajou, ambre"
+},
+"seasons": [
+"Printemps",
+"Été"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Carolina Herrera",
+"name": "Good Girl",
+"perfumers": "Louise Turner, Quentin Bisch",
+"description": "Tubéreuse-cacao gourmande.",
+"notes": {
+"top": "amande, café, bergamote",
+"heart": "tubéreuse, jasmin sambac, fleur d'oranger",
+"base": "fève tonka, cacao, vanille, praliné"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Carolina Herrera",
+"name": "Bad Boy",
+"perfumers": "Quentin Bisch, Louise Turner",
+"description": "Épicé-cacaoté.",
+"notes": {
+"top": "poivre blanc, bergamote",
+"heart": "sauge, cèdre",
+"base": "fève tonka, cacao, ambre"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Mugler",
+"name": "Alien",
+"perfumers": "Dominique Ropion, Laurent Bruyère",
+"description": "Jasmin solaire boisé, puissant.",
+"notes": {
+"top": "jasmin sambac",
+"heart": "cachemeran, bois",
+"base": "ambre blanc"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée"
+]
+},
+{
+"brand": "Mugler",
+"name": "Angel",
+"perfumers": "Olivier Cresp, Yves de Chiris",
+"description": "Le premier gourmand : patchouli-caramel.",
+"notes": {
+"top": "melon, noix de coco, mandarine, cassis, bergamote",
+"heart": "miel, abricot, mûre, prune, jasmin",
+"base": "patchouli, caramel, vanille, chocolat, praliné"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée"
+]
+},
+{
+"brand": "Hermès",
+"name": "Terre d'Hermès",
+"perfumers": "Jean-Claude Ellena",
+"description": "Boisé-minéral orangé.",
+"notes": {
+"top": "orange, pamplemousse",
+"heart": "poivre, géranium, silex",
+"base": "vétiver, cèdre, patchouli, benjoin"
+},
+"seasons": [
+"Printemps",
+"Été",
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Hermès",
+"name": "Un Jardin sur le Nil",
+"perfumers": "Jean-Claude Ellena",
+"description": "Vert, fruité et aquatique.",
+"notes": {
+"top": "mangue verte, lotus, pamplemousse",
+"heart": "jacinthe, roseau",
+"base": "encens, iris, musc"
+},
+"seasons": [
+"Été"
+],
+"moments": [
+"Journée"
+]
+},
+{
+"brand": "Hermès",
+"name": "Twilly d'Hermès",
+"perfumers": "Christine Nagel",
+"description": "Gingembre-tubéreuse pétillant.",
+"notes": {
+"top": "gingembre",
+"heart": "tubéreuse",
+"base": "santal"
+},
+"seasons": [
+"Printemps",
+"Automne"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Hermès",
+"name": "H24",
+"perfumers": "Christine Nagel",
+"description": "Vert et métallique, original.",
+"notes": {
+"top": "sauge sclarée",
+"heart": "narcisse",
+"base": "rhubarbe, bois de rose, sclarène"
+},
+"seasons": [
+"Printemps",
+"Été"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Guerlain",
+"name": "L'Homme Idéal",
+"perfumers": "Delphine Jelk, Thierry Wasser",
+"description": "Amande-cuir.",
+"notes": {
+"top": "amande, agrumes, romarin",
+"heart": "fève tonka, cuir",
+"base": "vétiver, cèdre, santal"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Soirée"
+]
+},
+{
+"brand": "Guerlain",
+"name": "Shalimar",
+"perfumers": "Jacques Guerlain",
+"description": "Oriental vanillé historique.",
+"notes": {
+"top": "bergamote, citron, mandarine",
+"heart": "iris, jasmin, rose",
+"base": "vanille, opopanax, encens, cuir, fève tonka"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Occasion spéciale"
+]
+},
+{
+"brand": "Guerlain",
+"name": "Mon Guerlain",
+"perfumers": "Thierry Wasser, Delphine Jelk",
+"description": "Lavande-vanille douce.",
+"notes": {
+"top": "lavande, bergamote",
+"heart": "iris, jasmin sambac",
+"base": "vanille tahitensis, santal, coumarine"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Soirée"
+]
+},
+{
+"brand": "Guerlain",
+"name": "La Petite Robe Noire",
+"perfumers": "Thierry Wasser, Delphine Jelk",
+"description": "Cerise-amande gourmand.",
+"notes": {
+"top": "cerise noire, amande, bergamote",
+"heart": "rose, réglisse",
+"base": "thé fumé, patchouli, vanille, fève tonka"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Gucci",
+"name": "Bloom",
+"perfumers": "Alberto Morillas",
+"description": "Floral blanc naturel.",
+"notes": {
+"top": "tubéreuse",
+"heart": "jasmin, rangoon creeper",
+"base": "iris, santal"
+},
+"seasons": [
+"Printemps"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Gucci",
+"name": "Guilty Pour Homme Eau de Parfum",
+"perfumers": "Alberto Morillas",
+"description": "Lavande-néroli propre.",
+"notes": {
+"top": "lavande, citron, poivre rose",
+"heart": "fleur d'oranger, néroli",
+"base": "cèdre, patchouli"
+},
+"seasons": [
+"Printemps",
+"Été",
+"Automne"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Gucci",
+"name": "Flora Gorgeous Gardenia",
+"perfumers": "Alberto Morillas, Caroline Sabas",
+"description": "Gardénia solaire sucré.",
+"notes": {
+"top": "poire, poivre rose",
+"heart": "gardénia, jasmin",
+"base": "sucre roux, patchouli"
+},
+"seasons": [
+"Printemps",
+"Été"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Burberry",
+"name": "Her Eau de Parfum",
+"perfumers": "Francis Kurkdjian",
+"description": "Fruits rouges gourmands.",
+"notes": {
+"top": "fraise, framboise, cerise, cassis, citron",
+"heart": "violette, jasmin",
+"base": "musc, ambre, vanille, mousse"
+},
+"seasons": [
+"Printemps",
+"Automne"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Burberry",
+"name": "Hero",
+"perfumers": "Mathilde Bijaoui",
+"description": "Boisé-cèdre frais.",
+"notes": {
+"top": "bergamote",
+"heart": "baie de genièvre, poivre noir",
+"base": "cèdre (trois cèdres)"
+},
+"seasons": [
+"Printemps",
+"Été",
+"Automne"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Givenchy",
+"name": "Gentleman Eau de Parfum Réserve Privée",
+"perfumers": "Nathalie Lorson, Olivier Cresp",
+"description": "Iris-whisky boisé.",
+"notes": {
+"top": "bergamote",
+"heart": "iris, whisky",
+"base": "bois, pain d'épices"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Givenchy",
+"name": "L'Interdit",
+"perfumers": "Dominique Ropion, Fanny Bal, Anne Flipo",
+"description": "Floral blanc sombre.",
+"notes": {
+"top": "poire, bergamote",
+"heart": "fleur d'oranger, jasmin, tubéreuse",
+"base": "patchouli, vétiver, vanille"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Narciso Rodriguez",
+"name": "For Her Eau de Parfum",
+"perfumers": "Christine Nagel",
+"description": "Musc et rose, peau propre.",
+"notes": {
+"top": "rose, pêche",
+"heart": "musc",
+"base": "ambre, vétiver, patchouli"
+},
+"seasons": [
+"Printemps",
+"Été",
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Viktor&Rolf",
+"name": "Flowerbomb",
+"perfumers": "Olivier Polge, Carlos Benaïm, Domitille Michalon-Bertier",
+"description": "Floral sucré explosif.",
+"notes": {
+"top": "thé, bergamote",
+"heart": "jasmin, freesia, rose, orchidée",
+"base": "patchouli, musc"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Viktor&Rolf",
+"name": "Spicebomb Extreme",
+"perfumers": "Olivier Polge",
+"description": "Tabac-vanille épicé.",
+"notes": {
+"top": "cumin, piment",
+"heart": "tabac, cannelle",
+"base": "vanille, lavande"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée"
+]
+},
+{
+"brand": "Azzaro",
+"name": "The Most Wanted",
+"perfumers": "Fabrice Pellegrin, Daniela Andrier, Pierre Bourdon",
+"description": "Caramel épicé.",
+"notes": {
+"top": "cardamome",
+"heart": "caramel (toffee)",
+"base": "ambre, bois"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Montblanc",
+"name": "Explorer",
+"perfumers": "Jordi Fernández, Antoine Maisondieu, Olivier Pescheux",
+"description": "Boisé-vétiver passe-partout.",
+"notes": {
+"top": "bergamote, poivre rose, sauge sclarée",
+"heart": "vétiver, cuir",
+"base": "patchouli, ambroxan, cacao"
+},
+"seasons": [
+"Printemps",
+"Été",
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Calvin Klein",
+"name": "Eternity",
+"perfumers": "Sophia Grojsman",
+"description": "Floral propre classique.",
+"notes": {
+"top": "mandarine, freesia, sauge",
+"heart": "lys, muguet, narcisse, marguerite",
+"base": "santal, ambre, musc, patchouli"
+},
+"seasons": [
+"Printemps",
+"Été",
+"Automne"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Issey Miyake",
+"name": "L'Eau d'Issey Pour Homme",
+"perfumers": "Jacques Cavallier Belletrud",
+"description": "Yuzu aquatique.",
+"notes": {
+"top": "yuzu, citron, bergamote, mandarine",
+"heart": "nénuphar, noix de muscade, cannelle",
+"base": "vétiver, santal, cèdre, tabac, musc"
+},
+"seasons": [
+"Été"
+],
+"moments": [
+"Journée",
+"Sport"
+]
+},
+{
+"brand": "Davidoff",
+"name": "Cool Water",
+"perfumers": "Pierre Bourdon",
+"description": "Fougère aquatique culte.",
+"notes": {
+"top": "menthe, lavande, notes marines, coriandre",
+"heart": "géranium, néroli, jasmin, santal",
+"base": "musc, cèdre, ambre gris, tabac"
+},
+"seasons": [
+"Été"
+],
+"moments": [
+"Journée",
+"Sport"
+]
+},
+{
+"brand": "Maison Francis Kurkdjian",
+"name": "Baccarat Rouge 540 Eau de Parfum",
+"perfumers": "Francis Kurkdjian",
+"description": "Ambre aérien sucré, reconnaissable.",
+"notes": {
+"top": "safran, jasmin",
+"heart": "ambroxan, ambre gris",
+"base": "cèdre, résine de sapin"
+},
+"seasons": [
+"Printemps",
+"Été",
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Maison Francis Kurkdjian",
+"name": "Grand Soir",
+"perfumers": "Francis Kurkdjian",
+"description": "Ambre chaud et résineux.",
+"notes": {
+"top": "labdanum",
+"heart": "benjoin, vanille",
+"base": "fève tonka, ambre"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Occasion spéciale"
+]
+},
+{
+"brand": "Maison Francis Kurkdjian",
+"name": "Aqua Universalis",
+"perfumers": "Francis Kurkdjian",
+"description": "Linge propre lumineux.",
+"notes": {
+"top": "bergamote, citron",
+"heart": "muguet, fleurs blanches",
+"base": "musc, bois clairs"
+},
+"seasons": [
+"Printemps",
+"Été"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Maison Francis Kurkdjian",
+"name": "Gentle Fluidity Gold",
+"perfumers": "Francis Kurkdjian",
+"description": "Musc ambré vanillé.",
+"notes": {
+"top": "baies de genièvre, coriandre",
+"heart": "noix de muscade",
+"base": "musc, vanille, ambre"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Soirée"
+]
+},
+{
+"brand": "Le Labo",
+"name": "Santal 33",
+"perfumers": "Frank Voelkl",
+"description": "Santal-cuir culte.",
+"notes": {
+"top": "cardamome, iris, violette",
+"heart": "ambrox, papyrus",
+"base": "santal australien, cèdre, cuir"
+},
+"seasons": [
+"Printemps",
+"Été",
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Le Labo",
+"name": "Another 13",
+"perfumers": "Nathalie Lorson",
+"description": "Musc-ambroxan peau.",
+"notes": {
+"top": "ambrette, poire",
+"heart": "jasmin, mousse",
+"base": "ambroxan, musc"
+},
+"seasons": [
+"Printemps",
+"Été",
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Le Labo",
+"name": "Thé Noir 29",
+"perfumers": "Frank Voelkl",
+"description": "Thé noir fumé et figue.",
+"notes": {
+"top": "bergamote, figue, laurier",
+"heart": "thé noir, cèdre",
+"base": "tabac, vétiver, musc"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Soirée"
+]
+},
+{
+"brand": "Tom Ford",
+"name": "Tobacco Vanille",
+"perfumers": "Olivier Gillotin",
+"description": "Tabac-vanille riche.",
+"notes": {
+"top": "tabac, épices",
+"heart": "vanille, fève tonka, cacao",
+"base": "fruits secs, bois"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Occasion spéciale"
+]
+},
+{
+"brand": "Tom Ford",
+"name": "Ombré Leather",
+"perfumers": "Sonia Constant",
+"description": "Cuir doux et daim.",
+"notes": {
+"top": "cardamome",
+"heart": "cuir, jasmin sambac",
+"base": "ambre, mousse, patchouli"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée"
+]
+},
+{
+"brand": "Tom Ford",
+"name": "Oud Wood",
+"perfumers": "Richard Herpin",
+"description": "Oud doux et crémeux.",
+"notes": {
+"top": "bois de rose, cardamome, poivre de Sichuan",
+"heart": "oud, santal, vétiver",
+"base": "fève tonka, vanille, ambre"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Tom Ford",
+"name": "Bitter Peach",
+"perfumers": "Antoine Lie",
+"description": "Pêche boozy.",
+"notes": {
+"top": "pêche, orange sanguine, cardamome",
+"heart": "rhum, cognac, davana, jasmin",
+"base": "vanille, patchouli, santal"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Tom Ford",
+"name": "Neroli Portofino",
+"perfumers": "Rodrigo Flores-Roux",
+"description": "Agrumes-néroli méditerranéen.",
+"notes": {
+"top": "bergamote, mandarine, citron",
+"heart": "néroli, fleur d'oranger, jasmin",
+"base": "ambre, angélique"
+},
+"seasons": [
+"Été"
+],
+"moments": [
+"Journée"
+]
+},
+{
+"brand": "Creed",
+"name": "Aventus",
+"perfumers": "Olivier Creed, Erwin Creed",
+"description": "Ananas fumé, signature.",
+"notes": {
+"top": "ananas, bergamote, cassis, pomme",
+"heart": "bouleau, patchouli, jasmin",
+"base": "musc, mousse de chêne, ambre gris, vanille"
+},
+"seasons": [
+"Printemps",
+"Été",
+"Automne"
+],
+"moments": [
+"Journée",
+"Bureau",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Creed",
+"name": "Silver Mountain Water",
+"perfumers": "Olivier Creed",
+"description": "Frais thé et cassis.",
+"notes": {
+"top": "bergamote, mandarine",
+"heart": "thé vert, cassis",
+"base": "musc, santal, galbanum"
+},
+"seasons": [
+"Printemps",
+"Été"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Parfums de Marly",
+"name": "Layton",
+"perfumers": "Hamid Merati-Kashani",
+"description": "Pomme-lavande-vanille.",
+"notes": {
+"top": "pomme, lavande, bergamote, mandarine",
+"heart": "géranium, violette, jasmin",
+"base": "vanille, cardamome, poivre, patchouli, gaïac"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Parfums de Marly",
+"name": "Delina",
+"perfumers": "Quentin Bisch",
+"description": "Rose-litchi pétillante.",
+"notes": {
+"top": "litchi, rhubarbe, bergamote, noix de muscade",
+"heart": "rose turque, pivoine, vanille",
+"base": "cachemire, cèdre, encens, vétiver"
+},
+"seasons": [
+"Printemps",
+"Automne"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Parfums de Marly",
+"name": "Herod",
+"perfumers": "Olivier Pescheux",
+"description": "Tabac-cannelle vanillé.",
+"notes": {
+"top": "cannelle, poivre",
+"heart": "tabac, encens, osmanthus",
+"base": "vanille, cèdre, musc, vétiver"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée"
+]
+},
+{
+"brand": "Kilian",
+"name": "Love, Don't Be Shy",
+"perfumers": "Calice Becker",
+"description": "Guimauve-fleur d'oranger.",
+"notes": {
+"top": "néroli, bergamote, poivre rose, coriandre",
+"heart": "fleur d'oranger, iris, jasmin, rose",
+"base": "guimauve, vanille, caramel, musc, ciste"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Kilian",
+"name": "Angels' Share",
+"perfumers": "Benoist Lapouza",
+"description": "Cognac-cannelle gourmand.",
+"notes": {
+"top": "cognac",
+"heart": "cannelle, fève tonka, chêne",
+"base": "praliné, vanille, santal"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Occasion spéciale"
+]
+},
+{
+"brand": "Byredo",
+"name": "Super Cedar",
+"perfumers": "Jérôme Epinette",
+"description": "Cèdre propre et doux.",
+"notes": {
+"top": "rose",
+"heart": "cèdre, vétiver",
+"base": "musc"
+},
+"seasons": [
+"Printemps",
+"Été",
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Byredo",
+"name": "Mixed Emotions",
+"perfumers": "Jérôme Epinette",
+"description": "Thé-maté fumé.",
+"notes": {
+"top": "maté, cassis",
+"heart": "thé noir, violette (feuille)",
+"base": "bouleau, papyrus"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Byredo",
+"name": "Bibliothèque",
+"perfumers": "Jérôme Epinette",
+"description": "Cuir-fruit, ambiance bibliothèque.",
+"notes": {
+"top": "prune, pêche",
+"heart": "pivoine, violette",
+"base": "cuir, patchouli, vanille"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Soirée"
+]
+},
+{
+"brand": "Byredo",
+"name": "Eleventh Hour",
+"perfumers": "Jérôme Epinette",
+"description": "Épicé-figue.",
+"notes": {
+"top": "poivre du Sichuan, bergamote",
+"heart": "figue, baies de cajou",
+"base": "bois, musc, fève tonka"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Soirée"
+]
+},
+{
+"brand": "Kayali",
+"name": "Vanilla | 28",
+"perfumers": "Daphné Bugey",
+"description": "Vanille douce et ambrée.",
+"notes": {
+"top": "orchidée vanille",
+"heart": "jasmin, fleur de tiaré",
+"base": "vanille, fève tonka, ambre, musc"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Soirée"
+]
+},
+{
+"brand": "Louis Vuitton",
+"name": "L'Immensité",
+"perfumers": "Jacques Cavallier Belletrud",
+"description": "Pamplemousse-gingembre minéral.",
+"notes": {
+"top": "gingembre, pamplemousse, bergamote",
+"heart": "sauge, géranium, romarin",
+"base": "ambroxan, labdanum"
+},
+"seasons": [
+"Printemps",
+"Été"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Louis Vuitton",
+"name": "Ombre Nomade",
+"perfumers": "Jacques Cavallier Belletrud",
+"description": "Oud-framboise fumé.",
+"notes": {
+"top": "framboise, encens",
+"heart": "oud, rose",
+"base": "benjoin, bois de bouleau, safran"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée"
+]
+},
+{
+"brand": "Louis Vuitton",
+"name": "Météore",
+"perfumers": "Jacques Cavallier Belletrud",
+"description": "Agrumes frais boisé.",
+"notes": {
+"top": "mandarine, bergamote, orange",
+"heart": "poivre, muscade",
+"base": "vétiver"
+},
+"seasons": [
+"Printemps",
+"Été"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Louis Vuitton",
+"name": "Attrape-Rêves",
+"perfumers": "Jacques Cavallier Belletrud",
+"description": "Cacao-pivoine.",
+"notes": {
+"top": "cacao, litchi",
+"heart": "pivoine",
+"base": "patchouli"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Diptyque",
+"name": "Philosykos",
+"perfumers": "Olivia Giacobetti",
+"description": "Figuier vert et lacté.",
+"notes": {
+"top": "figuier (feuille)",
+"heart": "figue, noix de coco",
+"base": "bois de figuier, cèdre"
+},
+"seasons": [
+"Printemps",
+"Été"
+],
+"moments": [
+"Journée"
+]
+},
+{
+"brand": "Diptyque",
+"name": "Tam Dao",
+"perfumers": "Daniel Moliere",
+"description": "Santal crémeux.",
+"notes": {
+"top": "cyprès, myrte, bois de rose",
+"heart": "santal, cèdre",
+"base": "ambre, musc"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée"
+]
+},
+{
+"brand": "Diptyque",
+"name": "Do Son",
+"perfumers": "Fabrice Pellegrin",
+"description": "Tubéreuse marine.",
+"notes": {
+"top": "fleur d'oranger, rose, notes marines",
+"heart": "tubéreuse, poivre rose",
+"base": "musc, benjoin"
+},
+"seasons": [
+"Été"
+],
+"moments": [
+"Journée"
+]
+},
+{
+"brand": "Maison Margiela",
+"name": "Replica Jazz Club",
+"perfumers": "Alienor Massenet",
+"description": "Rhum-tabac, ambiance club.",
+"notes": {
+"top": "poivre rose, néroli, citron",
+"heart": "rhum, sauge sclarée, java vétiver",
+"base": "fève tonka, vanille, tabac"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée"
+]
+},
+{
+"brand": "Maison Margiela",
+"name": "Replica By the Fireplace",
+"perfumers": "Marie Salamagne",
+"description": "Feu de bois, châtaigne grillée.",
+"notes": {
+"top": "clou de girofle, poivre rose, fleur d'oranger",
+"heart": "châtaigne, gaïac, genévrier",
+"base": "vanille, cachemire, baume du Pérou"
+},
+"seasons": [
+"Hiver"
+],
+"moments": [
+"Soirée"
+]
+},
+{
+"brand": "Maison Margiela",
+"name": "Replica Lazy Sunday Morning",
+"perfumers": "Louise Turner",
+"description": "Draps propres et musc.",
+"notes": {
+"top": "aldéhydes, poire",
+"heart": "muguet, iris, rose",
+"base": "musc blanc, ambrette"
+},
+"seasons": [
+"Printemps",
+"Été"
+],
+"moments": [
+"Journée"
+]
+},
+{
+"brand": "Maison Margiela",
+"name": "Replica Coffee Break",
+"perfumers": "Mathieu Nardin",
+"description": "Café au lait cosy.",
+"notes": {
+"top": "café, lavande, cardamome",
+"heart": "lait, réglisse",
+"base": "vanille, fève tonka"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée"
+]
+},
+{
+"brand": "Jo Malone",
+"name": "Wood Sage & Sea Salt",
+"perfumers": "Christine Nagel",
+"description": "Air marin et sauge.",
+"notes": {
+"top": "ambrette, sel marin",
+"heart": "sauge",
+"base": "algues, pamplemousse"
+},
+"seasons": [
+"Printemps",
+"Été"
+],
+"moments": [
+"Journée"
+]
+},
+{
+"brand": "Jo Malone",
+"name": "English Pear & Freesia",
+"perfumers": "Christine Nagel",
+"description": "Poire juteuse et freesia.",
+"notes": {
+"top": "poire, melon",
+"heart": "freesia, rose",
+"base": "patchouli, ambre, musc"
+},
+"seasons": [
+"Printemps",
+"Automne"
+],
+"moments": [
+"Journée"
+]
+},
+{
+"brand": "Jo Malone",
+"name": "Lime Basil & Mandarin",
+"perfumers": "Lucien Piguet",
+"description": "Agrumes-basilic.",
+"notes": {
+"top": "citron vert, mandarine",
+"heart": "basilic, thym",
+"base": "vétiver, patchouli"
+},
+"seasons": [
+"Été"
+],
+"moments": [
+"Journée"
+]
+},
+{
+"brand": "Xerjoff",
+"name": "Naxos",
+"perfumers": "Chris Maurice",
+"description": "Miel-tabac-lavande.",
+"notes": {
+"top": "lavande, bergamote, citron",
+"heart": "miel, cannelle, cachemire, jasmin",
+"base": "tabac, vanille, fève tonka"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée",
+"Rendez‑vous"
+]
+},
+{
+"brand": "Xerjoff",
+"name": "Erba Pura",
+"perfumers": "Christian Carbonnel",
+"description": "Fruité musqué puissant.",
+"notes": {
+"top": "orange de Sicile, bergamote, citron",
+"heart": "fruits",
+"base": "musc blanc, vanille de Madagascar, ambre"
+},
+"seasons": [
+"Printemps",
+"Été",
+"Automne"
+],
+"moments": [
+"Journée",
+"Soirée"
+]
+},
+{
+"brand": "Nishane",
+"name": "Hacivat",
+"perfumers": "Jorge Lee",
+"description": "Ananas boisé frais.",
+"notes": {
+"top": "ananas, pamplemousse, bergamote",
+"heart": "patchouli, cèdre, jasmin",
+"base": "mousse de chêne, bois"
+},
+"seasons": [
+"Printemps",
+"Été"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Amouage",
+"name": "Reflection Man",
+"perfumers": "Lucas Sieuzac",
+"description": "Néroli-iris propre et élégant.",
+"notes": {
+"top": "romarin, poivre rose, petitgrain",
+"heart": "néroli, jasmin, iris, ylang-ylang",
+"base": "santal, cèdre, vétiver, patchouli"
+},
+"seasons": [
+"Printemps",
+"Été",
+"Automne"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Montale",
+"name": "Intense Café",
+"perfumers": "Pierre Montale",
+"description": "Rose-café vanillé.",
+"notes": {
+"top": "rose",
+"heart": "café, fleurs blanches",
+"base": "vanille, ambre, musc"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Soirée"
+]
+},
+{
+"brand": "Mancera",
+"name": "Cedrat Boisé",
+"perfumers": "Pierre Montale",
+"description": "Cédrat boisé, fruité.",
+"notes": {
+"top": "cédrat, citron, cassis, épices",
+"heart": "fruits, patchouli, jasmin",
+"base": "cuir, mousse de chêne, santal, vanille, musc"
+},
+"seasons": [
+"Printemps",
+"Été",
+"Automne"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Lattafa",
+"name": "Khamrah",
+"perfumers": "",
+"description": "Dattes-cannelle gourmand.",
+"notes": {
+"top": "cannelle, noix de muscade, bergamote",
+"heart": "dattes, praliné, tubéreuse",
+"base": "vanille, fève tonka, myrrhe, benjoin"
+},
+"seasons": [
+"Hiver"
+],
+"moments": [
+"Soirée"
+]
+},
+{
+"brand": "Armaf",
+"name": "Club de Nuit Intense Man",
+"perfumers": "",
+"description": "Ananas fumé.",
+"notes": {
+"top": "citron, ananas, cassis, pomme, bergamote",
+"heart": "bouleau, jasmin, rose",
+"base": "musc, ambre gris, patchouli, vanille"
+},
+"seasons": [
+"Printemps",
+"Été",
+"Automne"
+],
+"moments": [
+"Journée",
+"Soirée"
+]
+},
+{
+"brand": "Ariana Grande",
+"name": "Cloud",
+"perfumers": "Clément Gavarry",
+"description": "Crème praliné doux.",
+"notes": {
+"top": "lavande, poire, bergamote",
+"heart": "crème fouettée, praliné, noix de coco",
+"base": "musc, bois, vanille"
+},
+"seasons": [
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée"
+]
+},
+{
+"brand": "Hugo Boss",
+"name": "Boss Bottled",
+"perfumers": "Annick Menardo",
+"description": "Pomme-cannelle boisé classique.",
+"notes": {
+"top": "pomme, prune, bergamote, citron",
+"heart": "géranium, cannelle, girofle",
+"base": "vanille, santal, cèdre, vétiver"
+},
+"seasons": [
+"Printemps",
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Kenzo",
+"name": "Flower by Kenzo",
+"perfumers": "Alberto Morillas",
+"description": "Violette poudrée.",
+"notes": {
+"top": "aubépine, mandarine, cassis",
+"heart": "violette, rose, opoponax",
+"base": "vanille, musc blanc, encens"
+},
+"seasons": [
+"Printemps",
+"Automne"
+],
+"moments": [
+"Journée"
+]
+},
+{
+"brand": "Marc Jacobs",
+"name": "Daisy",
+"perfumers": "Alberto Morillas",
+"description": "Floral frais et léger.",
+"notes": {
+"top": "fraise, violette (feuille), pamplemousse",
+"heart": "gardénia, violette, jasmin",
+"base": "musc, vanille, bois blancs"
+},
+"seasons": [
+"Printemps",
+"Été"
+],
+"moments": [
+"Journée"
+]
+},
+{
+"brand": "Juliette Has a Gun",
+"name": "Not a Perfume",
+"perfumers": "Romano Ricci",
+"description": "Ambroxan pur, effet peau.",
+"notes": {
+"top": "cétalox (ambroxan)",
+"heart": "",
+"base": ""
+},
+"seasons": [
+"Printemps",
+"Été",
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée",
+"Bureau"
+]
+},
+{
+"brand": "Glossier",
+"name": "You",
+"perfumers": "Dora Baghriche",
+"description": "Musc de peau.",
+"notes": {
+"top": "poivre rose",
+"heart": "iris, ambrette",
+"base": "ambroxan, musc"
+},
+"seasons": [
+"Printemps",
+"Été",
+"Automne",
+"Hiver"
+],
+"moments": [
+"Journée"
+]
+}
+]
+}
