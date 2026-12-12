@@ -11,7 +11,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false,
-      includeAssets: ['icon.svg', 'icon-180.png'],
+      includeAssets: ['icon.svg', 'apple-icon-v2.png'],
       manifest: {
         name: 'Mon Calendrier',
         short_name: 'Calendrier',
