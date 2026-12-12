@@ -26,9 +26,14 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg}'],
+        globPatterns: ['**/*.{js,css,svg,png}'],
+        // La page elle-même : toujours la version en ligne (cache seulement hors connexion)
+        navigateFallback: null,
         // Calendriers sportifs : réseau d'abord, cache si hors ligne
-        runtimeCaching: [{ urlPattern: /\/data\/.*\.json$/, handler: 'NetworkFirst' }],
+        runtimeCaching: [
+          { urlPattern: ({ request }) => request.mode === 'navigate', handler: 'NetworkFirst', options: { cacheName: 'pages', networkTimeoutSeconds: 4 } },
+          { urlPattern: /\/data\/.*\.json$/, handler: 'NetworkFirst' },
+        ],
       },
     }),
   ],
