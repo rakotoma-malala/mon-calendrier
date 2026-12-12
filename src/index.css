@@ -168,3 +168,5 @@ label.grow input { flex: 1; }
 .cats .bar i { display: block; height: 100%; background: #0090ff; border-radius: 3px; }
 .tx { cursor: pointer; }
 .tx-day { margin: 10px 0 4px; font-size: 13px; text-transform: capitalize; }
+.budget-sum .prevu { font-size: 13px; padding-top: 6px; border-top: 1px dashed var(--line); }
+.budget-sum .prevu b, .budget-sum .prevu span:last-child { font-size: 14px; }

@@ -132,13 +132,21 @@ export default function Budget() {
   const newRec = (kind: TxKind): Recurring => ({ id: uid(), kind, label: '', amount: 0, category: cats(kind)[0], frequency: 'mensuel', start: today() })
 
   const inMonth = txs.filter((t) => !t.ignored && t.date.startsWith(month))
-  const sum = (k: TxKind) => inMonth.filter((t) => t.kind === k).reduce((n, t) => n + t.amount, 0)
+  const now = today()
+  // Réel = déjà passé ; prévu = dépenses datées dans le futur + échéances récurrentes à venir
+  const sum = (k: TxKind) => inMonth.filter((t) => t.kind === k && t.date <= now).reduce((n, t) => n + t.amount, 0)
   const revenus = sum('revenu'), depenses = sum('depense')
   const lastDay = `${month}-31`
   const upcoming = upcomingOccurrences(recs, txs, today(), lastDay).filter(({ date }) => date.startsWith(month) && date > today())
-  const byCat = Object.entries(inMonth.filter((t) => t.kind === 'depense').reduce<Record<string, number>>((m, t) => ({ ...m, [t.category]: (m[t.category] ?? 0) + t.amount }), {})).sort((a, b) => b[1] - a[1])
+  const planned = (k: TxKind) =>
+    inMonth.filter((t) => t.kind === k && t.date > now).reduce((n, t) => n + t.amount, 0) +
+    upcoming.filter(({ r }) => r.kind === k).reduce((n, { r }) => n + r.amount, 0)
+  const revPrevu = planned('revenu'), depPrevu = planned('depense')
+  const soldeFin = revenus + revPrevu - depenses - depPrevu
+  const plannedTx = inMonth.filter((t) => t.date > now)
+  const byCat = Object.entries(inMonth.filter((t) => t.kind === 'depense' && t.date <= now).reduce<Record<string, number>>((m, t) => ({ ...m, [t.category]: (m[t.category] ?? 0) + t.amount }), {})).sort((a, b) => b[1] - a[1])
   const max = byCat[0]?.[1] ?? 1
-  const days = [...new Set(inMonth.map((t) => t.date))].sort().reverse()
+  const days = [...new Set(inMonth.filter((t) => t.date <= now).map((t) => t.date))].sort().reverse()
   const go = (n: number) => { const [y, m] = month.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); setMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`) }
 
   const recIn = recs.filter((r) => r.kind === 'revenu'), recOut = recs.filter((r) => r.kind === 'depense')
@@ -163,18 +171,27 @@ export default function Budget() {
             <div><span className="muted">Revenus</span><b className="pos">{euros(revenus)}</b></div>
             <div><span className="muted">Dépenses</span><b className="neg">{euros(depenses)}</b></div>
             <div><span className="muted">Solde</span><b className={revenus - depenses >= 0 ? 'pos' : 'neg'}>{euros(revenus - depenses)}</b></div>
+            {(revPrevu > 0 || depPrevu > 0) && (
+              <>
+                <div className="prevu"><span className="muted">+ prévu</span><span className="pos">{euros(revPrevu)}</span></div>
+                <div className="prevu"><span className="muted">+ prévu</span><span className="neg">{euros(depPrevu)}</span></div>
+                <div className="prevu"><span className="muted">Fin de mois</span><b className={soldeFin >= 0 ? 'pos' : 'neg'}>{euros(soldeFin)}</b></div>
+              </>
+            )}
           </div>
           <div className="row">
             <button className="add-wide grow" onClick={() => setTx(newTx('depense'))}>➖ Dépense</button>
             <button className="add-wide grow" onClick={() => setTx(newTx('revenu'))}>➕ Revenu</button>
           </div>
 
-          {upcoming.length > 0 && (
+          {(upcoming.length > 0 || plannedTx.length > 0) && (
             <>
-              <h2 className="day">À venir ce mois</h2>
+              <h2 className="day">Prévu ce mois</h2>
               <ul className="tasks">
-                {upcoming.sort((a, b) => a.date.localeCompare(b.date)).map(({ r, date }) => (
-                  <li key={r.id + date}><span className="grow">🔁 {r.label} <span className="muted">· {dayLabel(keyToDate(date))}</span></span><span className={r.kind === 'revenu' ? 'pos' : 'neg'}>{r.kind === 'revenu' ? '+' : '−'}{euros(r.amount)}</span></li>
+                {[...upcoming.map(({ r, date }) => ({ id: r.id + date, date, label: `🔁 ${r.label}`, kind: r.kind, amount: r.amount, t: undefined as Transaction | undefined })),
+                  ...plannedTx.map((t) => ({ id: t.id, date: t.date, label: `🗓️ ${t.label}`, kind: t.kind, amount: t.amount, t }))]
+                  .sort((a, b) => a.date.localeCompare(b.date)).map((x) => (
+                  <li key={x.id} className={x.t ? 'tx' : ''} onClick={() => x.t && setTx(x.t)}><span className="grow">{x.label} <span className="muted">· {dayLabel(keyToDate(x.date))}</span></span><span className={x.kind === 'revenu' ? 'pos' : 'neg'}>{x.kind === 'revenu' ? '+' : '−'}{euros(x.amount)}</span></li>
                 ))}
               </ul>
             </>
@@ -204,7 +221,7 @@ export default function Budget() {
                 ))}
               </ul>
             </div>
-          )) : <Empty>Rien ce mois‑ci.</Empty>}
+          )) : <Empty>{month > now.slice(0, 7) ? 'Mois à venir : regarde « Prévu ce mois ».' : 'Rien ce mois‑ci.'}</Empty>}
         </>
       )}
 
