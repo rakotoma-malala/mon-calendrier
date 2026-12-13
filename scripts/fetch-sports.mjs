@@ -180,7 +180,6 @@ async function karmineLol() {
 export const LIQUIPEDIA_PAGES = [
   { wiki: 'valorant', page: 'Karmine_Corp_GC', tag: 'Valorant GC', team: /karmine/i, name: 'Karmine Corp GC' },
   { wiki: 'valorant', page: 'Gentle_Mates', tag: 'Valorant', team: /gentle ?mates/i, name: 'Gentle Mates' },
-  { wiki: 'leagueoflegends', page: 'Gentle_Mates', tag: 'LoL', team: /gentle ?mates/i, name: 'Gentle Mates' },
   { wiki: 'rocketleague', page: 'Gentle_Mates', tag: 'Rocket League', team: /gentle ?mates/i, name: 'Gentle Mates' },
   { wiki: 'valorant', page: 'Gentle_Mates_GC', tag: 'Valorant GC', team: /gentle ?mates/i, name: 'Gentle Mates GC' },
   { wiki: 'callofduty', page: 'Paris_Gentle_Mates', tag: 'COD', team: /gentle ?mates/i, name: 'Paris Gentle Mates' },
