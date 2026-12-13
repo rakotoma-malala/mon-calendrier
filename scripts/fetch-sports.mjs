@@ -182,7 +182,8 @@ export const LIQUIPEDIA_PAGES = [
   { wiki: 'valorant', page: 'Gentle_Mates', tag: 'Valorant', team: /gentle ?mates/i, name: 'Gentle Mates' },
   { wiki: 'leagueoflegends', page: 'Gentle_Mates', tag: 'LoL', team: /gentle ?mates/i, name: 'Gentle Mates' },
   { wiki: 'rocketleague', page: 'Gentle_Mates', tag: 'Rocket League', team: /gentle ?mates/i, name: 'Gentle Mates' },
-  { wiki: 'counterstrike', page: 'Gentle_Mates', tag: 'CS2', team: /gentle ?mates/i, name: 'Gentle Mates' },
+  { wiki: 'valorant', page: 'Gentle_Mates_GC', tag: 'Valorant GC', team: /gentle ?mates/i, name: 'Gentle Mates GC' },
+  { wiki: 'callofduty', page: 'Paris_Gentle_Mates', tag: 'COD', team: /gentle ?mates/i, name: 'Paris Gentle Mates' },
 ]
 
 const strip = (h) => decode(h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '))
@@ -233,7 +234,7 @@ async function liquipedia() {
   const all = []
   for (const [i, src] of LIQUIPEDIA_PAGES.entries()) {
     if (i > 0) await new Promise((r) => setTimeout(r, 31000)) // 1 requête / 30 s
-    const url = `https://liquipedia.net/${src.wiki}/api.php?action=parse&format=json&prop=text&page=${src.page}`
+    const url = `https://liquipedia.net/${src.wiki}/api.php?action=parse&format=json&prop=text&redirects=1&page=${src.page}`
     try {
       const j = await json(url, { 'User-Agent': 'mon-calendrier/1.0 (calendrier perso, 1 lecture par jour)', 'Accept-Encoding': 'gzip' })
       if (j.error) throw new Error(j.error.info)
