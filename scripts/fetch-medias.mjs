@@ -11,27 +11,51 @@ const TYPES = {
   s: ['wd:Q5398426', 'wd:Q581714', 'wd:Q1259759', 'wd:Q63952888', 'wd:Q117467246'], // série, animée, mini-série, anime, série d'animation
 }
 
-const query = (types, min, dateProp) => `
-SELECT ?item ?fr ?orig ?year ?links WHERE {
-  { SELECT ?item (MIN(YEAR(?d)) AS ?year) (SAMPLE(?l) AS ?links) WHERE {
-      VALUES ?t { ${types.join(' ')} }
-      ?item wdt:P31 ?t; wikibase:sitelinks ?l.
-      FILTER(?l >= ${min})
-      OPTIONAL { ?item wdt:${dateProp} ?d }
-    } GROUP BY ?item }
+// Une requête par type et par tranche de popularité : plus légère, pour rester sous la limite de 60 s de Wikidata.
+const query = (type, min, max, dateProp) => `
+SELECT ?item ?l ?fr ?orig ?d WHERE {
+  ?item wdt:P31 ${type}; wikibase:sitelinks ?l.
+  FILTER(?l >= ${min} && ?l < ${max})
   OPTIONAL { ?item rdfs:label ?fr FILTER(LANG(?fr) = "fr") }
   OPTIONAL { ?item rdfs:label ?orig FILTER(LANG(?orig) = "en") }
+  OPTIONAL { ?item wdt:${dateProp} ?d }
 }`
 
-async function run(kind, min, dateProp) {
+async function sparql(q) {
+  const t0 = Date.now()
   const r = await fetch(ENDPOINT, {
     method: 'POST',
     headers: { 'user-agent': UA, accept: 'application/sparql-results+json', 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ query: query(TYPES[kind], min, dateProp) }),
+    body: new URLSearchParams({ query: q }),
   })
-  if (!r.ok) throw new Error(`wikidata ${kind}: HTTP ${r.status} ${(await r.text()).slice(0, 200)}`)
-  const j = await r.json()
-  return j.results.bindings.map((b) => ({ kind, fr: b.fr?.value, en: b.orig?.value, year: +(b.year?.value ?? 0), links: +b.links.value }))
+  if (!r.ok) throw new Error(`HTTP ${r.status} après ${Math.round((Date.now() - t0) / 1000)} s`)
+  return (await r.json()).results.bindings
+}
+
+const BANDS = [[8, 12], [12, 20], [20, 40], [40, 1000]]
+
+async function run(kind, min, dateProp) {
+  const items = new Map()
+  for (const type of TYPES[kind]) {
+    for (const [lo, hi] of BANDS.filter(([, hi]) => hi > min).map(([lo, hi]) => [Math.max(lo, min), hi])) {
+      let rows
+      for (let i = 0; i < 3 && !rows; i++) {
+        try { rows = await sparql(query(type, lo, hi, dateProp)) } catch (e) { console.warn(`  ${type} [${lo},${hi}[ essai ${i + 1} : ${e.message}`); await new Promise((r) => setTimeout(r, 5000)) }
+      }
+      if (!rows) continue // une tranche ratée n'empêche pas le reste
+      for (const b of rows) {
+        const id = b.item.value
+        const it = items.get(id) ?? { kind, links: +b.l.value, year: 0 }
+        if (b.fr) it.fr = b.fr.value
+        if (b.orig) it.en = b.orig.value
+        const y = b.d ? +b.d.value.slice(0, 4) : 0
+        if (y > 1800 && (!it.year || y < it.year)) it.year = y
+        items.set(id, it)
+      }
+      console.log(`  ${type} [${lo},${hi}[ : ${rows.length} lignes`)
+    }
+  }
+  return [...items.values()]
 }
 
 export function buildCatalog(rows) {
@@ -46,11 +70,7 @@ export function buildCatalog(rows) {
 try {
   const rows = []
   for (const [kind, min, prop] of [['f', 12, 'P577'], ['s', 8, 'P580']]) {
-    let got
-    for (let i = 0; i < 3 && !got; i++) {
-      try { got = await run(kind, min, prop) } catch (e) { console.warn(`  essai ${i + 1} : ${e.message}`); await new Promise((r) => setTimeout(r, 5000)) }
-    }
-    if (!got) throw new Error(`échec ${kind}`)
+    const got = await run(kind, min, prop)
     console.log(`  ${kind === 'f' ? 'films' : 'séries'} : ${got.length}`)
     rows.push(...got)
   }
