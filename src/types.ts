@@ -41,6 +41,7 @@ export interface Media {
   id: string
   kind: MediaKind
   title: string
+  year?: number
   status: MediaStatus
   progress?: string // "S2E5", "p. 120"
   rating?: number // 1–5

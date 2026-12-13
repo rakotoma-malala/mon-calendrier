@@ -36,6 +36,7 @@ jobs:
         env:
           GENSHIN_UID: ${{ vars.GENSHIN_UID }} # Settings → Secrets and variables → Actions → Variables
       - run: node scripts/fetch-lego.mjs # catalogue de tous les sets Lego (Rebrickable)
+      - run: node scripts/fetch-medias.mjs # catalogue films et séries (Wikidata, titres FR)
       - run: npm run build
         env:
           BASE: /${{ github.event.repository.name }}/

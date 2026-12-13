@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { uid, useStore } from '../store'
 import { Empty } from '../components'
 import { today } from '../dates'
@@ -7,7 +7,17 @@ import type { Media, MediaKind, MediaStatus } from '../types'
 const KINDS: Record<MediaKind, string> = { serie: '📺 Série', film: '🎬 Film', livre: '📖 Livre' }
 const STATUS: Record<MediaStatus, string> = { 'a-voir': 'À voir', 'en-cours': 'En cours', termine: 'Terminé' }
 
+type Entry = [string, string, number, 'f' | 's', number]
+const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+const IGNORE = new Set(['le', 'la', 'les', 'l', 'the', 'a', 'de', 'et', 'and', 'of', 'du', 'des'])
+
 export default function Medias() {
+  const [catalog, setCatalog] = useState<{ e: Entry; n: string }[]>([])
+  useEffect(() => {
+    fetch(`${import.meta.env.BASE_URL}data/medias.json`).then((r) => r.json())
+      .then((l: Entry[]) => setCatalog(l.map((e) => ({ e, n: ` ${norm(e[0])} ${norm(e[1])} ` }))))
+      .catch(() => {})
+  }, [])
   const { data, update, sports } = useStore()
   const [tab, setTab] = useState<MediaStatus>('en-cours')
   const [title, setTitle] = useState('')
@@ -20,6 +30,22 @@ export default function Medias() {
     update((d) => ({ ...d, medias: [...d.medias, { id: uid(), kind, title: title.trim(), status: tab }] }))
     setTitle('')
   }
+  const pick = (e: Entry) => {
+    const k: MediaKind = e[3] === 's' ? 'serie' : 'film'
+    update((d) => ({ ...d, medias: [...d.medias, { id: uid(), kind: k, title: e[0], year: e[2] || undefined, status: tab }] }))
+    setTitle('')
+  }
+  const suggestions = useMemo(() => {
+    const q = norm(title)
+    if (q.length < 2 || kind === 'livre') return []
+    const ws = q.split(' ').filter((w) => !IGNORE.has(w))
+    const words = ws.length ? ws : q.split(' ')
+    const want = kind === 'serie' ? 's' : 'f'
+    const hits = catalog.filter((c) => words.every((w, i) => (i === words.length - 1 ? c.n.includes(` ${w}`) : c.n.includes(` ${w} `))))
+    // Le bon type d'abord, puis le titre qui commence par la recherche, puis la popularité
+    const score = (c: { e: Entry; n: string }) => (c.e[3] === want ? 2e6 : 0) + (c.n.startsWith(` ${q}`) ? 1e6 : 0) + c.e[4]
+    return hits.sort((a, b) => score(b) - score(a)).slice(0, 8).map((c) => c.e)
+  }, [title, kind, catalog])
   const list = data.medias
     .filter((m) => m.status === tab)
     .sort((a, b) => (b.finishedAt ?? '').localeCompare(a.finishedAt ?? ''))
@@ -67,14 +93,24 @@ export default function Medias() {
         <select value={kind} onChange={(e) => setKind(e.target.value as MediaKind)}>
           {(Object.keys(KINDS) as MediaKind[]).map((k) => <option key={k} value={k}>{KINDS[k]}</option>)}
         </select>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Titre" />
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={kind === 'livre' ? 'Titre' : 'Titre (recherche dans le catalogue)'} />
         <button>Ajouter</button>
       </form>
+      {suggestions.length > 0 && (
+        <ul className="suggest">
+          {suggestions.map((e) => (
+            <li key={`${e[3]}${e[0]}${e[2]}`}><button type="button" onClick={() => pick(e)}>
+              {e[3] === 's' ? '📺' : '🎬'} <strong>{e[0]}</strong>
+              <small className="muted">{e[2] ? ` · ${e[2]}` : ''}{e[1] ? ` · ${e[1]}` : ''}</small>
+            </button></li>
+          ))}
+        </ul>
+      )}
       {list.length ? (
         <ul className="list">
           {list.map((m) => (
             <li key={m.id} className="card media">
-              <strong>{KINDS[m.kind]} · {m.title}</strong>
+              <strong>{KINDS[m.kind]} · {m.title}{m.year ? <small className="muted"> ({m.year})</small> : null}</strong>
               {m.status === 'en-cours' && (
                 <input value={m.progress ?? ''} placeholder="Progression (S2E5, p. 120…)" onChange={(e) => patch(m.id, { progress: e.target.value })} />
               )}
