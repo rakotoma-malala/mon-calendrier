@@ -75,3 +75,11 @@ describe('poser une plage', () => {
     expect(Object.values(planLeave(w(), '2027-01-04', '2027-01-05'))).toEqual(['conge', 'conge'])
   })
 })
+
+describe('compteur RTT commun', () => {
+  it('après avoir posé une plage, les compteurs ne passent pas sous zéro RTT', () => {
+    const base = w()
+    const s = { ...base, days: { ...base.days, ...planLeave(base, '2026-12-16', '2026-12-31') } }
+    expect(leaveBalances(s, '2026-12-15').rtt.prevu).toBe(0)
+  })
+})

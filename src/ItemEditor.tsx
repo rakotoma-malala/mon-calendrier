@@ -2,8 +2,9 @@ import { createContext, useContext, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useStore } from './store'
 import { today } from './dates'
-import { LeaveRange, TaskForm } from './pages/Travail'
-import { EventForm } from './pages/Sorties'
+import { TaskForm } from './forms/TaskForm'
+import { LeaveRange } from './forms/LeaveRange'
+import { EventForm } from './forms/EventForm'
 
 // ---------------------------------------------------------------------------
 // Éditeur d'élément : seul endroit qui sait quel formulaire ouvrir pour un id

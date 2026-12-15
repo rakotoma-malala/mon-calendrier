@@ -1,22 +1,19 @@
 import { useState } from 'react'
-import { uid, useStore } from '../store'
+import { uid } from '../store'
 import { Empty } from '../components'
 import { addDays, dayKey, dayLabel, keyToDate, today } from '../dates'
 import type { WorkTask } from '../types'
 import { useTasks } from '../tasks'
-import { planLeave, dayAvailability, isWorkday, leaveBalances, meetingOn, statusOf, type DayStatus, type WorkMeeting, type WorkSettings } from '../work'
+import { useWork } from '../useWork'
+import { TaskForm, duree } from '../forms/TaskForm'
+import { LeaveRange } from '../forms/LeaveRange'
+import { dayAvailability, isWorkday, leaveBalances, meetingOn, statusOf, type DayStatus, type WorkMeeting } from '../work'
 
 const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
 const NTH: Record<string, string> = { '': 'Chaque', '1': '1er', '2': '2e', '3': '3e', '4': '4e', '-1': 'Dernier' }
 const ruleLabel = (m: WorkMeeting) => m.nth ? `${NTH[String(m.nth)]} ${WEEKDAYS[m.weekday]} du mois` : `Chaque ${WEEKDAYS[m.weekday]}`
 const fmt = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 2 })
 
-function useWork() {
-  const { data, update } = useStore()
-  const w = data.work
-  const set = (fn: (w: WorkSettings) => WorkSettings) => update((d) => ({ ...d, work: fn(d.work) }))
-  return [w, set] as const
-}
 
 function DayStatusPicker({ date }: { date: string }) {
   const [w, set] = useWork()
@@ -44,36 +41,6 @@ function DayStatusPicker({ date }: { date: string }) {
   )
 }
 
-export function LeaveRange({ date, onDone }: { date?: string; onDone?: () => void }) {
-  const [w, set] = useWork()
-  const [from, setFrom] = useState(date ?? today())
-  const [to, setTo] = useState(date ?? today())
-  const plan = from && to && to >= from ? planLeave(w, from, to) : {}
-  const n = Object.values(plan)
-  const rtt = n.filter((x) => x === 'rtt').length
-  const cp = n.length - rtt
-  const poser = () => { set((x) => ({ ...x, days: { ...x.days, ...plan } })); onDone?.() }
-  const annuler = () => { set((x) => {
-    const days = { ...x.days }
-    for (const k of Object.keys(plan)) delete days[k]
-    return { ...x, days }
-  }); onDone?.() }
-  return (
-    <div className="card stack">
-      <div className="stack">
-        <label className="grow">Du <input type="date" value={from} onChange={(e) => (setFrom(e.target.value), to < e.target.value && setTo(e.target.value))} /></label>
-        <label className="grow">Au <input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></label>
-      </div>
-      <small className="muted">
-        {n.length ? `${n.length} jour${n.length > 1 ? 's' : ''} ouvré${n.length > 1 ? 's' : ''} : ${[rtt && `${rtt} RTT`, cp && `${cp} congé${cp > 1 ? 's' : ''}`].filter(Boolean).join(' + ')}` : 'Aucun jour ouvré sur cette plage'}
-      </small>
-      <div className="row">
-        <button className="grow" disabled={!n.length} onClick={poser}>🌴 Poser</button>
-        <button className="link" disabled={!n.length} onClick={annuler}>Remettre au travail</button>
-      </div>
-    </div>
-  )
-}
 
 function Counters() {
   const [w, set] = useWork()
@@ -144,63 +111,6 @@ function Meetings() {
   )
 }
 
-const duree = (a?: string, b?: string) => {
-  if (!a || !b) return ''
-  const m = (+b.slice(0, 2) * 60 + +b.slice(3)) - (+a.slice(0, 2) * 60 + +a.slice(3))
-  if (m <= 0) return ''
-  return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}` : `${m} min`
-}
-
-/** Formulaire d'ajout / modification d'une tâche (utilisé aussi par le calendrier) */
-export function TaskForm({ date, setDate, editing, onDone, compact, pickDate }: { pickDate?: boolean; date: string; setDate: (d: string) => void; editing?: WorkTask; onDone?: () => void; compact?: boolean }) {
-  const [text, setText] = useState(editing?.text ?? '')
-  const [note, setNote] = useState(editing?.note ?? '')
-  const [start, setStart] = useState(editing?.start ?? '')
-  const [end, setEnd] = useState(editing?.end ?? '')
-  const [open, setOpen] = useState(!!editing)
-  const editId = editing?.id
-  const isFuture = date > today()
-
-  const reset = () => { setText(''); setNote(''); setStart(''); setEnd(''); setOpen(false); onDone?.() }
-  const save = () => {
-    if (!text.trim()) return
-    const fields = { date, text: text.trim(), note: note.trim() || undefined, start: start || undefined, end: end || undefined }
-    if (editId) tasks.edit(editId, fields)
-    else tasks.add(fields, today())
-    reset()
-  }
-  const tasks = useTasks()
-  const done = (editId && tasks.byId(editId)?.done) ?? false
-  const toggleDone = () => editId && tasks.toggle(editId)
-  const remove = () => { if (editId) tasks.remove(editId); reset() }
-
-  return (
-    <form className="stack" onSubmit={(e) => (e.preventDefault(), save())}>
-      {editId && compact && (
-        <button type="button" onClick={toggleDone}>{done ? '✅ Faite — toucher pour décocher' : '⬜ À faire — toucher pour cocher'}</button>
-      )}
-      <div className="row">
-        <input className="grow" value={text} onFocus={() => setOpen(true)} onChange={(e) => setText(e.target.value)} placeholder={isFuture ? 'Tâche prévue' : "Ce que j'ai fait"} />
-        <button>{editId ? 'OK' : 'Ajouter'}</button>
-      </div>
-      {open && (
-        <>
-          <div className="row">
-            <label className="grow">Début <input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></label>
-            <label className="grow">Fin <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
-            {duree(start, end) && <span className="muted">{duree(start, end)}</span>}
-          </div>
-          {(editId || pickDate) && <label>Date <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></label>}
-          <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Description (facultatif)" />
-          <div className="row">
-            <button type="button" className="link" onClick={reset}>Annuler</button>
-            {editId && compact && <button type="button" className="link danger" onClick={remove}>Supprimer</button>}
-          </div>
-        </>
-      )}
-    </form>
-  )
-}
 
 export default function Travail() {
   const { tasks: all, toggle, remove: del } = useTasks()

@@ -100,6 +100,15 @@ export function workItems(w: WorkSettings, from: string, until: string): AgendaI
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100
+
+// --- Compteur RTT : seule définition de « acquis » et « utilisés » (janvier → décembre, perdus au 1er janvier) ---
+/** RTT acquis dans l'année du jour `key` : perMonth au début de chaque mois */
+export const rttEarned = (w: WorkSettings, key: string) => round2(w.rtt.perMonth * +key.slice(5, 7))
+/** RTT utilisés dans l'année `year` jusqu'à `until` inclus : `taken` au baseDate + jours RTT ouvrés marqués après */
+export function rttUsed(w: WorkSettings, days: WorkSettings['days'], year: string, until: string) {
+  const base = w.rtt.baseDate.startsWith(year) ? w.rtt : { taken: 0, baseDate: '' }
+  return base.taken + Object.entries(days).filter(([k, v]) => v === 'rtt' && k.startsWith(year) && k > base.baseDate && k <= until && isWorkday(k)).length
+}
 const monthsBetween = (a: string, b: string) => (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5, 7) - +a.slice(5, 7))
 
 /** Compteurs au jour `todayKey` : « solde » = acquis − déjà pris ; « prévu » = après les jours posés à venir */
@@ -112,12 +121,10 @@ export function leaveBalances(w: WorkSettings, todayKey: string) {
     const poses = count(kind, todayKey, '9999-12-31')
     return { solde: round2(earned - pris), prevu: round2(earned - pris - poses), poses }
   }
-  // RTT : de janvier à décembre, perdus au 1er janvier
   const year = todayKey.slice(0, 4)
-  const earned = round2(w.rtt.perMonth * +todayKey.slice(5, 7))
-  const base = w.rtt.baseDate.startsWith(year) ? w.rtt : { taken: 0, baseDate: '' }
-  const pris = base.taken + count('rtt', base.baseDate > `${year}` ? base.baseDate : `${year}-00`, todayKey)
-  const poses = count('rtt', todayKey, `${year}-12-31`)
+  const earned = rttEarned(w, todayKey)
+  const pris = rttUsed(w, w.days, year, todayKey)
+  const poses = rttUsed(w, w.days, year, `${year}-12-31`) - pris
   return {
     cp: one('conge', w.cp),
     rtt: { year, solde: round2(earned - pris), prevu: round2(earned - pris - poses), poses, max: round2(w.rtt.perMonth * 12) },
@@ -161,11 +168,8 @@ export function planLeave(w: WorkSettings, from: string, to: string): Record<str
     if (!isWorkday(k)) continue
     if (days[k] === 'conge' || days[k] === 'rtt') delete days[k] // on repart de zéro sur la plage
     const y = k.slice(0, 4)
-    // même décompte que leaveBalances : `taken` au baseDate, puis les jours RTT marqués après
-    const base = w.rtt.baseDate.startsWith(y) ? w.rtt : { taken: 0, baseDate: '' }
-    const used = base.taken + Object.entries(days).filter(([x, v]) => v === 'rtt' && x.startsWith(y) && x > base.baseDate && isWorkday(x)).length
-    const earned = w.rtt.perMonth * +k.slice(5, 7)
-    plan[k] = earned - used >= 1 ? 'rtt' : 'conge'
+    const available = rttEarned(w, k) - rttUsed(w, days, y, `${y}-12-31`)
+    plan[k] = available >= 1 ? 'rtt' : 'conge'
     days[k] = plan[k]
   }
   return plan
