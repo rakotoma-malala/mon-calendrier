@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { addDays, dayKey, keyToDate, mondayOf } from '../dates'
 import { secret, SHARE_DAYS, slotState, type Slot } from '../share'
 import { backend, type VisitorRequest } from '../shareClient'
+import { habit, liveMatch, rollMask, timeEgg, UNICORN, wordEgg } from '../fun'
 import { badge, dateEgg, greeting, MASCOT, newAnswers, raceNote, type FollowedEvent, type Mood } from '../fun'
 import { ACTIVITIES, activityMotif, DEFAULT_NICK, KONAMI_LENGTH, konamiStep, LINES, pick, STATUS_FUN, swipe, tease } from '../fun'
 
@@ -95,8 +96,50 @@ export default function Dispo({ id }: { id: string }) {
   const onTouchEnd = (ev: React.TouchEvent) => {
     const a = touch.current, p = ev.changedTouches[0]
     if (!a) return
+    if (window.scrollY <= 0 && a.y < 220 && p.clientY - a.y > 140) say('Tu cherches quoi là-haut ? 👀')
     konami.current = konamiStep(konami.current, swipe(p.clientX - a.x, p.clientY - a.y))
     if (konami.current === KONAMI_LENGTH) { konami.current = 0; setGp(!gp); party('🏁') }
+  }
+  // Easter eggs saison 2 : masques (appui long), chute (glisser vers le bas), sieste (1 min sans rien), tirer en haut
+  const [mask, setMask] = useState<string>()
+  const [drop, setDrop] = useState(0)
+  const [asleep, setAsleep] = useState(false)
+  const [eggMsg, setEggMsg] = useState<string>()
+  const [visits] = useState(() => { const n = +(localStorage.getItem('paddock:visites') ?? 0) + 1; localStorage.setItem('paddock:visites', String(n)); return n })
+  const maskN = useRef(0)
+  const press = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const faceTouch = useRef<number | undefined>(undefined)
+  const say = (m: string) => { setEggMsg(m); setTimeout(() => setEggMsg((x) => (x === m ? undefined : x)), 4000) }
+  const wordFx = wordEgg(`${name} ${message}`, nick)
+  const firedWord = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    if (!wordFx || firedWord.current === wordFx.msg) return
+    firedWord.current = wordFx.msg
+    if (wordFx.rain) party(wordFx.rain)
+    if (wordFx.gp) setGp(true)
+  }, [wordFx?.msg]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    let t = setTimeout(() => setAsleep(true), 60000)
+    const wake = () => { setAsleep(false); clearTimeout(t); t = setTimeout(() => setAsleep(true), 60000) }
+    const evs = ['pointerdown', 'keydown', 'scroll'] as const
+    evs.forEach((e) => window.addEventListener(e, wake, { passive: true }))
+    return () => { clearTimeout(t); evs.forEach((e) => window.removeEventListener(e, wake)) }
+  }, [])
+  const faceDown = (ev: React.PointerEvent) => {
+    ev.stopPropagation()
+    ev.currentTarget.setPointerCapture(ev.pointerId)
+    faceTouch.current = ev.clientY
+    press.current = setTimeout(() => {
+      const m = rollMask(maskN.current++)
+      setMask(m)
+      if (m === UNICORN) { say('Tu as trouvé la licorne, fais une capture ! 🦄✨'); party('🦄') }
+    }, 500)
+  }
+  const faceUp = (ev: React.PointerEvent) => {
+    clearTimeout(press.current)
+    if (faceTouch.current !== undefined && ev.clientY - faceTouch.current > 60) clearTimeout(press.current)
+    if (faceTouch.current !== undefined && ev.clientY - faceTouch.current > 60) { setDrop(Date.now()); say('Aïe 🤕') }
+    faceTouch.current = undefined
   }
   const tapTitle = () => { if (++taps.current % 7 === 0) party(pick(['⭐', '🏎️', '🧱', '🌸', '💙'])) }
 
@@ -144,9 +187,14 @@ export default function Dispo({ id }: { id: string }) {
   const joke = date ? tease({ name, message, start: valid ? s! : undefined, sameWeek }) : null
   const legend = gp ? LEGEND_GP : LEGEND
   const egg = date ? dateEgg(date, name, nick) : null
+  const lastReq = [...mine].sort((x, y) => x.start_at.localeCompare(y.start_at)).at(-1)?.start_at
+  const habitNote = date && valid ? habit(lastReq, s!) : null
+  const topEgg = liveMatch(sports, new Date(), nick) ?? timeEgg(new Date())
   const race = date ? raceNote(sports, date, nick) : null
   const weekFree = days.slice(0, 7).every((k) => !daySegments(slots, k).length)
-  const face = MASCOT[mood ?? (state === 'busy' ? 'busy' : state === 'pending' ? 'pending' : weekFree ? 'free' : 'idle')]
+  const selHours = openBlocks(slots, date ?? today).reduce((n, x) => n + (x.b - x.a) / 60, 0)
+  const dayMood: Mood = date ? (selHours === 0 ? 'busy' : selHours >= 12 ? 'free' : 'idle') : weekFree ? 'free' : 'idle'
+  const face = asleep ? '😴' : mask ?? MASCOT[mood ?? (state === 'busy' ? 'busy' : state === 'pending' ? 'pending' : dayMood)]
   const myBadge = badge(accepted)
   const todayRace = raceNote(sports, today, nick)
 
@@ -176,7 +224,7 @@ export default function Dispo({ id }: { id: string }) {
           {!valid && <small className="muted">{LINES.invalid[0]}</small>}
           <label>C'est qui ? <input required maxLength={60} value={name} onChange={(ev) => setName(ev.target.value)} placeholder="Ton prénom, ton blaze…" /></label>
           <span>On fait quoi ? <small className="muted">(facultatif)</small></span>
-          <div className="chips wrap">
+          <div className="chips">
             {ACTIVITIES.map((a) => {
               const m = activityMotif(a)
               return <button type="button" key={a.label} className={!other && motif === m ? 'on' : ''} onClick={() => { setOther(false); setMotif(motif === m ? '' : m) }}>{m}</button>
@@ -186,7 +234,7 @@ export default function Dispo({ id }: { id: string }) {
           {other && <input maxLength={80} value={motif} onChange={(ev) => setMotif(ev.target.value)} placeholder="Dis-moi tout" autoFocus />}
           <textarea maxLength={500} value={message} onChange={(ev) => setMessage(ev.target.value)} placeholder="Un petit mot ? (facultatif)" />
           {race && <small className="muted">{race}</small>}
-          {(egg ?? joke) && <small className="tease">{egg ?? joke}</small>}
+          {(egg ?? wordFx?.msg ?? habitNote ?? joke) && <small className="tease">{egg ?? wordFx?.msg ?? habitNote ?? joke}</small>}
           <button disabled={!valid || state === 'busy' || !name.trim()}>{line(LINES.send)}</button>
         </form>
   )
@@ -194,12 +242,14 @@ export default function Dispo({ id }: { id: string }) {
     <main className={`dispo${gp ? ' gp' : ''}`} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       {rain && <Rain key={rain.n} emoji={rain.emoji} />}
       <section className="dispo-hero" onClick={tapTitle}>
-        <div className="dispo-face">{face}</div>
+        <div key={drop} className={`dispo-face${drop ? ' drop' : ''}`} onPointerDown={faceDown} onPointerUp={faceUp} onPointerCancel={() => clearTimeout(press.current)} onContextMenu={(e) => e.preventDefault()} onClick={(e) => { e.stopPropagation(); setAsleep(false) }}>{face}{asleep && <small className="zzz">💤</small>}</div>
         <h1>{gp ? `🏁 Grille de départ de ${nick}` : line(LINES.title(nick))}</h1>
-        <p className="greet">{greeting(new Date(), nick, name.trim(), accepted)}{myBadge && <span className="badge">{myBadge}</span>}</p>
+        <p className="greet">{greeting(new Date(), nick, name.trim(), accepted)}{myBadge && <span className="badge">{myBadge}</span>}{visits >= 100 && <span className="badge">💯 Fan n°1</span>}</p>
         {note && <p className="dispo-quote">« {note} »</p>}
       </section>
       {answer && <p className="card">{answer}</p>}
+      {topEgg && <p className="card">{topEgg}</p>}
+      {eggMsg && <p className="egg-toast">{eggMsg}</p>}
       {todayRace && <p className="muted">Aujourd'hui · {todayRace}</p>}
       <div className="dispo-strip">
         {days.map((k) => {

@@ -153,3 +153,44 @@ export function dateEgg(key: string | undefined, name: string, nick: string): st
 export function newAnswers(mine: { id: string; status: string }[], seen: Record<string, string>) {
   return mine.filter((r) => (r.status === 'accepted' || r.status === 'refused') && seen[r.id] !== r.status)
 }
+
+// --- Easter eggs, saison 2 ------------------------------------------------------------------
+
+/** Mots magiques tapés par la personne : message, pluie éventuelle, mode GP */
+export function wordEgg(text: string, nick: string): { msg: string; rain?: string; gp?: boolean } | null {
+  const t = text.toLowerCase()
+  if (/je t'?aime|jtm|je t’aime/.test(t)) return { msg: `${nick} rougit 😳`, rain: '💖' }
+  if (/\bvroum|\bdrs\b/.test(t)) return { msg: 'DRS ouvert, mode GP activé 🏎️💨', rain: '🏁', gp: true }
+  if (/siu+\b/.test(t)) return { msg: 'SIUUUU 🐐', rain: '⚽' }
+  if (/kebab|tacos|sushi/.test(t)) return { msg: 'Bonne idée, ça c\'est un vrai motif 🤤' }
+  if (/flemme/.test(t)) return { msg: 'Toi aussi ? On est pareils 😴' }
+  return null
+}
+
+/** Moments spéciaux à l'ouverture */
+export function timeEgg(now: Date): string | null {
+  const h = now.getHours(), m = now.getMinutes()
+  if (h === 0 && m === 0) return 'Minuit pile, fais un vœu ✨'
+  if ((h === 4 || h === 16) && m === 20) return '4h20… on ne juge pas 🌿'
+  if (now.getDate() === 13 && now.getDay() === 5) return 'Vendredi 13… cette page est peut-être hantée 👻'
+  return null
+}
+
+/** Match du PSG en cours (de l'heure de début à +2 h) */
+export function liveMatch(events: FollowedEvent[], now: Date, nick: string): string | null {
+  const live = events.find((e) => e.section === 'foot' && /psg|paris s/i.test(e.title) && now.getTime() >= new Date(e.start).getTime() && now.getTime() < new Date(e.start).getTime() + 2 * 3600e3)
+  return live ? `🔴 EN DIRECT : ${nick} regarde le match, réponse après le coup de sifflet` : null
+}
+
+/** Même heure que la dernière demande ? */
+export function habit(lastStart: string | undefined, start: Date | undefined): string | null {
+  if (!lastStart || !start) return null
+  const l = new Date(lastStart)
+  return l.getHours() === start.getHours() && l.getMinutes() === start.getMinutes()
+    ? `Encore ${start.getHours()}h ? T'es un être d'habitudes 😏` : null
+}
+
+/** Humeurs de la mascotte (appui long) ; licorne 1 fois sur 50 */
+export const MASKS = ['😎', '🤠', '🥸', '👽', '🤖', '🤡', '🥳']
+export const UNICORN = '🦄'
+export const rollMask = (i: number, rnd = Math.random) => (rnd() < 0.02 ? UNICORN : MASKS[i % MASKS.length])

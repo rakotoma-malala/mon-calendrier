@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ACTIVITIES, activityMotif, konamiStep, KONAMI_LENGTH, requestHeadline, swipe, tease, type Move, raceNote, badge, dateEgg, newAnswers } from './fun'
+import { ACTIVITIES, activityMotif, konamiStep, KONAMI_LENGTH, requestHeadline, swipe, tease, type Move, raceNote, badge, dateEgg, newAnswers, wordEgg, timeEgg, liveMatch, habit, rollMask, UNICORN } from './fun'
 
 describe('page partagée fun', () => {
   it('code tactile : la bonne séquence gagne, une erreur repart de zéro', () => {
@@ -44,5 +44,30 @@ describe('chaleur', () => {
     const mine = [{ id: 'a', status: 'accepted' }, { id: 'b', status: 'pending' }]
     expect(newAnswers(mine, {})).toHaveLength(1)
     expect(newAnswers(mine, { a: 'accepted' })).toHaveLength(0)
+  })
+})
+
+describe('easter eggs saison 2', () => {
+  it('mots magiques', () => {
+    expect(wordEgg("Sam, je t'aime", 'Mololo')?.rain).toBe('💖')
+    expect(wordEgg('vroum vroum', 'Mololo')?.gp).toBe(true)
+    expect(wordEgg('SIUUUU', 'Mololo')?.rain).toBe('⚽')
+    expect(wordEgg('Sam', 'Mololo')).toBeNull()
+  })
+  it('moments', () => {
+    expect(timeEgg(new Date('2026-12-16T00:00:30'))).toMatch(/Minuit/)
+    expect(timeEgg(new Date('2026-11-13T12:00'))).toMatch(/hantée/)
+    expect(timeEgg(new Date('2026-12-16T12:00'))).toBeNull()
+  })
+  it('match en direct', () => {
+    const ev = [{ section: 'foot', title: 'PSG – OM', start: '2026-12-16T20:00:00' }]
+    expect(liveMatch(ev, new Date('2026-12-16T21:00:00'), 'Mololo')).toMatch(/DIRECT/)
+    expect(liveMatch(ev, new Date('2026-12-16T23:00:00'), 'Mololo')).toBeNull()
+  })
+  it('habitude et licorne', () => {
+    expect(habit('2026-12-10T19:00:00', new Date('2026-12-18T19:00:00'))).toMatch(/19h/)
+    expect(habit('2026-12-10T19:00:00', new Date('2026-12-18T20:00:00'))).toBeNull()
+    expect(rollMask(0, () => 0.01)).toBe(UNICORN)
+    expect(rollMask(0, () => 0.5)).toBe('😎')
   })
 })
