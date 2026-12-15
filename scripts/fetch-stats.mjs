@@ -31,7 +31,17 @@ async function motogp() {
   const season = seasons.find((s) => s.current) ?? seasons.sort((a, b) => b.year - a.year)[0]
   const cats = await get(`${base}/categories?seasonUuid=${season.id}`)
   const cat = cats.find((c) => /^motogp/i.test(c.name))
-  const st = await get(`${base}/standings?seasonUuid=${season.id}&categoryUuid=${cat.id}`)
+  // L'ancienne adresse répond 410 : on essaie les variantes connues de l'API.
+  let st
+  for (const u of [
+    `https://api.motogp.pulselive.com/motogp/v2/results/standings?seasonUuid=${season.id}&categoryUuid=${cat.id}`,
+    `https://api.pulselive.motogp.com/motogp/v1/results/standings?seasonUuid=${season.id}&categoryUuid=${cat.id}`,
+    `https://api.pulselive.motogp.com/motogp/v2/results/standings?seasonUuid=${season.id}&categoryUuid=${cat.id}`,
+    `${base}/world-standings?seasonUuid=${season.id}&categoryUuid=${cat.id}`,
+  ]) {
+    try { st = await get(u); dbg('motogp ok', { u, keys: Object.keys(st), first: (st.classification ?? st)[0] }); break } catch (e) { dbg('motogp ko', e.message) }
+  }
+  if (!st) throw new Error('aucune adresse de classement MotoGP ne répond')
   dbg('motogp standings', st.classification?.[0])
   const riders = (st.classification ?? []).map((x) => ({
     pos: x.position, name: x.rider?.full_name, team: x.team?.name, bike: x.constructor?.name, pts: x.points,
@@ -73,8 +83,13 @@ async function table(league) {
 
 const ymd = (d) => d.toISOString().slice(0, 10).replace(/-/g, '')
 async function scoreboard(league, from, to) {
-  const j = await get(`${ESPN}/site/v2/sports/soccer/${league}/scoreboard?dates=${ymd(from)}-${ymd(to)}&limit=400`)
-  const ev = j.events ?? []
+  // ESPN refuse les longues périodes : on demande mois par mois
+  const ev = []
+  for (let d = new Date(from); d < to; d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))) {
+    const end = new Date(Math.min(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0), to.getTime()))
+    const j = await get(`${ESPN}/site/v2/sports/soccer/${league}/scoreboard?dates=${ymd(d)}-${ymd(end)}&limit=200`).catch((e) => (dbg(`${league} mois`, e.message), {}))
+    ev.push(...(j.events ?? []))
+  }
   dbg(`${league} scoreboard`, { n: ev.length, slugs: [...new Set(ev.map((e) => e.season?.slug))], notes: [...new Set(ev.map((e) => e.competitions?.[0]?.notes?.[0]?.headline))].slice(0, 20), type: ev[0]?.competitions?.[0]?.type, leg: ev[0]?.competitions?.[0]?.leg, series: ev[0]?.competitions?.[0]?.series })
   return ev.map((e) => {
     const c = e.competitions?.[0] ?? {}
@@ -166,7 +181,7 @@ async function foot() {
     const j = await get(`${ESPN}/site/v2/sports/soccer/fra.1/statistics`)
     dbg('l1 statistics', j.stats?.[0] ?? Object.keys(j))
     const goals = (j.stats ?? []).find((s) => /goal/i.test(s.name ?? ''))
-    return (goals?.leaders ?? []).slice(0, 10).map((l) => ({ name: l.athlete?.displayName, team: l.athlete?.team?.shortDisplayName ?? l.team?.shortDisplayName, v: l.value ?? l.displayValue }))
+    return (goals?.leaders ?? []).slice(0, 10).map((l) => ({ name: l.athlete?.displayName, team: l.athlete?.team?.shortDisplayName ?? l.team?.shortDisplayName ?? l.athlete?.teams?.[0]?.shortDisplayName, v: l.value ?? l.displayValue }))
   })
   return res
 }
