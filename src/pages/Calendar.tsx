@@ -16,6 +16,11 @@ export default function Calendar() {
   const [editing, setEditing] = useState<string | null>(null)
   const [taskDate, setTaskDate] = useState(today())
   const editTask = data.tasks.find((t) => t.id === editing)
+  const { update } = useStore()
+  const taskCheck = (id: string) => {
+    const t = data.tasks.find((x) => x.id === id)
+    return t && { done: t.done, toggle: () => update((d) => ({ ...d, tasks: d.tasks.map((x) => (x.id === id ? { ...x, done: !x.done } : x)) })) }
+  }
   const [filter, setFilter] = useState<SectionId | 'all'>('all')
 
   const on = (k: string) => agenda.day(k).all.filter((i) => filter === 'all' || i.section === filter)
@@ -57,7 +62,7 @@ export default function Calendar() {
       {editing && data.events.some((e) => e.id === editing) && <EventForm editing={editing} onDone={setEditing} />}
       {editTask && <TaskForm key={editTask.id} compact date={taskDate} setDate={setTaskDate} editing={editTask} onDone={() => setEditing(null)} />}
       {on(selected).length ? (
-        <ul className="list">{on(selected).map((it) => <ItemRow key={it.id} item={it} onClick={data.events.some((e) => e.id === it.id) ? () => setEditing(it.id) : data.tasks.some((t) => t.id === it.id) ? () => { setTaskDate(data.tasks.find((t) => t.id === it.id)!.date); setEditing(it.id) } : undefined} />)}</ul>
+        <ul className="list">{on(selected).map((it) => <ItemRow key={it.id} item={it} check={taskCheck(it.id)} onClick={data.events.some((e) => e.id === it.id) ? () => setEditing(it.id) : data.tasks.some((t) => t.id === it.id) ? () => { setTaskDate(data.tasks.find((t) => t.id === it.id)!.date); setEditing(it.id) } : undefined} />)}</ul>
       ) : (
         <Empty>Rien ce jour‑là.</Empty>
       )}

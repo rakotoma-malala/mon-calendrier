@@ -209,3 +209,4 @@ label.grow input { flex: 1; }
 .news li { display: grid; gap: 4px; }
 .news a { color: inherit; text-decoration: none; font-weight: 500; }
 .stack { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.check { font-size: 20px; padding: 0 4px 0 0; }

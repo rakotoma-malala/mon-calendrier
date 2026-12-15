@@ -3,14 +3,16 @@ import type { AgendaItem } from './agenda'
 import { sectionById } from './sections'
 import { timeLabel } from './dates'
 
-export function ItemRow({ item, onClick }: { item: AgendaItem; onClick?: () => void }) {
+export function ItemRow({ item, onClick, check }: { item: AgendaItem; onClick?: () => void; check?: { done: boolean; toggle: () => void } }) {
   const s = sectionById(item.section)
   return (
     <li className="item" onClick={onClick} style={{ '--c': s.color } as React.CSSProperties}>
       <span className="item-time">{item.allDay ? (item.section === 'budget' ? '€' : 'Jour') : timeLabel(item.start)}</span>
       <span className="item-body">
         <span className="item-title">
-          {s.emoji} {item.title}
+          {check ? (
+            <><button className="link check" onClick={(e) => (e.stopPropagation(), check.toggle())}>{check.done ? '✅' : '⬜'}</button> {item.title.replace(/^[✅⬜] /u, '')}</>
+          ) : <>{s.emoji} {item.title}</>}
         </span>
         {item.detail && <span className="item-detail">{item.detail}</span>}
       </span>
