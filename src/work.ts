@@ -126,7 +126,7 @@ export function availability(w: WorkSettings, startIso: string, endIso?: string,
   if (st === 'conge' || st === 'rtt') return `🌴 ${st === 'rtt' ? 'RTT' : 'Congé'} · libre`
   const hm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
   const a = hm(s)
-  const b = endIso && dayKey(new Date(endIso)) === k ? hm(new Date(endIso)) : a
+  const b = !endIso ? a : dayKey(new Date(endIso)) === k ? hm(new Date(endIso)) : '23:59'
   const overlaps = allDay || (a < w.end && b >= w.start && !(a === b && (a < w.start || a >= w.end)))
   if (!overlaps) return null
   return st === 'tt' ? '🏠 Télétravail · possiblement libre' : `💼 Au travail (${w.start}–${w.end})`

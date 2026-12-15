@@ -84,7 +84,7 @@ export function buildAgenda({ events = [], sports = [], tasks = [], extra = [], 
     })),
     ...extra,
     ...(budget ? budgetItems(budget.transactions, budget.recurrings, budget.today, budget.until) : []),
-  ].sort((a, b) => a.start.localeCompare(b.start))
+  ].sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())
 
   const day = (key: string): AgendaDay => {
     const all = items.filter((i) => touches(i, key))
