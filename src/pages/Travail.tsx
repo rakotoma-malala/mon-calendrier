@@ -44,20 +44,20 @@ function DayStatusPicker({ date }: { date: string }) {
   )
 }
 
-function LeaveRange() {
+export function LeaveRange({ date, onDone }: { date?: string; onDone?: () => void }) {
   const [w, set] = useWork()
-  const [from, setFrom] = useState(today())
-  const [to, setTo] = useState(today())
+  const [from, setFrom] = useState(date ?? today())
+  const [to, setTo] = useState(date ?? today())
   const plan = from && to && to >= from ? planLeave(w, from, to) : {}
   const n = Object.values(plan)
   const rtt = n.filter((x) => x === 'rtt').length
   const cp = n.length - rtt
-  const poser = () => set((x) => ({ ...x, days: { ...x.days, ...plan } }))
-  const annuler = () => set((x) => {
+  const poser = () => { set((x) => ({ ...x, days: { ...x.days, ...plan } })); onDone?.() }
+  const annuler = () => { set((x) => {
     const days = { ...x.days }
     for (const k of Object.keys(plan)) delete days[k]
     return { ...x, days }
-  })
+  }); onDone?.() }
   return (
     <div className="card stack">
       <div className="stack">

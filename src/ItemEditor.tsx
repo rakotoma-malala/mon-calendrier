@@ -2,7 +2,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useStore } from './store'
 import { today } from './dates'
-import { TaskForm } from './pages/Travail'
+import { LeaveRange, TaskForm } from './pages/Travail'
 import { EventForm } from './pages/Sorties'
 
 // ---------------------------------------------------------------------------
@@ -10,7 +10,7 @@ import { EventForm } from './pages/Sorties'
 // d'agenda (tâche Travail, événement perso) et qui affiche la feuille.
 // ---------------------------------------------------------------------------
 
-export type NewKind = 'tache' | 'perso'
+export type NewKind = 'tache' | 'perso' | 'conges'
 type Open = { id: string } | { kind: NewKind; date: string } | null
 
 interface ItemEditor {
@@ -39,7 +39,7 @@ export function ItemEditorProvider({ children }: { children: ReactNode }) {
   }
   const close = () => setCur(null)
   const form = !cur ? null
-    : 'kind' in cur ? (cur.kind === 'perso' ? <EventForm editing={null} date={date} onDone={close} /> : <TaskForm pickDate date={date} setDate={setDate} onDone={close} />)
+    : 'kind' in cur ? cur.kind === 'conges' ? <LeaveRange date={date} onDone={close} /> : (cur.kind === 'perso' ? <EventForm editing={null} date={date} onDone={close} /> : <TaskForm pickDate date={date} setDate={setDate} onDone={close} />)
     : task ? <TaskForm key={task.id} compact date={date} setDate={setDate} editing={task} onDone={close} />
     : isEvent(cur.id) ? <EventForm editing={cur.id} onDone={close} />
     : null
