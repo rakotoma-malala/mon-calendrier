@@ -235,6 +235,8 @@ export function parseLiquipedia(html, { wiki, tag, team, name }) {
 }
 
 async function liquipedia() {
+  // Liquipedia limite fortement les requêtes : seulement à la mise à jour du matin (pas à chaque modification de l'app).
+  if (process.env.GITHUB_EVENT_NAME === 'push') throw new Error('ignoré lors d\'un push (mise à jour chaque matin)')
   const all = []
   for (const [i, src] of LIQUIPEDIA_PAGES.entries()) {
     if (i > 0) await new Promise((r) => setTimeout(r, 31000)) // 1 requête / 30 s
@@ -444,7 +446,10 @@ const PREFIX = { f1: ['f1-'], psg: ['fx-', 'fd-', 'tsdb-'], karmineLol: ['lol-']
 if (process.argv[1]?.endsWith('fetch-sports.mjs')) await run()
 
 async function run() {
-const prev = await readFile(out, 'utf8').then((t) => JSON.parse(t).events ?? []).catch(() => [])
+// Version déjà en ligne (sinon le fichier local) : si une source échoue, on garde ses anciens événements.
+const owner = process.env.GITHUB_REPOSITORY_OWNER, repo = process.env.GITHUB_REPOSITORY?.split('/')[1]
+const online = owner && repo ? await json(`https://${owner}.github.io/${repo}/data/sports.json`).then((j) => j.events ?? []).catch(() => null) : null
+const prev = online?.length ? online : await readFile(out, 'utf8').then((t) => JSON.parse(t).events ?? []).catch(() => [])
 const events = []
 for (const [name, fn] of Object.entries(sources)) {
   try {
