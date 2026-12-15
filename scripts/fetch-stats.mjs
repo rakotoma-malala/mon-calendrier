@@ -7,7 +7,7 @@ const UA = { 'User-Agent': 'mon-calendrier (appli perso, 1 lecture par jour)' }
 const DEBUG = !!process.env.STATS_DEBUG
 async function get(url, text = false) {
   const r = await fetch(url, { headers: UA })
-  if (!r.ok) throw new Error(`${r.status} ${url}`)
+  if (!r.ok) throw new Error(`${r.status} ${url} ${DEBUG ? (await r.text()).slice(0, 300) : ''}`)
   return text ? r.text() : r.json()
 }
 const dbg = (label, v) => DEBUG && console.log(`  [debug ${label}] ${JSON.stringify(v).slice(0, 1500)}`)
@@ -40,6 +40,16 @@ async function motogp() {
     `${base}/world-standings?seasonUuid=${season.id}&categoryUuid=${cat.id}`,
   ]) {
     try { st = await get(u); dbg('motogp ok', { u, keys: Object.keys(st), first: (st.classification ?? st)[0] }); break } catch (e) { dbg('motogp ko', e.message) }
+  }
+  if (!st && DEBUG) {
+    const ev = await get(`https://api.motogp.pulselive.com/motogp/v1/results/events?seasonUuid=${season.id}&isFinished=true`).catch((e) => (dbg('mgp events', e.message), []))
+    dbg('mgp events', { n: ev.length, first: ev[0] && { id: ev[0].id, name: ev[0].name } })
+    if (ev[0]) {
+      const ss = await get(`https://api.motogp.pulselive.com/motogp/v1/results/sessions?eventUuid=${ev[ev.length - 1].id}&categoryUuid=${cat.id}`).catch((e) => (dbg('mgp sessions', e.message), []))
+      dbg('mgp sessions', ss.map?.((x) => [x.id, x.type, x.number]))
+      const rac = ss.find?.((x) => x.type === 'RAC')
+      if (rac) { const c = await get(`https://api.motogp.pulselive.com/motogp/v1/results/session/${rac.id}/classification?test=false`).catch((e) => ({ err: e.message })); dbg('mgp classif', c.err ?? { keys: Object.keys(c), first: c.classification?.[0] }) }
+    }
   }
   if (!st) throw new Error('aucune adresse de classement MotoGP ne répond')
   dbg('motogp standings', st.classification?.[0])
@@ -146,6 +156,9 @@ const roundLabel = (m) => {
 }
 
 async function foot() {
+  if (DEBUG) for (const u of ['uefa.champions/scoreboard?dates=20261209', 'uefa.champions/scoreboard?dates=20261201-20261231', 'uefa.champions/scoreboard?dates=202612', 'fra.coupe_de_france/scoreboard', 'fra.coupe_de_france/scoreboard?dates=2026', 'uefa.champions/scoreboard?dates=2026', 'uefa.champions/scoreboard?dates=20260301-20260531&limit=100']) {
+    try { const j = await get(`${ESPN}/site/v2/sports/soccer/${u}`); dbg(`probe ${u}`, { n: j.events?.length, slugs: [...new Set((j.events ?? []).map((e) => e.season?.slug))], notes: [...new Set((j.events ?? []).map((e) => e.competitions?.[0]?.notes?.[0]?.headline))].slice(0, 12), cal: j.leagues?.[0]?.calendar?.slice?.(0, 3) }) } catch (e) { dbg(`probe ${u}`, e.message) }
+  }
   const now = new Date()
   const y = now.getUTCMonth() >= 6 ? now.getUTCFullYear() : now.getUTCFullYear() - 1 // saison qui commence en juillet
   const from = new Date(Date.UTC(y, 6, 1)), to = new Date(Date.UTC(y + 1, 5, 30))
