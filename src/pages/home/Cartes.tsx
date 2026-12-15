@@ -23,7 +23,7 @@ export default function Cartes() {
   const [, tick] = useState(0)
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 30000); return () => clearInterval(t) }, [])
   // « À la une » et tuiles : les événements, pas les lignes du budget (qui a sa propre tuile)
-  const upcoming = agenda.upcoming().filter((i) => i.section !== 'budget')
+  const upcoming = agenda.upcoming().filter((i) => i.section !== 'budget' && !i.presence)
   // À la une : le prochain qui n'a pas encore commencé (un week-end en cours reste dans les tuiles)
   const next = upcoming.find((i) => at(i).getTime() >= Date.now())
   const tasks = data.tasks.filter((t) => t.date === today())

@@ -11,6 +11,8 @@ export interface AgendaItem {
   detail?: string
   allDay?: boolean
   end?: string
+  /** Présence au travail (journée type, congé, férié) : pas un « événement » */
+  presence?: boolean
 }
 
 const fmtD = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
@@ -33,6 +35,8 @@ export interface AgendaSources {
   events?: UserEvent[]
   sports?: SportEvent[]
   tasks?: WorkTask[]
+  /** Éléments déjà calculés (travail) */
+  extra?: AgendaItem[]
   /** Budget : notés + échéances récurrentes jusqu'à `until` (AAAA-MM-JJ) */
   budget?: { transactions: Transaction[]; recurrings: Recurring[]; today: string; until: string }
 }
@@ -63,7 +67,7 @@ function touches(i: AgendaItem, key: string) {
   return a <= key && key <= (b < a ? a : b)
 }
 
-export function buildAgenda({ events = [], sports = [], tasks = [], budget }: AgendaSources): Agenda {
+export function buildAgenda({ events = [], sports = [], tasks = [], extra = [], budget }: AgendaSources): Agenda {
   const items: AgendaItem[] = [
     ...events.map((e) => ({
       id: e.id, section: e.section, title: e.title, start: e.start, end: e.end, allDay: e.allDay,
@@ -78,6 +82,7 @@ export function buildAgenda({ events = [], sports = [], tasks = [], budget }: Ag
       start: `${t.date}T${t.start ?? '00:00'}`, end: t.start && t.end ? `${t.date}T${t.end}` : undefined, allDay: !t.start,
       detail: [t.start && t.end ? `${t.start} → ${t.end}` : '', t.note].filter(Boolean).join(' · ') || undefined,
     })),
+    ...extra,
     ...(budget ? budgetItems(budget.transactions, budget.recurrings, budget.today, budget.until) : []),
   ].sort((a, b) => a.start.localeCompare(b.start))
 

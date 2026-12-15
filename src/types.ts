@@ -105,6 +105,7 @@ export interface AppData {
   legos: Lego[]
   transactions: Transaction[]
   recurrings: Recurring[]
+  work?: WorkSettings
 }
 
 export type LegoStatus = 'a-construire' | 'en-cours' | 'construit' | 'range' | 'wishlist'
@@ -171,5 +172,30 @@ export interface StatsFile {
     buteurs?: { name: string; team?: string; v: number }[]
   }
   news?: { title: string; link: string; source: string; date: string }[]
+}
+
+
+export type DayStatus = 'bureau' | 'tt' | 'conge' | 'rtt'
+
+export interface WorkMeeting {
+  id: string
+  title: string
+  start: string // HH:MM
+  end?: string // HH:MM
+  weekday: number // 1 = lundi … 5 = vendredi (0 = dimanche, comme Date.getDay)
+  /** absent = toutes les semaines ; 1..4 = n-ième du mois ; -1 = dernier du mois */
+  nth?: number
+}
+
+export interface WorkSettings {
+  start: string // '09:00'
+  end: string // '18:00'
+  /** Statut des jours qui ne sont pas « au bureau » */
+  days: Record<string, Exclude<DayStatus, 'bureau'>>
+  meetings: WorkMeeting[]
+  /** Congés payés : solde connu à une date, puis +perMonth au 1er de chaque mois suivant */
+  cp: { base: number; baseDate: string; perMonth: number }
+  /** RTT : quota annuel ; `taken` déjà pris au `baseDate` (année de baseDate) */
+  rtt: { perYear: number; taken: number; baseDate: string }
 }
 

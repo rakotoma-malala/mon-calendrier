@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest'
+import { defaultWork, holidays, leaveBalances, meetingOn, statusOf, workItems, type WorkSettings } from './work'
+
+const w = (p: Partial<WorkSettings> = {}): WorkSettings => ({ ...defaultWork, ...p })
+
+describe('travail', () => {
+  it('jours fériés 2027 (Pâques le 28 mars)', () => {
+    const h = holidays(2027)
+    expect(h['2027-03-29']).toBe('Lundi de Pâques')
+    expect(h['2027-05-06']).toBe('Ascension')
+    expect(h['2027-05-17']).toBe('Lundi de Pentecôte')
+  })
+  it('statut : week-end, férié, bureau, télétravail', () => {
+    const s = w({ days: { '2026-12-16': 'tt' } })
+    expect(statusOf(s, '2026-12-19')).toBeNull() // samedi
+    expect(statusOf(s, '2026-12-25')).toBeNull() // Noël
+    expect(statusOf(s, '2026-12-15')).toBe('bureau')
+    expect(statusOf(s, '2026-12-16')).toBe('tt')
+  })
+  it('réunions : chaque lundi, 1er jeudi, dernier vendredi', () => {
+    expect(meetingOn({ id: 'a', title: '', start: '10:00', weekday: 1 }, '2026-12-14')).toBe(true)
+    const jeudi = { id: 'b', title: '', start: '10:00', weekday: 4, nth: 1 }
+    expect(meetingOn(jeudi, '2026-12-03')).toBe(true)
+    expect(meetingOn(jeudi, '2026-12-10')).toBe(false)
+    const dernier = { id: 'c', title: '', start: '10:00', weekday: 5, nth: -1 }
+    expect(meetingOn(dernier, '2026-12-25')).toBe(true)
+    expect(meetingOn(dernier, '2026-12-18')).toBe(false)
+  })
+  it('agenda : pas de réunion un jour de congé ; journée 9h–18h sinon', () => {
+    const s = w({ days: { '2026-12-21': 'conge' }, meetings: [{ id: 'm', title: 'Point', start: '10:00', weekday: 1 }] })
+    const items = workItems(s, '2026-12-14', '2026-12-21')
+    expect(items.filter((i) => i.title.includes('Point')).map((i) => i.start)).toEqual(['2026-12-14T10:00'])
+    expect(items.find((i) => i.id === 'work-2026-12-21')!.allDay).toBe(true)
+    expect(items.find((i) => i.id === 'work-2026-12-15')!.end).toBe('2026-12-15T18:00')
+  })
+  it('compteurs : CP acquis chaque mois, RTT de l’année', () => {
+    const s = w({ days: { '2026-12-16': 'rtt', '2026-12-28': 'conge', '2026-12-29': 'conge', '2027-01-04': 'rtt' } })
+    const now = leaveBalances(s, '2026-12-17')
+    expect(now.cp).toEqual({ solde: 14.56, prevu: 12.56, poses: 2 })
+    expect(now.rtt).toMatchObject({ pris: 5, solde: 4, prevu: 4 })
+    const jan = leaveBalances(s, '2027-01-05')
+    expect(jan.cp.solde).toBe(14.64) // 12.48 + 2×2.08 − 2
+    expect(jan.rtt).toMatchObject({ year: '2027', pris: 1, solde: 8 })
+  })
+})
