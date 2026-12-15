@@ -1,0 +1,660 @@
+{
+ "events": [
+  {
+   "id": "401862667",
+   "date": "2026-03-10T17:45Z",
+   "season": {
+    "slug": "round-of-16"
+   },
+   "status": {
+    "type": {
+     "completed": true
+    }
+   },
+   "competitions": [
+    {
+     "notes": [
+      {
+       "text": "1st Leg",
+       "headline": "1st Leg",
+       "type": "event"
+      }
+     ],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "winner": true,
+       "score": "1",
+       "team": {
+        "displayName": "Galatasaray"
+       }
+      },
+      {
+       "homeAway": "away",
+       "winner": false,
+       "score": "0",
+       "team": {
+        "displayName": "Liverpool"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401862641",
+   "date": "2026-03-10T20:00Z",
+   "season": {
+    "slug": "round-of-16"
+   },
+   "status": {
+    "type": {
+     "completed": true
+    }
+   },
+   "competitions": [
+    {
+     "notes": [
+      {
+       "text": "1st Leg",
+       "headline": "1st Leg",
+       "type": "event"
+      }
+     ],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "winner": false,
+       "score": "1",
+       "team": {
+        "displayName": "Atalanta"
+       }
+      },
+      {
+       "homeAway": "away",
+       "winner": true,
+       "score": "6",
+       "team": {
+        "displayName": "Bayern Munich"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401862579",
+   "date": "2026-03-10T20:00Z",
+   "season": {
+    "slug": "round-of-16"
+   },
+   "status": {
+    "type": {
+     "completed": true
+    }
+   },
+   "competitions": [
+    {
+     "notes": [
+      {
+       "text": "1st Leg",
+       "headline": "1st Leg",
+       "type": "event"
+      }
+     ],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "winner": true,
+       "score": "5",
+       "team": {
+        "displayName": "Atlético Madrid"
+       }
+      },
+      {
+       "homeAway": "away",
+       "winner": false,
+       "score": "2",
+       "team": {
+        "displayName": "Tottenham Hotspur"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401862577",
+   "date": "2026-03-10T20:00Z",
+   "season": {
+    "slug": "round-of-16"
+   },
+   "status": {
+    "type": {
+     "completed": true
+    }
+   },
+   "competitions": [
+    {
+     "notes": [
+      {
+       "text": "1st Leg",
+       "headline": "1st Leg",
+       "type": "event"
+      }
+     ],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "winner": false,
+       "score": "1",
+       "team": {
+        "displayName": "Newcastle United"
+       }
+      },
+      {
+       "homeAway": "away",
+       "winner": false,
+       "score": "1",
+       "team": {
+        "displayName": "Barcelona"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401862578",
+   "date": "2026-03-11T17:45Z",
+   "season": {
+    "slug": "round-of-16"
+   },
+   "status": {
+    "type": {
+     "completed": true
+    }
+   },
+   "competitions": [
+    {
+     "notes": [
+      {
+       "text": "1st Leg",
+       "headline": "1st Leg",
+       "type": "event"
+      }
+     ],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "winner": false,
+       "score": "1",
+       "team": {
+        "displayName": "Bayer Leverkusen"
+       }
+      },
+      {
+       "homeAway": "away",
+       "winner": false,
+       "score": "1",
+       "team": {
+        "displayName": "Arsenal"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401862583",
+   "date": "2026-03-11T20:00Z",
+   "season": {
+    "slug": "round-of-16"
+   },
+   "status": {
+    "type": {
+     "completed": true
+    }
+   },
+   "competitions": [
+    {
+     "notes": [
+      {
+       "text": "1st Leg",
+       "headline": "1st Leg",
+       "type": "event"
+      }
+     ],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "winner": true,
+       "score": "3",
+       "team": {
+        "displayName": "Bodo/Glimt"
+       }
+      },
+      {
+       "homeAway": "away",
+       "winner": false,
+       "score": "0",
+       "team": {
+        "displayName": "Sporting CP"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401862646",
+   "date": "2026-03-11T20:00Z",
+   "season": {
+    "slug": "round-of-16"
+   },
+   "status": {
+    "type": {
+     "completed": true
+    }
+   },
+   "competitions": [
+    {
+     "notes": [
+      {
+       "text": "1st Leg",
+       "headline": "1st Leg",
+       "type": "event"
+      }
+     ],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "winner": true,
+       "score": "5",
+       "team": {
+        "displayName": "Paris Saint-Germain"
+       }
+      },
+      {
+       "homeAway": "away",
+       "winner": false,
+       "score": "2",
+       "team": {
+        "displayName": "Chelsea"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401862645",
+   "date": "2026-03-11T20:00Z",
+   "season": {
+    "slug": "round-of-16"
+   },
+   "status": {
+    "type": {
+     "completed": true
+    }
+   },
+   "competitions": [
+    {
+     "notes": [
+      {
+       "text": "1st Leg",
+       "headline": "1st Leg",
+       "type": "event"
+      }
+     ],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "winner": true,
+       "score": "3",
+       "team": {
+        "displayName": "Real Madrid"
+       }
+      },
+      {
+       "homeAway": "away",
+       "winner": false,
+       "score": "0",
+       "team": {
+        "displayName": "Manchester City"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401862584",
+   "date": "2026-03-17T17:45Z",
+   "season": {
+    "slug": "round-of-16"
+   },
+   "status": {
+    "type": {
+     "completed": true
+    }
+   },
+   "competitions": [
+    {
+     "notes": [
+      {
+       "text": "2nd Leg - Sporting CP advance 5-3 on aggregate",
+       "headline": "2nd Leg - Sporting CP advance 5-3 on aggregate",
+       "type": "event"
+      }
+     ],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "winner": true,
+       "score": "5",
+       "team": {
+        "displayName": "Sporting CP"
+       }
+      },
+      {
+       "homeAway": "away",
+       "winner": false,
+       "score": "0",
+       "team": {
+        "displayName": "Bodo/Glimt"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401862581",
+   "date": "2026-03-17T20:00Z",
+   "season": {
+    "slug": "round-of-16"
+   },
+   "status": {
+    "type": {
+     "completed": true
+    }
+   },
+   "competitions": [
+    {
+     "notes": [
+      {
+       "text": "2nd Leg - Arsenal advance 3-1 on aggregate",
+       "headline": "2nd Leg - Arsenal advance 3-1 on aggregate",
+       "type": "event"
+      }
+     ],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "winner": true,
+       "score": "2",
+       "team": {
+        "displayName": "Arsenal"
+       }
+      },
+      {
+       "homeAway": "away",
+       "winner": false,
+       "score": "0",
+       "team": {
+        "displayName": "Bayer Leverkusen"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401862648",
+   "date": "2026-03-17T20:00Z",
+   "season": {
+    "slug": "round-of-16"
+   },
+   "status": {
+    "type": {
+     "completed": true
+    }
+   },
+   "competitions": [
+    {
+     "notes": [
+      {
+       "text": "2nd Leg - Paris Saint-Germain advance 8-2 on aggregate",
+       "headline": "2nd Leg - Paris Saint-Germain advance 8-2 on aggregate",
+       "type": "event"
+      }
+     ],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "winner": false,
+       "score": "0",
+       "team": {
+        "displayName": "Chelsea"
+       }
+      },
+      {
+       "homeAway": "away",
+       "winner": true,
+       "score": "3",
+       "team": {
+        "displayName": "Paris Saint-Germain"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401862647",
+   "date": "2026-03-17T20:00Z",
+   "season": {
+    "slug": "round-of-16"
+   },
+   "status": {
+    "type": {
+     "completed": true
+    }
+   },
+   "competitions": [
+    {
+     "notes": [
+      {
+       "text": "2nd Leg - Real Madrid advance 5-1 on aggregate",
+       "headline": "2nd Leg - Real Madrid advance 5-1 on aggregate",
+       "type": "event"
+      }
+     ],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "winner": false,
+       "score": "1",
+       "team": {
+        "displayName": "Manchester City"
+       }
+      },
+      {
+       "homeAway": "away",
+       "winner": true,
+       "score": "2",
+       "team": {
+        "displayName": "Real Madrid"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401862582",
+   "date": "2026-03-18T17:45Z",
+   "season": {
+    "slug": "round-of-16"
+   },
+   "status": {
+    "type": {
+     "completed": true
+    }
+   },
+   "competitions": [
+    {
+     "notes": [
+      {
+       "text": "2nd Leg - Barcelona advance 8-3 on aggregate",
+       "headline": "2nd Leg - Barcelona advance 8-3 on aggregate",
+       "type": "event"
+      }
+     ],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "winner": true,
+       "score": "7",
+       "team": {
+        "displayName": "Barcelona"
+       }
+      },
+      {
+       "homeAway": "away",
+       "winner": false,
+       "score": "2",
+       "team": {
+        "displayName": "Newcastle United"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401862642",
+   "date": "2026-03-18T20:00Z",
+   "season": {
+    "slug": "round-of-16"
+   },
+   "status": {
+    "type": {
+     "completed": true
+    }
+   },
+   "competitions": [
+    {
+     "notes": [
+      {
+       "text": "2nd Leg - Bayern Munich advance 10-2 on aggregate",
+       "headline": "2nd Leg - Bayern Munich advance 10-2 on aggregate",
+       "type": "event"
+      }
+     ],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "winner": true,
+       "score": "4",
+       "team": {
+        "displayName": "Bayern Munich"
+       }
+      },
+      {
+       "homeAway": "away",
+       "winner": false,
+       "score": "1",
+       "team": {
+        "displayName": "Atalanta"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401862668",
+   "date": "2026-03-18T20:00Z",
+   "season": {
+    "slug": "round-of-16"
+   },
+   "status": {
+    "type": {
+     "completed": true
+    }
+   },
+   "competitions": [
+    {
+     "notes": [
+      {
+       "text": "2nd Leg - Liverpool advance 4-1 on aggregate",
+       "headline": "2nd Leg - Liverpool advance 4-1 on aggregate",
+       "type": "event"
+      }
+     ],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "winner": true,
+       "score": "4",
+       "team": {
+        "displayName": "Liverpool"
+       }
+      },
+      {
+       "homeAway": "away",
+       "winner": false,
+       "score": "0",
+       "team": {
+        "displayName": "Galatasaray"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401862580",
+   "date": "2026-03-18T20:00Z",
+   "season": {
+    "slug": "round-of-16"
+   },
+   "status": {
+    "type": {
+     "completed": true
+    }
+   },
+   "competitions": [
+    {
+     "notes": [
+      {
+       "text": "2nd Leg - Atlético Madrid advance 7-5 on aggregate",
+       "headline": "2nd Leg - Atlético Madrid advance 7-5 on aggregate",
+       "type": "event"
+      }
+     ],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "winner": false,
+       "score": "3",
+       "team": {
+        "displayName": "Tottenham Hotspur"
+       }
+      },
+      {
+       "homeAway": "away",
+       "winner": true,
+       "score": "2",
+       "team": {
+        "displayName": "Atlético Madrid"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

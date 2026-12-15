@@ -1,7 +1,8 @@
 // Récupère les calendriers sportifs et écrit public/data/sports.json.
 // Lancé chaque jour par .github/workflows/deploy.yml. Chaque source est isolée :
 // si l'une échoue, les autres sont quand même publiées.
-import { readFile, writeFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
+import { loadPrevious } from './lib/previous.mjs'
 
 const out = new URL('../public/data/sports.json', import.meta.url)
 
@@ -211,7 +212,8 @@ export function parseLiquipedia(html, { wiki, tag, team, name }) {
     const other = [...teams].reverse().find((t) => t !== ours && !team.test(t))
     if (!ours || !other) continue
     const tour = block.match(new RegExp(`href="/${wiki}/([^"#?]+)#`))?.[1]
-    const score = strip(block).match(/\b(\d{1,2})\s*:\s*(\d{1,2})\b/)
+    // On retire l'horloge du match (« 17:00 ») avant de chercher le score « a : b »
+    const score = strip(block.replace(/<span[^>]*timer-object[^>]*>[\s\S]*?<\/span>/g, ' ')).match(/\b(\d{1,2})\s*:\s*(\d{1,2})\b/)
     const start = new Date(ts * 1000).toISOString()
     const id = `lq-${wiki}-${ts}-${other}`.toLowerCase().replace(/[^\w-]+/g, '-')
     if (seen.has(id)) continue
@@ -236,7 +238,6 @@ export function parseLiquipedia(html, { wiki, tag, team, name }) {
 
 async function liquipedia() {
   // Liquipedia limite fortement les requêtes : seulement à la mise à jour du matin (pas à chaque modification de l'app).
-  if (process.env.GITHUB_EVENT_NAME === 'push') throw new Error('ignoré lors d\'un push (mise à jour chaque matin)')
   const all = []
   for (const [i, src] of LIQUIPEDIA_PAGES.entries()) {
     if (i > 0) await new Promise((r) => setTimeout(r, 31000)) // 1 requête / 30 s
@@ -274,7 +275,8 @@ export function parsePopups(html) {
     const head = chunk.slice(0, cut)
     const body = chunk.slice(cut, chunk.indexOf('brkts-popup-footer') > 0 ? chunk.indexOf('brkts-popup-footer') : cut + 30000)
     const teams = [...head.matchAll(/<a [^>]*title="([^"]+)"/g)].map((x) => decode(x[1]))
-    const hs = strip(head).match(/(\d+)\s*:\s*(\d+)/)
+    // Le dernier « a : b » de l'en-tête est le score ; les premiers peuvent être l'heure (« 17:00 »)
+    const hs = [...strip(head).matchAll(/(\d+)\s*:\s*(\d+)/g)].pop()
     // Corps : suite de nombres et de noms de maps (liens dont le texte n'est pas un nombre)
     const tokens = []
     const re = /<a [^>]*>([^<]+)<\/a>|<s>|>\s*(\d+)\s*</g
@@ -311,12 +313,8 @@ export function parsePopups(html) {
 
 /** Ajoute le détail des maps aux matchs joués (pages de tournoi, 1 requête / 30 s, avec cache) */
 async function addMaps(all) {
-  const owner = process.env.GITHUB_REPOSITORY_OWNER, repo = process.env.GITHUB_REPOSITORY?.split('/')[1]
   const cache = {}
-  if (owner && repo) {
-    const old = await json(`https://${owner}.github.io/${repo}/data/sports.json`).catch(() => null)
-    for (const e of old?.events ?? []) if (e.maps?.length) cache[e.id] = e
-  }
+  for (const e of (await loadPrevious('sports.json', {})).events ?? []) if (e.maps?.length) cache[e.id] = e
   const need = []
   for (const e of all) {
     if (cache[e.id]) { e.maps = cache[e.id].maps; e.result = cache[e.id].result ?? e.result; continue }
@@ -447,9 +445,7 @@ if (process.argv[1]?.endsWith('fetch-sports.mjs')) await run()
 
 async function run() {
 // Version déjà en ligne (sinon le fichier local) : si une source échoue, on garde ses anciens événements.
-const owner = process.env.GITHUB_REPOSITORY_OWNER, repo = process.env.GITHUB_REPOSITORY?.split('/')[1]
-const online = owner && repo ? await json(`https://${owner}.github.io/${repo}/data/sports.json`).then((j) => j.events ?? []).catch(() => null) : null
-const prev = online?.length ? online : await readFile(out, 'utf8').then((t) => JSON.parse(t).events ?? []).catch(() => [])
+const prev = (await loadPrevious('sports.json', {})).events ?? []
 const events = []
 for (const [name, fn] of Object.entries(sources)) {
   try {

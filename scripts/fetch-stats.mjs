@@ -1,6 +1,7 @@
 // Classements et stats : F1 (Jolpica), MotoGP (Pulselive), foot (ESPN), actus PSG (Google Actualités).
 // Sortie : public/data/stats.json. Une section qui échoue garde sa version déjà en ligne.
-import { readFile, writeFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
+import { loadPrevious } from './lib/previous.mjs'
 
 const out = new URL('../public/data/stats.json', import.meta.url)
 const UA = { 'User-Agent': 'mon-calendrier (appli perso, 1 lecture par jour)' }
@@ -82,6 +83,11 @@ async function scoreboard(league, from, to) {
     ev.push(...(j.events ?? []))
   }
   dbg(`${league} scoreboard`, { n: ev.length, slugs: [...new Set(ev.map((e) => e.season?.slug))], notes: [...new Set(ev.map((e) => e.competitions?.[0]?.notes?.[0]?.headline))].slice(0, 20), type: ev[0]?.competitions?.[0]?.type, leg: ev[0]?.competitions?.[0]?.leg, series: ev[0]?.competitions?.[0]?.series })
+  return mapEvents(ev)
+}
+
+/** Matchs ESPN → { date, round, note, done, home, away, hs, as, hw, aw } */
+export function mapEvents(ev) {
   return ev.map((e) => {
     const c = e.competitions?.[0] ?? {}
     const [h, a] = [c.competitors?.find((x) => x.homeAway === 'home'), c.competitors?.find((x) => x.homeAway === 'away')]
@@ -99,7 +105,7 @@ const ROUNDS = {
   'round-of-64': '32es de finale', 'round-of-32': '16es de finale', 'round-of-16': '8es de finale',
   quarterfinals: 'Quarts de finale', semifinals: 'Demi-finales', final: 'Finale',
 }
-function bracket(matches, labelOf) {
+export function bracket(matches, labelOf) {
   const rounds = new Map()
   for (const m of matches) {
     const label = labelOf(m)
@@ -112,7 +118,7 @@ function bracket(matches, labelOf) {
     .map(([name, list]) => ({ name, ties: pairUp(list) }))
 }
 // Matchs aller/retour : on regroupe par paire d'équipes, avec score cumulé
-function pairUp(list) {
+export function pairUp(list) {
   const ties = new Map()
   for (const m of list.sort((a, b) => a.date.localeCompare(b.date))) {
     const k = [m.home, m.away].sort().join('|')
@@ -129,7 +135,7 @@ function pairUp(list) {
     return { a: t.a, b: t.b, sa: played.length ? goals(t.a) : null, sb: played.length ? goals(t.b) : null, winner, date: t.legs[0].date, legs: t.legs.length, pens }
   })
 }
-const roundLabel = (m) => ROUNDS[m.round] ?? null
+export const roundLabel = (m) => ROUNDS[m.round] ?? null
 
 async function foot() {
   const now = new Date()
@@ -185,9 +191,10 @@ async function news() {
 }
 
 /* ---------- Assemblage ---------- */
-const owner = process.env.GITHUB_REPOSITORY_OWNER, repo = process.env.GITHUB_REPOSITORY?.split('/')[1]
-const prev = (owner && repo ? await get(`https://${owner}.github.io/${repo}/data/stats.json`).catch(() => null) : null)
-  ?? await readFile(out, 'utf8').then(JSON.parse).catch(() => ({}))
+if (process.argv[1]?.endsWith('fetch-stats.mjs')) await run()
+
+async function run() {
+const prev = await loadPrevious('stats.json', {})
 const data = { updatedAt: new Date().toISOString() }
 for (const [k, fn] of Object.entries({ f1, motogp, foot, news })) {
   try {
@@ -210,3 +217,4 @@ console.log(`  PSG : forme ${short(data.foot?.psg?.form?.map((f) => f.r))} stats
 console.log(`  Buteurs : ${short(data.foot?.buteurs?.slice(0, 2))}`)
 console.log(`  Actus : ${data.news?.length} · ${short(data.news?.[0])}`)
 await writeFile(out, JSON.stringify(data))
+}

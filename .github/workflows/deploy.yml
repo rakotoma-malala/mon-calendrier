@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false # un push ne doit pas annuler la mise à jour du matin
 
 jobs:
   deploy:
@@ -28,16 +28,26 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: node scripts/fetch-sports.mjs
+      - run: npm run check # oxlint + types + tests : rien ne part en ligne si ça casse
+      # Push (modification de l'app) : on reprend les données déjà en ligne → déploiement rapide,
+      # aucune requête vers les sources (Liquipedia limite fortement). Elles sont rafraîchies chaque matin.
+      - if: github.event_name == 'push'
+        run: node scripts/restore-data.mjs
+      - if: github.event_name != 'push'
+        run: node scripts/fetch-sports.mjs
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }} # sorties cinéma (clé gratuite themoviedb.org)
           FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }} # facultatif : sans clé, TheSportsDB (5 derniers + 5 prochains)
-      - run: node scripts/fetch-genshin.mjs
+      - if: github.event_name != 'push'
+        run: node scripts/fetch-genshin.mjs
         env:
           GENSHIN_UID: ${{ vars.GENSHIN_UID }} # Settings → Secrets and variables → Actions → Variables
-      - run: node scripts/fetch-lego.mjs # catalogue de tous les sets Lego (Rebrickable)
-      - run: node scripts/fetch-medias.mjs # catalogue films et séries (Wikidata, titres FR)
-      - run: node scripts/fetch-stats.mjs # classements F1/MotoGP/foot, forme PSG, actus
+      - if: github.event_name != 'push'
+        run: node scripts/fetch-lego.mjs # catalogue de tous les sets Lego (Rebrickable)
+      - if: github.event_name != 'push'
+        run: node scripts/fetch-medias.mjs # catalogue films et séries (Wikidata, titres FR)
+      - if: github.event_name != 'push'
+        run: node scripts/fetch-stats.mjs # classements F1/MotoGP/foot, forme PSG, actus
       - run: npm run build
         env:
           BASE: /${{ github.event.repository.name }}/

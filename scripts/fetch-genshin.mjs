@@ -2,6 +2,7 @@
 // et écrit public/data/genshin.json. Lancé chaque jour par le workflow de déploiement.
 // Usage : GENSHIN_UID=730535461 node scripts/fetch-genshin.mjs [fichier-enka-local.json]
 import { readFile, writeFile } from 'node:fs/promises'
+import { loadPrevious } from './lib/previous.mjs'
 
 const uid = process.env.GENSHIN_UID ?? ''
 const out = new URL('../public/data/genshin.json', import.meta.url)
@@ -87,7 +88,7 @@ try {
   console.log(`✓ genshin: ${data.characters.length} persos en vitrine`)
 } catch (e) {
   // On n'écrase pas les dernières bonnes données : on ajoute juste l'erreur.
-  const prev = await readFile(out, 'utf8').then(JSON.parse).catch(() => ({ characters: [] }))
+  const prev = await loadPrevious('genshin.json', { characters: [] })
   await writeFile(out, JSON.stringify({ ...prev, uid, error: e.message }, null, 2))
   console.warn(`✗ genshin: ${e.message}`)
 }

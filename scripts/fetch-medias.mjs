@@ -1,6 +1,7 @@
 // Catalogue films et séries depuis Wikidata (gratuit, sans clé), titres en français.
 // Sortie : public/data/medias.json = [[titre FR, titre original|"", année|0, "f"|"s", popularité], …]
-import { readFile, writeFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
+import { loadPreviousText } from './lib/previous.mjs'
 
 const out = new URL('../public/data/medias.json', import.meta.url)
 const ENDPOINT = 'https://query.wikidata.org/sparql'
@@ -81,10 +82,5 @@ try {
 } catch (e) {
   console.warn(`Catalogue films/séries non mis à jour : ${e.message}`)
   // On garde la version déjà en ligne (ou un fichier vide) pour ne pas casser la recherche.
-  let prev = '[]'
-  try {
-    const r = await fetch(`https://${process.env.GITHUB_REPOSITORY_OWNER}.github.io/${process.env.GITHUB_REPOSITORY?.split('/')[1]}/data/medias.json`)
-    if (r.ok) prev = await r.text()
-  } catch {}
-  try { await readFile(out) } catch { await writeFile(out, prev) }
+  await writeFile(out, (await loadPreviousText('medias.json')) ?? '[]')
 }

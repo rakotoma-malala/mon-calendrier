@@ -2,6 +2,7 @@
 // Sortie : public/data/lego-sets.json = [[numéro, nom, année, gamme, pièces], …]
 import { writeFile } from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
+import { loadPreviousText } from './lib/previous.mjs'
 
 const BASE = 'https://cdn.rebrickable.com/media/downloads/'
 const out = new URL('../public/data/lego-sets.json', import.meta.url)
@@ -65,11 +66,7 @@ export function buildCatalog(sets, themes) {
     .map((s) => [s.set_num.replace(/-1$/, ''), s.name, Number(s.year), fr(root(s.theme_id)), Number(s.num_parts)])
 }
 
-async function previous() {
-  const [owner, repo] = (process.env.GITHUB_REPOSITORY ?? '/').split('/')
-  const r = await fetch(`https://${owner}.github.io/${repo}/data/lego-sets.json`)
-  return r.ok ? r.text() : null
-}
+const previous = () => loadPreviousText('lego-sets.json')
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   try {
