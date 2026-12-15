@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { Sheet } from './Sheet'
 import { useStore } from './store'
 import { today } from './dates'
 import { TaskForm } from './forms/TaskForm'
@@ -55,12 +55,7 @@ export function ItemEditorProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={api}>
       {children}
-      {form && createPortal(
-        <div className="sheet-bg" onClick={close}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()}>{form}</div>
-        </div>,
-        document.body,
-      )}
+      {form && <Sheet key={cur && ('id' in cur ? cur.id : cur.kind)} onClose={close}>{form}</Sheet>}
     </Ctx.Provider>
   )
 }

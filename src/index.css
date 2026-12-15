@@ -229,3 +229,37 @@ label.grow input { flex: 1; }
   background: color-mix(in srgb, var(--c) 10%, transparent); padding: 4px 10px; pointer-events: none; }
 .jr-band small { display: block; text-align: right; color: var(--muted); font-size: 12px; }
 .jr-block { z-index: 1; }
+
+/* ---------- Finitions façon iOS (réponse immédiate, matières, typo, mouvement réduit) ---------- */
+/* Réponse au toucher : dès l'appui, pas au relâchement */
+button, .item, .dispo-day { -webkit-user-select: none; user-select: none; transition: transform 100ms ease-out, background-color 100ms ease-out; }
+button:active:not(:disabled), .item:active { transform: scale(0.97); }
+.tabbar button:active, .link:active { transform: none; opacity: .6; }
+html, body { overscroll-behavior-y: none; }
+
+/* Barre d'onglets : matière translucide, le contenu défile dessous */
+.tabbar { background: color-mix(in srgb, var(--card) 72%, transparent); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+  border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); z-index: 50; }
+
+/* Panneau du bas : voile qui assombrit, poignée, défilement interne sans entraîner la page */
+.sheet-bg { animation: scrim-in 220ms ease-out both; background: rgba(0, 0, 0, .4); }
+.sheet-bg.closing { animation: scrim-out 260ms ease-in both; }
+@keyframes scrim-in { from { background: rgba(0, 0, 0, 0); } }
+@keyframes scrim-out { to { background: rgba(0, 0, 0, 0); } }
+.sheet { max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; padding-top: 0; box-shadow: 0 -8px 30px rgba(0, 0, 0, .18); will-change: transform; }
+.sheet-grab { position: sticky; top: 0; display: flex; justify-content: center; padding: 10px 0 12px; margin: 0 -16px; touch-action: none; cursor: grab; background: inherit; z-index: 1; }
+.sheet-grab i { width: 38px; height: 5px; border-radius: 3px; background: var(--line); }
+
+/* Typo : approche négative sur les grands titres, interligne serré */
+h1 { letter-spacing: -0.01em; line-height: 1.15; }
+.home-h1 { letter-spacing: -0.02em; line-height: 1.05; }
+body { line-height: 1.4; }
+
+@media (prefers-reduced-motion: reduce) {
+  button, .item, .dispo-day { transition: none; }
+  button:active:not(:disabled), .item:active { transform: none; opacity: .7; }
+  .sheet { transition: opacity 200ms ease !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .tabbar { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
