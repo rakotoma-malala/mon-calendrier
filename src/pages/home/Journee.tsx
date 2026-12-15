@@ -7,8 +7,9 @@ import { sectionById } from '../../sections'
 import { dayKey, today } from '../../dates'
 import { at, time } from './shared'
 
-const START = 8, END = 24, HOUR = 56, BLOCK = 48 // px
-let prevBottom = -Infinity
+import { JOURNEE, layoutDay } from '../../dayLayout'
+
+const { start: START, end: END, hour: HOUR } = JOURNEE
 
 export default function Journee() {
   const { data } = useStore()
@@ -18,12 +19,11 @@ export default function Journee() {
   const [sel, setSel] = useState(0)
   const [open, setOpen] = useState(false)
   const day = days[sel]
-  const { allDay: banner, timed } = agenda.day(dayKey(day))
-  const all = timed.map((i) => ({ ...i, start: at(i) }))
+  const { allDay: banner, presence, events } = agenda.day(dayKey(day))
+  const dated = (l: typeof events) => l.map((i) => ({ ...i, start: at(i), end: i.end ? new Date(i.end) : undefined }))
+  const items = dated(events)
   // Journée de travail : une plage de fond sur toute sa durée (9h–18h), les autres éléments par-dessus
-  const bands = all.filter((i) => i.presence)
-  const items = all.filter((i) => !i.presence)
-  const hourOf = (d: Date) => d.getHours() + d.getMinutes() / 60
+  const layout = layoutDay(dated(presence), items)
   const now = new Date()
   const nowY = (now.getHours() + now.getMinutes() / 60 - START) * HOUR
   const done = tasks.filter((t) => t.done).length
@@ -59,40 +59,31 @@ export default function Journee() {
         </button>
       )}
       {sel === 0 && open && (
-        <ul className="jr-list">{tasks.map((t) => <li key={t.id}>{t.done ? '✅' : '⬜'} {t.text}</li>)}</ul>
+        <ul className="jr-list">{tasks.map((t) => <li key={t.id}><TaskTitle id={t.id} title={t.text} /></li>)}</ul>
       )}
       {banner.length > 0 && (
         <ul className="jr-list">{banner.map((it) => <li key={it.id}><strong><TaskTitle id={it.id} title={it.title} emoji={sectionById(it.section).emoji} /></strong> <small className="muted">{it.detail}</small></li>)}</ul>
       )}
-      <div ref={rail} className="jr-rail" style={{ height: (END - START) * HOUR }}>
-        {(() => { prevBottom = -Infinity; return null })()}
+      <div ref={rail} className="jr-rail" style={{ height: layout.height }}>
         {Array.from({ length: END - START }, (_, h) => (
           <span key={h} className="jr-hour" style={{ top: h * HOUR }}>{String(START + h).padStart(2, '0')}:00</span>
         ))}
-        {bands.map((b) => {
-          const top = Math.max(0, (hourOf(b.start) - START) * HOUR)
-          const end = b.end ? hourOf(new Date(b.end)) || 24 : hourOf(b.start) + 1
-          return (
-            <div key={b.id} className="jr-band" style={{ top, height: Math.max(HOUR / 2, (end - Math.max(START, hourOf(b.start))) * HOUR), '--c': sectionById(b.section).color } as React.CSSProperties}>
-              <small>{b.title} · {b.detail}</small>
-            </div>
-          )
-        })}
-        {items.map((it, i) => {
+        {layout.bands.map(({ item: b, top, height }) => (
+          <div key={b.id} className="jr-band" style={{ top, height, '--c': sectionById(b.section).color } as React.CSSProperties}>
+            <small>{b.title} · {b.detail}</small>
+          </div>
+        ))}
+        {layout.blocks.map(({ item: it, top }) => {
           const s = sectionById(it.section)
-          // Événements rapprochés : on empile au lieu de superposer.
-          const raw = (it.start.getHours() + it.start.getMinutes() / 60 - START) * HOUR
-          const y = i === 0 ? raw : Math.max(raw, prevBottom + 4)
-          prevBottom = y + BLOCK
           return (
-            <div key={it.id} className="jr-block" style={{ top: y, '--c': s.color } as React.CSSProperties}>
+            <div key={it.id} className="jr-block" style={{ top, '--c': s.color } as React.CSSProperties}>
               <strong><TaskTitle id={it.id} title={it.title} emoji={s.emoji} /></strong>
               <small>{[time(it.start), it.detail].filter(Boolean).join(' · ')}</small>
             </div>
           )
         })}
         {sel === 0 && nowY > 0 && <span className="jr-now" style={{ top: nowY }} />}
-        {!items.length && !bands.length && !banner.length && <p className="jr-empty">Journée libre</p>}
+        {!items.length && !presence.length && !banner.length && <p className="jr-empty">Journée libre</p>}
       </div>
     </div>
   )

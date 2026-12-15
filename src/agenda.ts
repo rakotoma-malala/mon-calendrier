@@ -48,13 +48,17 @@ export interface AgendaDay {
   allDay: AgendaItem[]
   /** Avec une heure, commence ce jour-là */
   timed: AgendaItem[]
+  /** Parmi `timed` : présence au travail (journée 9h–18h, télétravail), un fond plutôt qu'un événement */
+  presence: AgendaItem[]
+  /** Parmi `timed` : les vrais événements (tout sauf la présence) */
+  events: AgendaItem[]
   all: AgendaItem[]
 }
 
 export interface Agenda {
   items: AgendaItem[]
   day(key: string): AgendaDay
-  /** Pas encore terminé (fin, sinon début, après `now`) */
+  /** Pas encore terminé (fin, sinon début, après `now`), présence au travail exclue */
   upcoming(now?: Date): AgendaItem[]
   isOver(item: AgendaItem, now?: Date): boolean
   /** Les `n` jours à partir de `from`, seulement ceux qui ont quelque chose */
@@ -92,14 +96,15 @@ export function buildAgenda({ events = [], sports = [], tasks = [], extra = [], 
   const day = (key: string): AgendaDay => {
     const all = items.filter((i) => touches(i, key))
     const allDay = all.filter((i) => i.allDay || dayOfIso(i.start) !== key)
-    return { allDay, timed: all.filter((i) => !allDay.includes(i)), all }
+    const timed = all.filter((i) => !allDay.includes(i))
+    return { allDay, timed, presence: timed.filter((i) => i.presence), events: timed.filter((i) => !i.presence), all }
   }
   const isOver = (i: AgendaItem, now = new Date()) => new Date(i.end ?? i.start) < now
   return {
     items,
     day,
     isOver,
-    upcoming: (now = new Date()) => items.filter((i) => !isOver(i, now)),
+    upcoming: (now = new Date()) => items.filter((i) => !i.presence && !isOver(i, now)),
     days: (from, n) => Array.from({ length: n }, (_, k) => dayKey(addDays(keyToDate(from), k)))
       .map((key) => ({ key, day: day(key) }))
       .filter((d) => d.day.all.length),
