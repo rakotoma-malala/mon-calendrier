@@ -10,11 +10,26 @@ export interface AgendaItem {
   start: string
   detail?: string
   allDay?: boolean
+  end?: string
+}
+
+const fmtD = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+const fmtT = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+
+/** « jusqu'au 18 déc. », « → 18:00 », « → 18 déc. 10:00 » */
+export function rangeLabel(e: { start: string; end?: string; allDay?: boolean }) {
+  if (!e.end) return e.allDay ? 'Toute la journée' : ''
+  const sameDay = dayKey(new Date(e.start)) === dayKey(new Date(e.end))
+  if (e.allDay) return sameDay ? 'Toute la journée' : `Du ${fmtD(e.start)} au ${fmtD(e.end)}`
+  return sameDay ? `${fmtT(e.start)} → ${fmtT(e.end)}` : `→ ${fmtD(e.end)} ${fmtT(e.end)}`
 }
 
 export function agendaItems(events: UserEvent[], sports: SportEvent[]): AgendaItem[] {
   return [
-    ...events.map((e) => ({ id: e.id, section: e.section, title: e.title, start: e.start, detail: e.note })),
+    ...events.map((e) => ({
+      id: e.id, section: e.section, title: e.title, start: e.start, end: e.end, allDay: e.allDay,
+      detail: [rangeLabel(e), e.note].filter(Boolean).join(' · ') || undefined,
+    })),
     ...sports.map((s) => ({
       id: s.id,
       section: s.section,
@@ -42,5 +57,11 @@ export function budgetItems(txs: Transaction[], recs: Recurring[], todayKey: str
   ]
 }
 
-export const itemsOnDay = (items: AgendaItem[], key: string) =>
-  items.filter((i) => dayKey(new Date(i.start)) === key)
+/** Vrai si l'élément touche ce jour (les événements sur plusieurs jours apparaissent chaque jour) */
+export const onDay = (i: { start: string; end?: string }, key: string) => {
+  const a = dayKey(new Date(i.start))
+  const b = i.end ? dayKey(new Date(i.end)) : a
+  return a <= key && key <= (b < a ? a : b)
+}
+
+export const itemsOnDay = (items: AgendaItem[], key: string) => items.filter((i) => onDay(i, key))

@@ -13,6 +13,8 @@ export interface UserEvent {
   section: SectionId
   title: string
   start: string // ISO
+  end?: string // ISO, facultatif (fin de l'événement)
+  allDay?: boolean // toute la journée
   note?: string
 }
 

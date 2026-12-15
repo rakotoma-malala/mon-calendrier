@@ -172,3 +172,5 @@ label.grow input { flex: 1; }
 .budget-sum .prevu b, .budget-sum .prevu span:last-child { font-size: 14px; }
 .cat-detail { flex-basis: 100%; margin: 4px 0 6px 8px; font-size: 14px; }
 .group { flex-wrap: wrap; }
+.check { display: flex; align-items: center; gap: 8px; }
+.form label.muted { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
