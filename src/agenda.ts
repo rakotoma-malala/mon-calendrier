@@ -1,4 +1,4 @@
-import type { Recurring, SectionId, SportEvent, Transaction, UserEvent } from './types'
+import type { WorkTask, Recurring, SectionId, SportEvent, Transaction, UserEvent } from './types'
 import { euros, upcomingOccurrences } from './budget/logic'
 import { addDays, dayKey, keyToDate } from './dates'
 
@@ -32,6 +32,7 @@ export function rangeLabel(e: { start: string; end?: string; allDay?: boolean })
 export interface AgendaSources {
   events?: UserEvent[]
   sports?: SportEvent[]
+  tasks?: WorkTask[]
   /** Budget : notés + échéances récurrentes jusqu'à `until` (AAAA-MM-JJ) */
   budget?: { transactions: Transaction[]; recurrings: Recurring[]; today: string; until: string }
 }
@@ -62,7 +63,7 @@ function touches(i: AgendaItem, key: string) {
   return a <= key && key <= (b < a ? a : b)
 }
 
-export function buildAgenda({ events = [], sports = [], budget }: AgendaSources): Agenda {
+export function buildAgenda({ events = [], sports = [], tasks = [], budget }: AgendaSources): Agenda {
   const items: AgendaItem[] = [
     ...events.map((e) => ({
       id: e.id, section: e.section, title: e.title, start: e.start, end: e.end, allDay: e.allDay,
@@ -71,6 +72,11 @@ export function buildAgenda({ events = [], sports = [], budget }: AgendaSources)
     ...sports.map((s) => ({
       id: s.id, section: s.section, title: s.title, start: s.start,
       detail: [s.tag, s.competition, s.result].filter(Boolean).join(' · '),
+    })),
+    ...tasks.map((t) => ({
+      id: t.id, section: 'travail' as const, title: `${t.done ? '✅' : '⬜'} ${t.text}`,
+      start: `${t.date}T${t.start ?? '00:00'}`, end: t.start && t.end ? `${t.date}T${t.end}` : undefined, allDay: !t.start,
+      detail: [t.start && t.end ? `${t.start} → ${t.end}` : '', t.note].filter(Boolean).join(' · ') || undefined,
     })),
     ...(budget ? budgetItems(budget.transactions, budget.recurrings, budget.today, budget.until) : []),
   ].sort((a, b) => a.start.localeCompare(b.start))

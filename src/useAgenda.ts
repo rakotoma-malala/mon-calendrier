@@ -10,8 +10,8 @@ export function useAgenda() {
     const now = new Date()
     const until = dayKey(new Date(now.getFullYear() + 1, now.getMonth() + 1, 0))
     return buildAgenda({
-      events: data.events, sports,
+      events: data.events, sports, tasks: data.tasks,
       budget: { transactions: data.transactions ?? [], recurrings: data.recurrings ?? [], today: today(), until },
     })
-  }, [data.events, data.transactions, data.recurrings, sports])
+  }, [data.events, data.tasks, data.transactions, data.recurrings, sports])
 }
