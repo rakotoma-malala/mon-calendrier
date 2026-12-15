@@ -257,6 +257,7 @@ async function liquipedia() {
   }
   if (!all.length) throw new Error('aucun match trouvé sur Liquipedia')
   await addMaps(all).catch((e) => console.warn(`  détail des maps : ${e.message}`))
+  for (const e of all.filter((x) => x.maps)) console.log(`  · ${e.tag} | ${e.title} | ${e.result} | ${e.maps.map((m) => m.join(' ')).join(' ; ')}`)
   return all.map(({ _tour, _ts, _wiki, _team, ...e }) => e)
 }
 
