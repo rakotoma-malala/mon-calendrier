@@ -39,3 +39,14 @@ describe('créneau déjà demandé', () => {
     expect(slotState(s, new Date('2026-12-16T19:00:00Z'), new Date('2026-12-16T20:00:00Z'))).toBe('free')
   })
 })
+
+describe('dispo portée par l’élément', () => {
+  it('le libellé ne compte pas, seule `dispo` décide', () => {
+    const at = '2026-12-16T10:00:00.000Z'
+    const items = [
+      { id: 'a', section: 'travail' as const, title: '🏠 Télétravail', start: at, end: '2026-12-16T11:00:00.000Z', dispo: 'busy' as const },
+      { id: 'b', section: 'sorties' as const, title: 'Resto', start: at },
+    ]
+    expect(busySlots(items, new Date('2026-12-15T08:00')).map((s) => s.k)).toEqual(['busy'])
+  })
+})

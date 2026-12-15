@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { addDays, dayKey, keyToDate, mondayOf } from '../dates'
-import { rpc, secret, SHARE_DAYS, slotState, type RdvRequest, type Slot } from '../share'
+import { secret, SHARE_DAYS, slotState, type Slot } from '../share'
+import { backend, type VisitorRequest } from '../shareClient'
 
 // Page publique ouverte par le lien partagé : occupé / peut-être / libre, et demande de rendez-vous.
 // Aucune donnée de Paddock ici : seulement les créneaux publiés (sans texte).
@@ -26,7 +27,7 @@ export default function Dispo({ id }: { id: string }) {
   const [updated, setUpdated] = useState<string>()
   const [error, setError] = useState<string>()
   const [week, setWeek] = useState(0)
-  const [mine, setMine] = useState<RdvRequest[]>([])
+  const [mine, setMine] = useState<VisitorRequest[]>([])
   const [date, setDate] = useState<string>()
   const [start, setStart] = useState('12:00')
   const [end, setEnd] = useState('13:00')
@@ -37,11 +38,11 @@ export default function Dispo({ id }: { id: string }) {
 
   const load = useCallback(async () => {
     try {
-      const [s] = await rpc<{ busy: Slot[]; pending?: Slot[]; updated_at: string }[]>('get_share', { p_share: id })
+      const s = await backend.get(id)
       if (!s) { setError('Ce lien ne marche plus.'); return }
-      setSlots([...s.busy, ...(s.pending ?? [])])
-      setUpdated(s.updated_at)
-      setMine(await rpc<RdvRequest[]>('visitor_requests', { p_share: id, p_visitor: visitor() }))
+      setSlots(s.slots)
+      setUpdated(s.updatedAt)
+      setMine(await backend.mine(id, visitor()))
     } catch (e) {
       setError((e as Error).message)
     }
@@ -64,7 +65,7 @@ export default function Dispo({ id }: { id: string }) {
     if (!valid || state === 'busy' || !name.trim()) return
     try {
       localStorage.setItem('paddock:nom', name.trim())
-      await rpc('request_slot', { p_share: id, p_name: name.trim(), p_motif: motif.trim(), p_message: message.trim(), p_start: s!.toISOString(), p_end: e!.toISOString(), p_visitor: visitor() })
+      await backend.request(id, visitor(), { name: name.trim(), motif: motif.trim(), message: message.trim(), start: s!.toISOString(), end: e!.toISOString() })
       setSent('Demande envoyée ✅ Tu verras ici si elle est acceptée.')
       setDate(undefined); setMotif(''); setMessage('')
       void load()
@@ -124,7 +125,7 @@ export default function Dispo({ id }: { id: string }) {
               <li key={r.id}>
                 <span className="grow">{r.motif || 'Rendez-vous'}<small className="muted" style={{ display: 'block' }}>{new Date(r.start_at).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} → {hm(new Date(r.end_at))}</small></span>
                 {STATUS[r.status]}
-                {r.status === 'pending' && <button className="link danger" onClick={async () => { await rpc('withdraw_request', { p_share: id, p_id: r.id, p_visitor: visitor() }); void load() }}>Retirer</button>}
+                {r.status === 'pending' && <button className="link danger" onClick={async () => { await backend.withdraw(id, visitor(), r.id); void load() }}>Retirer</button>}
               </li>
             ))}
           </ul>

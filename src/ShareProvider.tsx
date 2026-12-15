@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { uid, useStore } from './store'
 import { useAgenda } from './useAgenda'
-import { busySlots, rpc, secret, type RdvRequest } from './share'
+import { busySlots, secret, type RdvRequest } from './share'
+import { backend, toCancel } from './shareClient'
 
 // ---------------------------------------------------------------------------
 // Côté propriétaire : publie les créneaux occupés, lit les demandes, accepte / refuse.
@@ -37,11 +38,11 @@ export function ShareProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     if (!share) return
     try {
-      const list = await rpc<RdvRequest[]>('owner_requests', { p_share: share.id, p_owner: share.owner })
+      const list = await backend.requests(share)
       // Rendez-vous accepté dont l'événement a été supprimé dans Paddock → annulé pour la personne
-      const gone = list.filter((r) => r.status === 'accepted' && !eventsRef.current.some((e) => e.rdv === r.id))
-      for (const r of gone) await rpc('set_request_status', { p_share: share.id, p_owner: share.owner, p_id: r.id, p_status: 'cancelled' })
-      setRequests(list.map((r) => (gone.includes(r) ? { ...r, status: 'cancelled' as const } : r)))
+      const gone = toCancel(list, eventsRef.current)
+      for (const id of gone) await backend.setStatus(share, id, 'cancelled')
+      setRequests(list.map((r) => (gone.includes(r.id) ? { ...r, status: 'cancelled' as const } : r)))
       setError(undefined)
     } catch (e) {
       setError((e as Error).message)
@@ -53,7 +54,7 @@ export function ShareProvider({ children }: { children: ReactNode }) {
     if (!share) return
     const t = setTimeout(async () => {
       try {
-        await rpc('publish_busy', { p_share: share.id, p_owner: share.owner, p_busy: busySlots(agenda.items, new Date()) })
+        await backend.publish(share, busySlots(agenda.items, new Date()))
         setLastSync(new Date())
         await refresh()
       } catch (e) {
@@ -71,7 +72,7 @@ export function ShareProvider({ children }: { children: ReactNode }) {
 
   const setStatus = async (r: RdvRequest, status: 'accepted' | 'refused') => {
     if (!share) return
-    await rpc('set_request_status', { p_share: share.id, p_owner: share.owner, p_id: r.id, p_status: status })
+    await backend.setStatus(share, r.id, status)
   }
 
   const value: ShareState = {
@@ -85,14 +86,14 @@ export function ShareProvider({ children }: { children: ReactNode }) {
     rotate: async () => {
       if (!share) return
       const id = secret()
-      await rpc('rotate_share', { p_share: share.id, p_owner: share.owner, p_new: id })
+      await backend.rotate(share, id)
       update((d) => ({ ...d, share: { ...share, id } }))
     },
     disable: async () => {
       if (!share) return
       // Le lien est déplacé vers un id jeté : l'ancien ne mène plus à rien
-      await rpc('publish_busy', { p_share: share.id, p_owner: share.owner, p_busy: [] }).catch(() => {})
-      await rpc('rotate_share', { p_share: share.id, p_owner: share.owner, p_new: secret() }).catch(() => {})
+      await backend.publish(share, []).catch(() => {})
+      await backend.rotate(share, secret()).catch(() => {})
       update((d) => ({ ...d, share: undefined }))
       setRequests([])
     },

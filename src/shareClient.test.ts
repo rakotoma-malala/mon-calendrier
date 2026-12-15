@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest'
+import { memoryBackend, toCancel } from './shareClient'
+
+const now = () => new Date('2026-12-15T12:00:00Z')
+const owner = { id: 'lien-aaaaaaaaaaaaaaaa', owner: 'cle-bbbbbbbbbbbbbbbbbb' }
+const slot = (h: number, name = 'Sam') => ({ name, motif: 'café', message: '', start: `2026-12-18T${h}:00:00.000Z`, end: `2026-12-18T${h + 1}:00:00.000Z` })
+
+describe('client de partage (serveur en mémoire)', () => {
+  it('parcours : publier → demander → grisé pour les autres → accepter → « acceptée »', async () => {
+    const b = memoryBackend(now)
+    await b.publish(owner, [{ s: '2026-12-18T08:00:00.000Z', e: '2026-12-18T17:00:00.000Z', k: 'busy' }])
+    const id = await b.request(owner.id, 'visiteur-sam-xxxxxxxx', slot(18))
+    const vue = await b.get(owner.id)
+    expect(vue!.slots.map((s) => s.k)).toEqual(['busy', 'pending'])
+    expect(JSON.stringify(vue)).not.toMatch(/Sam|café/)
+    expect((await b.requests(owner)).map((r) => r.name)).toEqual(['Sam'])
+    await b.setStatus(owner, id, 'accepted')
+    expect((await b.mine(owner.id, 'visiteur-sam-xxxxxxxx'))[0].status).toBe('accepted')
+    expect(await b.mine(owner.id, 'visiteur-lea-yyyyyyyy')).toEqual([])
+  })
+  it('intrus, lien changé, limites, retrait', async () => {
+    const b = memoryBackend(now)
+    await b.publish(owner, [])
+    await expect(b.publish({ ...owner, owner: 'intrus-zzzzzzzzzzzzzz' }, [])).rejects.toThrow('non autorisé')
+    await expect(b.requests({ ...owner, owner: 'intrus-zzzzzzzzzzzzzz' })).rejects.toThrow()
+    await expect(b.request(owner.id, 'v-1111111111111111', { ...slot(10), start: '2027-02-01T10:00:00Z', end: '2027-02-01T11:00:00Z' })).rejects.toThrow('4 prochaines')
+    for (const h of [10, 11, 12]) await b.request(owner.id, 'v-1111111111111111', slot(h, 'sam'))
+    await expect(b.request(owner.id, 'v-1111111111111111', slot(13, 'SAM '))).rejects.toThrow('trop de demandes')
+    const [first] = await b.mine(owner.id, 'v-1111111111111111')
+    await b.withdraw(owner.id, 'autre-2222222222222222', first.id) // pas la sienne : sans effet
+    await b.withdraw(owner.id, 'v-1111111111111111', first.id)
+    expect((await b.mine(owner.id, 'v-1111111111111111'))[0].status).toBe('withdrawn')
+    await b.rotate(owner, 'nouveau-cccccccccccccccc')
+    expect(await b.get(owner.id)).toBeNull()
+    expect((await b.requests({ ...owner, id: 'nouveau-cccccccccccccccc' })).length).toBe(3)
+  })
+})
+
+describe('annulation automatique', () => {
+  const reqs = [{ id: 'a', status: 'accepted' as const }, { id: 'b', status: 'accepted' as const }, { id: 'c', status: 'pending' as const }]
+  it('seuls les RDV acceptés sans événement sont annulés', () => {
+    expect(toCancel(reqs, [{ rdv: 'a' }, {}])).toEqual(['b'])
+  })
+  it('après import : les événements gardent leur lien, rien n’est annulé', () => {
+    expect(toCancel(reqs, [{ rdv: 'a' }, { rdv: 'b' }])).toEqual([])
+  })
+})

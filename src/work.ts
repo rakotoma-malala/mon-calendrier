@@ -101,13 +101,14 @@ export function workItems(w: WorkSettings, from: string, until: string): AgendaI
     }
     out.push({
       id: `work-${k}`, section: 'travail', title: STATUS_LABEL[s], start: `${k}T${w.start}`, end: `${k}T${w.end}`, presence: true,
+      dispo: s === 'tt' ? 'maybe' : 'busy',
       detail: s === 'tt' ? `${w.start} → ${w.end} · possiblement libre` : `${w.start} → ${w.end}`,
     })
     for (const m of w.meetings) {
       const o = occurrence(m, k)
       if (!o) continue
       out.push({
-        id: meetingItemId(m.id, k), section: 'travail', title: `👥 ${o.title}`, start: `${k}T${o.start}`, end: o.end ? `${k}T${o.end}` : undefined,
+        id: meetingItemId(m.id, k), section: 'travail', dispo: 'busy', title: `👥 ${o.title}`, start: `${k}T${o.start}`, end: o.end ? `${k}T${o.end}` : undefined,
         detail: [o.end ? `${o.start} → ${o.end}` : o.start, o.changed && 'modifiée cette fois', s === 'tt' && 'en télétravail'].filter(Boolean).join(' · '),
       })
     }

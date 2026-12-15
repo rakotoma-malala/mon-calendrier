@@ -13,6 +13,8 @@ export interface AgendaItem {
   end?: string
   /** Présence au travail (journée type, congé, férié) : pas un « événement » */
   presence?: boolean
+  /** Ce que voient les personnes du lien partagé (absent = libre, rien n'est publié) */
+  dispo?: 'busy' | 'maybe'
 }
 
 const fmtD = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
@@ -71,6 +73,7 @@ export function buildAgenda({ events = [], sports = [], tasks = [], extra = [], 
   const items: AgendaItem[] = [
     ...events.map((e) => ({
       id: e.id, section: e.section, title: e.title, start: e.start, end: e.end, allDay: e.allDay,
+      dispo: e.section === 'sorties' ? ('busy' as const) : undefined,
       detail: [rangeLabel(e), e.note].filter(Boolean).join(' · ') || undefined,
     })),
     ...sports.map((s) => ({

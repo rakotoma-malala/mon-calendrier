@@ -40,18 +40,14 @@ export const shareUrl = (id: string) => `${location.origin}${location.pathname.r
 
 /**
  * Créneaux à publier : ce qui est « occupé » ou « peut-être » sur les `days` prochains jours.
- * Occupé : journée au bureau, réunions, événements perso. Peut-être : télétravail.
- * Ignorés : tâches, congés, RTT, fériés, sports, budget. Aucun titre n'est gardé.
+ * Ne lit que `dispo`, décidé là où l'élément est créé (agenda.ts, work.ts) : aucun titre n'est gardé.
  */
 export function busySlots(items: AgendaItem[], now: Date, days = SHARE_DAYS): Slot[] {
   const from = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const until = addDays(from, days + 1)
   const out: Slot[] = []
   for (const i of items) {
-    let k: SlotKind | null = null
-    if (i.section === 'sorties') k = 'busy'
-    else if (i.section === 'travail' && i.id.startsWith('meet-')) k = 'busy'
-    else if (i.section === 'travail' && i.presence && !i.allDay) k = i.title.includes('Télétravail') ? 'maybe' : 'busy'
+    const k = i.dispo
     if (!k) continue
     let s = new Date(i.start)
     let e = i.end ? new Date(i.end) : new Date(s.getTime() + 3600e3)
