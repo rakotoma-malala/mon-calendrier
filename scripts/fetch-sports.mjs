@@ -239,18 +239,18 @@ async function liquipedia() {
       if (j.error) throw new Error(j.error.info)
       const html = j.parse?.text?.['*'] ?? ''
       const list = parseLiquipedia(html, src)
-      if (process.env.LQ_DEBUG && (src.page === 'Gentle_Mates' && src.wiki === 'valorant' || src.wiki === 'callofduty')) {
-        // Diagnostic temporaire : contenu d'une page de match / d'un tournoi pour lire le détail des maps
+      if (process.env.LQ_DEBUG && (src.page === 'Gentle_Mates_GC' || src.wiki === 'callofduty')) {
+        // Diagnostic temporaire : fenêtre d'un match joué dans la page du tournoi
         const k = html.lastIndexOf('data-timestamp=')
         const blk = html.slice(Math.max(0, k - 2500), k + 2500)
-        const target = src.wiki === 'valorant' ? blk.match(/href="\/valorant\/(Match:[^"]+)"/)?.[1] : blk.match(/href="\/callofduty\/(Call_of_Duty_League[^"#]+)/)?.[1]
+        const target = blk.match(new RegExp(`href="/${src.wiki}/([^"#]+)#`))?.[1]
         await new Promise((r) => setTimeout(r, 31000))
-        const jj = await json(`https://liquipedia.net/${src.wiki}/api.php?action=parse&format=json&prop=text&redirects=1&page=${encodeURIComponent(target)}`, { 'User-Agent': 'mon-calendrier/1.0 (calendrier perso, 1 lecture par jour)', 'Accept-Encoding': 'gzip' })
+        const jj = await json(`https://liquipedia.net/${src.wiki}/api.php?action=parse&format=json&prop=text&redirects=1&page=${encodeURIComponent(decodeURIComponent(target))}`, { 'User-Agent': 'mon-calendrier/1.0 (calendrier perso, 1 lecture par jour)', 'Accept-Encoding': 'gzip' })
         const h = jj.parse?.text?.['*'] ?? ''
-        const i = Math.max(0, h.search(/Gentle Mates/))
-        console.log(`  [debug2 ${src.wiki}] ${target} len=${h.length}`)
-        console.log(`  [debug2 classes] ${[...new Set([...h.matchAll(/class="([^"]+)"/g)].map((x) => x[1]))].filter((c) => /map|game|popup|score|brkts|match/i.test(c)).slice(0, 60).join(' | ')}`)
-        console.log(`  [debug2 html] ${JSON.stringify(h.slice(i, i + 6000))}`)
+        const pops = h.split('brkts-popup brkts-popup-container').slice(1).filter((x) => /Gentle Mates/.test(x.slice(0, 4000)))
+        console.log(`  [debug3 ${src.wiki}] ${target} len=${h.length} popups=${pops.length}`)
+        const p0 = (pops[0] ?? '').slice(0, 9000)
+        console.log(`  [debug3 text] ${JSON.stringify(p0.replace(/<img[^>]*>/g, '').replace(/<(\/?)(div|span|a|i|td|tr)[^>]*?(class="([^"]*)")?[^>]*>/g, (m, c, t, x, cl) => (c ? ']' : '[' + (cl ?? ''))).replace(/\[\]|\s+/g, ' ').slice(0, 5000))}`)
       }
       const stamps = (html.match(/data-timestamp=/g) ?? []).length
       console.log(`  liquipedia ${src.wiki}/${src.page} : ${list.length} matchs (${stamps} horodatages dans la page)`)
