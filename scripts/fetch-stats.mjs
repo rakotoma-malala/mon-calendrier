@@ -179,8 +179,8 @@ async function news() {
   const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => {
     const tag = (n) => dec(m[1].match(new RegExp(`<${n}[^>]*>([\\s\\S]*?)</${n}>`))?.[1] ?? '')
     const source = tag('source')
-    return { title: tag('title').replace(new RegExp(`\\s+-\\s+${source.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), ''), link: tag('link'), source, date: new Date(tag('pubDate')).toISOString() }
-  })
+    return { title: tag('title').replace(new RegExp(`\\s+-\\s+${source.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), ''), link: tag('link'), source, date: Date.parse(tag('pubDate')) }
+  }).filter((n) => !Number.isNaN(n.date)).map((n) => ({ ...n, date: new Date(n.date).toISOString() }))
   return items.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15)
 }
 

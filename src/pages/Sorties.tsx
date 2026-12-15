@@ -20,7 +20,7 @@ export function EventForm({ editing, onDone }: { editing: string | null; onDone:
   const [end, setEnd] = useState('')
   const [note, setNote] = useState('')
 
-  const reset = () => { setTitle(''); setNote(''); setEnd(''); onDone(null) }
+  const reset = () => { setTitle(''); setNote(''); setEnd(''); setStart(local()); if (editing) setAllDay(false); onDone(null) }
   useEffect(() => {
     const e = data.events.find((x) => x.id === editing)
     if (!e) return
