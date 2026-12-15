@@ -12,7 +12,7 @@ const duree = (a?: string, b?: string) => {
 }
 
 /** Formulaire d'ajout / modification d'une tâche (utilisé aussi par le calendrier) */
-export function TaskForm({ date, setDate, editing, onDone, compact }: { date: string; setDate: (d: string) => void; editing?: WorkTask; onDone?: () => void; compact?: boolean }) {
+export function TaskForm({ date, setDate, editing, onDone, compact, pickDate }: { pickDate?: boolean; date: string; setDate: (d: string) => void; editing?: WorkTask; onDone?: () => void; compact?: boolean }) {
   const [text, setText] = useState(editing?.text ?? '')
   const [note, setNote] = useState(editing?.note ?? '')
   const [start, setStart] = useState(editing?.start ?? '')
@@ -54,7 +54,7 @@ export function TaskForm({ date, setDate, editing, onDone, compact }: { date: st
             <label className="grow">Fin <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
             {duree(start, end) && <span className="muted">{duree(start, end)}</span>}
           </div>
-          {editId && <label>Date <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></label>}
+          {(editId || pickDate) && <label>Date <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></label>}
           <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Description (facultatif)" />
           <div className="row">
             <button type="button" className="link" onClick={reset}>Annuler</button>

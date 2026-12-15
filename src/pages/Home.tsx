@@ -3,6 +3,8 @@ import Fil from './home/Fil'
 import Cartes from './home/Cartes'
 import Journee from './home/Journee'
 import { dayName } from './home/shared'
+import { TaskForm } from './Travail'
+import { today } from '../dates'
 
 const VIEWS = [
   { id: 'fil', label: 'Fil', el: <Fil /> },
@@ -17,6 +19,8 @@ export default function Home() {
     const v = localStorage.getItem(KEY)
     return VIEWS.some((x) => x.id === v) ? (v as ViewId) : 'fil'
   })
+  const [adding, setAdding] = useState(false)
+  const [date, setDate] = useState(today())
   const choose = (v: ViewId) => {
     setView(v)
     localStorage.setItem(KEY, v)
@@ -38,6 +42,14 @@ export default function Home() {
         </div>
       </header>
       {VIEWS.find((v) => v.id === view)!.el}
+      <button className="add-wide" onClick={() => (setDate(today()), setAdding(true))}>＋ Ajouter une tâche</button>
+      {adding && (
+        <div className="sheet-bg" onClick={() => setAdding(false)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+            <TaskForm pickDate date={date} setDate={setDate} onDone={() => setAdding(false)} />
+          </div>
+        </div>
+      )}
     </>
   )
 }
