@@ -60,6 +60,16 @@ export function statusOf(w: WorkSettings, key: string): DayStatus | null {
   return w.days[key] ?? 'bureau'
 }
 
+/** Change le statut de jours ouvrés ; « bureau » = rien d'enregistré. Seule écriture de `days`. */
+export function withStatus(w: WorkSettings, changes: Record<string, DayStatus>): WorkSettings {
+  const days = { ...w.days }
+  for (const [k, s] of Object.entries(changes)) {
+    if (s === 'bureau') delete days[k]
+    else days[k] = s
+  }
+  return { ...w, days }
+}
+
 /** La réunion a-t-elle lieu ce jour-là (sans tenir compte des congés) ? */
 export function meetingOn(m: WorkMeeting, key: string) {
   const d = keyToDate(key)

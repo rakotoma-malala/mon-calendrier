@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { occurrence, meetingItemId, parseMeetingItemId, dayAvailability, defaultWork, holidays, normalizeWork, planLeave, leaveBalances, meetingOn, statusOf, workItems, type WorkSettings } from './work'
+import { occurrence, meetingItemId, parseMeetingItemId, dayAvailability, defaultWork, holidays, normalizeWork, planLeave, leaveBalances, meetingOn, statusOf, withStatus, workItems, type WorkSettings } from './work'
 
 const w = (p: Partial<WorkSettings> = {}): WorkSettings => ({ ...defaultWork, ...p })
 
@@ -91,5 +91,14 @@ describe('exception de réunion', () => {
     expect(occurrence(m, '2026-12-21')).toBeNull()
     expect(occurrence(m, '2026-12-28')).toMatchObject({ start: '10:00', changed: false })
     expect(parseMeetingItemId(meetingItemId('abc-1', '2026-12-14'))).toEqual({ id: 'abc-1', date: '2026-12-14' })
+  })
+})
+
+describe('withStatus', () => {
+  it('bureau efface le jour, les autres statuts sont enregistrés', () => {
+    const w = normalizeWork({ days: { '2026-12-16': 'tt', '2026-12-17': 'conge' } })
+    const r = withStatus(w, { '2026-12-16': 'bureau', '2026-12-18': 'rtt' })
+    expect(r.days).toEqual({ '2026-12-17': 'conge', '2026-12-18': 'rtt' })
+    expect(w.days['2026-12-16']).toBe('tt')
   })
 })

@@ -13,6 +13,8 @@ export interface AgendaItem {
   end?: string
   /** Présence au travail (journée type, congé, férié) : pas un « événement » */
   presence?: boolean
+  /** Sortie ciné : regroupée à part sur l'accueil */
+  cinema?: boolean
   /** Ce que voient les personnes du lien partagé (absent = libre, rien n'est publié) */
   dispo?: 'busy' | 'maybe'
 }
@@ -52,6 +54,8 @@ export interface AgendaDay {
   presence: AgendaItem[]
   /** Parmi `timed` : les vrais événements (tout sauf la présence) */
   events: AgendaItem[]
+  /** Sorties ciné du jour, exclues de `allDay`, `timed` et `events` */
+  cinema: AgendaItem[]
   all: AgendaItem[]
 }
 
@@ -82,6 +86,7 @@ export function buildAgenda({ events = [], sports = [], tasks = [], extra = [], 
     })),
     ...sports.map((s) => ({
       id: s.id, section: s.section, title: s.title, start: s.start,
+      cinema: s.id.startsWith('allocine-') || s.id.startsWith('tmdb-') || undefined,
       detail: [s.tag, s.competition, s.result].filter(Boolean).join(' · '),
     })),
     ...tasks.map((t) => ({
@@ -95,9 +100,10 @@ export function buildAgenda({ events = [], sports = [], tasks = [], extra = [], 
 
   const day = (key: string): AgendaDay => {
     const all = items.filter((i) => touches(i, key))
-    const allDay = all.filter((i) => i.allDay || dayOfIso(i.start) !== key)
-    const timed = all.filter((i) => !allDay.includes(i))
-    return { allDay, timed, presence: timed.filter((i) => i.presence), events: timed.filter((i) => !i.presence), all }
+    const rest = all.filter((i) => !i.cinema)
+    const allDay = rest.filter((i) => i.allDay || dayOfIso(i.start) !== key)
+    const timed = rest.filter((i) => !allDay.includes(i))
+    return { allDay, timed, presence: timed.filter((i) => i.presence), events: timed.filter((i) => !i.presence), cinema: all.filter((i) => i.cinema), all }
   }
   const isOver = (i: AgendaItem, now = new Date()) => new Date(i.end ?? i.start) < now
   return {

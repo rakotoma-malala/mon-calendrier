@@ -6,7 +6,7 @@ import { useAgenda } from '../../useAgenda'
 import { sectionById } from '../../sections'
 import { dayKey, today } from '../../dates'
 import { at, time } from './shared'
-import { CineGroup, isCinema } from './CineGroup'
+import { CineGroup } from './CineGroup'
 import { TTToggle } from './TTToggle'
 
 import { JOURNEE, layoutDay } from '../../dayLayout'
@@ -22,10 +22,7 @@ export default function Journee() {
   const [open, setOpen] = useState(false)
   const day = days[sel]
   const d = agenda.day(dayKey(day))
-  const cine = d.all.filter(isCinema)
-  const banner = d.allDay.filter((i) => !isCinema(i))
-  const events = d.events.filter((i) => !isCinema(i))
-  const { presence } = d
+  const { presence, events, cinema: cine, allDay: banner } = d
   const dated = (l: typeof events) => l.map((i) => ({ ...i, start: at(i), end: i.end ? new Date(i.end) : undefined }))
   const items = dated(events)
   // Journée de travail : une plage de fond sur toute sa durée (9h–18h), les autres éléments par-dessus

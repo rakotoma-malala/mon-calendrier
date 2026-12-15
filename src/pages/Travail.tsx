@@ -7,7 +7,7 @@ import { useTasks } from '../tasks'
 import { useWork } from '../useWork'
 import { TaskForm, duree } from '../forms/TaskForm'
 import { LeaveRange } from '../forms/LeaveRange'
-import { dayAvailability, isWorkday, leaveBalances, meetingOn, statusOf, type DayStatus, type WorkMeeting } from '../work'
+import { dayAvailability, isWorkday, leaveBalances, meetingOn, statusOf, type DayStatus, type WorkMeeting, withStatus } from '../work'
 
 const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
 const NTH: Record<string, string> = { '': 'Chaque', '1': '1er', '2': '2e', '3': '3e', '4': '4e', '-1': 'Dernier' }
@@ -19,12 +19,7 @@ function DayStatusPicker({ date }: { date: string }) {
   const [w, set] = useWork()
   if (!isWorkday(date)) return <p className="muted">{dayAvailability(w, date)}</p>
   const cur = statusOf(w, date)!
-  const choose = (s: DayStatus) => set((x) => {
-    const days = { ...x.days }
-    if (s === 'bureau') delete days[date]
-    else days[date] = s
-    return { ...x, days }
-  })
+  const choose = (s: DayStatus) => set((x) => withStatus(x, { [date]: s }))
   const meetings = w.meetings.filter((m) => cur !== 'conge' && cur !== 'rtt' && meetingOn(m, date))
   return (
     <>

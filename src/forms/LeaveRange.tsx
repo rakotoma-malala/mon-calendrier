@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useWork } from '../useWork'
 import { today } from '../dates'
-import { planLeave } from '../work'
+import { planLeave, withStatus } from '../work'
 
 /** Poser une plage de congés : RTT d'abord, puis congés */
 export function LeaveRange({ date, onDone }: { date?: string; onDone?: () => void }) {
@@ -12,12 +12,8 @@ export function LeaveRange({ date, onDone }: { date?: string; onDone?: () => voi
   const n = Object.values(plan)
   const rtt = n.filter((x) => x === 'rtt').length
   const cp = n.length - rtt
-  const poser = () => { set((x) => ({ ...x, days: { ...x.days, ...plan } })); onDone?.() }
-  const annuler = () => { set((x) => {
-    const days = { ...x.days }
-    for (const k of Object.keys(plan)) delete days[k]
-    return { ...x, days }
-  }); onDone?.() }
+  const poser = () => { set((x) => withStatus(x, plan)); onDone?.() }
+  const annuler = () => { set((x) => withStatus(x, Object.fromEntries(Object.keys(plan).map((k) => [k, 'bureau' as const])))); onDone?.() }
   return (
     <div className="card stack">
       <div className="stack">

@@ -81,3 +81,16 @@ describe('budget : résumé du mois', () => {
     expect(m.categories[0].groups.map((g) => [g.label, g.items.length, g.total])).toEqual([['carrefour ', 2, 52.5], ['Lidl', 1, 15]])
   })
 })
+
+describe('agenda : sorties ciné', () => {
+  it('les range à part du reste de la journée', () => {
+    const a = buildAgenda({ sports: [
+      { id: 'allocine-2026-12-16-film', section: 'cinema', title: 'Film', start: '2026-12-16T10:00' },
+      { id: 'psg-1', section: 'foot', title: 'PSG', start: '2026-12-16T21:00' },
+    ] as never })
+    const d = a.day('2026-12-16')
+    expect(d.cinema.map((i) => i.title)).toEqual(['Film'])
+    expect(d.timed.map((i) => i.title)).toEqual(['PSG'])
+    expect(d.all).toHaveLength(2)
+  })
+})

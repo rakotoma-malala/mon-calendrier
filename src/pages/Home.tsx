@@ -1,3 +1,4 @@
+import { QuickAdd } from '../QuickAdd'
 import { useState } from 'react'
 import Fil from './home/Fil'
 import Cartes from './home/Cartes'
@@ -43,9 +44,7 @@ export default function Home() {
       <RequestsBanner />
       {VIEWS.find((v) => v.id === view)!.el}
       <div className="row">
-        <button className="add-wide grow" onClick={() => editor.create('tache')}>＋ Tâche</button>
-        <button className="add-wide grow" onClick={() => editor.create('perso')}>＋ Événement perso</button>
-        <button className="add-wide" onClick={() => editor.create('conges')} aria-label="Poser des congés">🌴</button>
+        <QuickAdd create={editor.create} wide />
       </div>
     </>
   )
