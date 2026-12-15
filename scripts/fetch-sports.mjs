@@ -239,6 +239,14 @@ async function liquipedia() {
       if (j.error) throw new Error(j.error.info)
       const html = j.parse?.text?.['*'] ?? ''
       const list = parseLiquipedia(html, src)
+      if (process.env.LQ_DEBUG) {
+        // Diagnostic temporaire : liens et classes autour du dernier match joué, pour lire le détail des maps
+        const k = html.lastIndexOf('data-timestamp=')
+        const blk = html.slice(Math.max(0, k - 2500), k + 2500)
+        console.log(`  [debug ${src.wiki}] hrefs : ${[...new Set([...blk.matchAll(/href="([^"]+)"/g)].map((x) => x[1]))].slice(0, 40).join(' | ')}`)
+        console.log(`  [debug ${src.wiki}] classes : ${[...new Set([...blk.matchAll(/class="([^"]+)"/g)].map((x) => x[1]))].slice(0, 40).join(' | ')}`)
+        console.log(`  [debug ${src.wiki}] has popup: ${/brkts-popup|match-popup|mapveto|map-name/i.test(html)}`)
+      }
       const stamps = (html.match(/data-timestamp=/g) ?? []).length
       console.log(`  liquipedia ${src.wiki}/${src.page} : ${list.length} matchs (${stamps} horodatages dans la page)`)
       if (!list.length && stamps) {
