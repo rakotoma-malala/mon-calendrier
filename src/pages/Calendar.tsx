@@ -17,9 +17,9 @@ export default function Calendar() {
     const t = tasks.byId(id)
     return t && { done: t.done, toggle: () => tasks.toggle(id) }
   }
-  const [filter, setFilter] = useState<SectionId | 'all'>('all')
+  const [filter, setFilter] = useState<SectionId | 'all' | 'vie'>('all')
 
-  const on = (k: string) => agenda.day(k).all.filter((i) => filter === 'all' || i.section === filter)
+  const on = (k: string) => agenda.day(k).all.filter((i) => filter === 'all' || i.section === filter || (filter === 'vie' && (i.section === 'sorties' || i.section === 'travail')))
   const start = mondayOf(month)
   const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i))
   const shift = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1))
@@ -29,8 +29,9 @@ export default function Calendar() {
       <Header title={monthLabel(month)} />
       <div className="row">
         <button onClick={() => shift(-1)}>‹</button>
-        <select value={filter} onChange={(e) => setFilter(e.target.value as SectionId | 'all')}>
+        <select value={filter} onChange={(e) => setFilter(e.target.value as SectionId | 'all' | 'vie')}>
           <option value="all">Toutes les sections</option>
+          <option value="vie">🙋💼 Perso + Travail</option>
           {SECTIONS.map((s) => (
             <option key={s.id} value={s.id}>{s.emoji} {s.label}</option>
           ))}
