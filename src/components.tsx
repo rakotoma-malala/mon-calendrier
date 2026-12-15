@@ -11,7 +11,7 @@ export function ItemRow({ item, onClick, check }: { item: AgendaItem; onClick?: 
       <span className="item-body">
         <span className="item-title">
           {check ? (
-            <><button className="link check" onClick={(e) => (e.stopPropagation(), check.toggle())}>{check.done ? '✅' : '⬜'}</button> {item.title.replace(/^[✅⬜] /u, '')}</>
+            <><button className="link task-box" onClick={(e) => (e.stopPropagation(), check.toggle())}>{check.done ? '✅' : '⬜'}</button> {item.title.replace(/^[✅⬜] /u, '')}</>
           ) : <>{s.emoji} {item.title}</>}
         </span>
         {item.detail && <span className="item-detail">{item.detail}</span>}

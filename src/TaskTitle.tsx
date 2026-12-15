@@ -9,7 +9,7 @@ export function TaskTitle({ id, title, emoji }: { id: string; title: string; emo
   const label = t ? title.replace(/^[✅⬜] /u, '') : <>{emoji ? `${emoji} ` : ''}{title}</>
   return (
     <>
-      {t && <><button className="link check" onClick={(e) => (e.stopPropagation(), tasks.toggle(id))}>{t.done ? '✅' : '⬜'}</button>{' '}</>}
+      {t && <><button className="link task-box" onClick={(e) => (e.stopPropagation(), tasks.toggle(id))}>{t.done ? '✅' : '⬜'}</button>{' '}</>}
       {editor.editable(id) ? <span onClick={(e) => (e.stopPropagation(), editor.open(id))}>{label}</span> : label}
     </>
   )
