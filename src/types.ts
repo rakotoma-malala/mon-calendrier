@@ -109,7 +109,7 @@ export interface AppData {
   recurrings: Recurring[]
   work: WorkSettings
   /** Partage occupé/libre : id du lien secret et clé du propriétaire (gardée ici seulement) */
-  share?: { id: string; owner: string; nickname?: string }
+  share?: { id: string; owner: string; nickname?: string; note?: string }
 }
 
 export type LegoStatus = 'a-construire' | 'en-cours' | 'construit' | 'range' | 'wishlist'

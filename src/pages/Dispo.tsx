@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { addDays, dayKey, keyToDate, mondayOf } from '../dates'
 import { secret, SHARE_DAYS, slotState, type Slot } from '../share'
 import { backend, type VisitorRequest } from '../shareClient'
+import { badge, dateEgg, greeting, MASCOT, newAnswers, raceNote, type FollowedEvent, type Mood } from '../fun'
 import { ACTIVITIES, activityMotif, DEFAULT_NICK, KONAMI_LENGTH, konamiStep, LINES, pick, STATUS_FUN, swipe, tease } from '../fun'
 
 // Page publique ouverte par le lien partagé : occupé / peut-être / libre, et demande de rendez-vous.
@@ -11,6 +12,10 @@ const VISITOR = 'paddock:visiteur'
 const visitor = () => localStorage.getItem(VISITOR) ?? (localStorage.setItem(VISITOR, secret()), localStorage.getItem(VISITOR)!)
 const fmtDay = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 const hm = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+const SEEN = 'paddock:vus'
+const ACCEPTED = 'paddock:acceptes'
+const readJson = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? '') as T } catch { return d } }
+
 const LEGEND = { free: 'libre', maybe: 'peut-être', busy: 'occupé', pending: 'déjà demandé' }
 const LEGEND_GP = { free: 'piste libre', maybe: 'drapeau jaune', busy: 'au stand', pending: 'en qualif' }
 
@@ -47,12 +52,21 @@ export default function Dispo({ id }: { id: string }) {
   const [other, setOther] = useState(false)
   const [rain, setRain] = useState<{ emoji: string; n: number }>()
   const [gp, setGp] = useState(false)
+  const [note, setNote] = useState<string>()
+  const [sports, setSports] = useState<FollowedEvent[]>([])
+  const [mood, setMood] = useState<Mood>()
+  const [answer, setAnswer] = useState<string>()
+  const [accepted, setAccepted] = useState(() => readJson<string[]>(ACCEPTED, []).length)
+  useEffect(() => {
+    fetch(`${import.meta.env.BASE_URL}data/sports.json`).then((r) => r.json()).then((d: { events: FollowedEvent[] }) => setSports(d.events)).catch(() => {})
+  }, [])
   const [t] = useState(() => ({ seed: Math.random() }))
   const line = <T,>(l: readonly T[]) => l[Math.floor(t.seed * l.length)]
   const taps = useRef(0)
   const konami = useRef(0)
   const touch = useRef<{ x: number; y: number } | undefined>(undefined)
   const party = (emoji: string) => { setRain({ emoji, n: Date.now() }); setTimeout(() => setRain(undefined), 3500) }
+  const flash = (m: Mood) => { setMood(m); setTimeout(() => setMood(undefined), 4000) }
   const onTouchStart = (ev: React.TouchEvent) => { const p = ev.touches[0]; touch.current = { x: p.clientX, y: p.clientY } }
   const onTouchEnd = (ev: React.TouchEvent) => {
     const a = touch.current, p = ev.changedTouches[0]
@@ -69,7 +83,20 @@ export default function Dispo({ id }: { id: string }) {
       setSlots(s.slots)
       if (s.nickname) setNick(s.nickname)
       setUpdated(s.updatedAt)
-      setMine(await backend.mine(id, visitor()))
+      setNote(s.note)
+      const list = await backend.mine(id, visitor())
+      setMine(list)
+      // Habitué : RDV validés retenus sur ce téléphone ; réponses découvertes une seule fois
+      const ids = [...new Set([...readJson<string[]>(ACCEPTED, []), ...list.filter((r) => r.status === 'accepted').map((r) => r.id)])]
+      localStorage.setItem(ACCEPTED, JSON.stringify(ids))
+      setAccepted(ids.length)
+      const seen = readJson<Record<string, string>>(SEEN, {})
+      const fresh = newAnswers(list, seen)
+      const n = s.nickname ?? DEFAULT_NICK
+      if (fresh.some((r) => r.status === 'accepted')) { party('🎊'); flash('party'); setAnswer(`${n} a dit oui 🎉 Tu peux te préparer.`) }
+      else if (fresh.length) setAnswer(`${n} a dit flemme, mais avec amour 💔`)
+      for (const r of list) seen[r.id] = r.status
+      localStorage.setItem(SEEN, JSON.stringify(seen))
     } catch (e) {
       setError((e as Error).message)
     }
@@ -91,6 +118,12 @@ export default function Dispo({ id }: { id: string }) {
   const sameWeek = s ? mine.filter((r) => (r.status === 'pending' || r.status === 'accepted') && weekOf(new Date(r.start_at)) === weekOf(s)).length : 0
   const joke = date ? tease({ name, message, start: valid ? s! : undefined, sameWeek }) : null
   const legend = gp ? LEGEND_GP : LEGEND
+  const egg = date ? dateEgg(date, name, nick) : null
+  const race = date ? raceNote(sports, date, nick) : null
+  const weekFree = days.every((k) => k < today || k > last || !daySegments(slots, k).length)
+  const face = MASCOT[mood ?? (state === 'busy' ? 'busy' : state === 'pending' ? 'pending' : weekFree ? 'free' : 'idle')]
+  const myBadge = badge(accepted)
+  const todayRace = raceNote(sports, today, nick)
 
   const send = async () => {
     if (!valid || state === 'busy' || !name.trim()) return
@@ -98,7 +131,7 @@ export default function Dispo({ id }: { id: string }) {
       localStorage.setItem('paddock:nom', name.trim())
       await backend.request(id, visitor(), { name: name.trim(), motif: motif.trim(), message: message.trim(), start: s!.toISOString(), end: e!.toISOString() })
       setSent(pick(LINES.sent(nick)))
-      setDate(undefined); setMotif(''); setMessage(''); setOther(false); party('🎉')
+      setDate(undefined); setMotif(''); setMessage(''); setOther(false); party('🎉'); flash('sent')
       void load()
     } catch (err) {
       setSent(`⚠️ ${(err as Error).message}`)
@@ -108,7 +141,11 @@ export default function Dispo({ id }: { id: string }) {
   return (
     <main className={`dispo${gp ? ' gp' : ''}`} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       {rain && <Rain key={rain.n} emoji={rain.emoji} />}
-      <h1 onClick={tapTitle}>{gp ? `🏁 Grille de départ de ${nick}` : line(LINES.title(nick))}</h1>
+      <h1 onClick={tapTitle}><span className="mascot">{face}</span> {gp ? `🏁 Grille de départ de ${nick}` : line(LINES.title(nick))}</h1>
+      <p className="greet">{greeting(new Date(), nick, name.trim(), accepted)}{myBadge && <span className="badge">{myBadge}</span>}</p>
+      {note && <p className="card owner-note">💬 « {note} » <small className="muted">· {nick}</small></p>}
+      {answer && <p className="card">{answer}</p>}
+      {todayRace && <p className="muted">Aujourd'hui · {todayRace}</p>}
       <p className="muted">{line(LINES.intro)}{updated && ` Mis à jour le ${new Date(updated).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`}</p>
       <p className="legend"><i className="free" /> {legend.free} <i className="maybe" /> {legend.maybe} <i className="busy" /> {legend.busy} <i className="pending" /> {legend.pending}</p>
       <div className="row">
@@ -121,7 +158,7 @@ export default function Dispo({ id }: { id: string }) {
         const off = k < today || k > last
         return (
           <button key={k} className={`dispo-day${date === k ? ' sel' : ''}`} disabled={off} onClick={() => (setDate(k), setSent(undefined))}>
-            <span className="dispo-label">{fmtDay.format(keyToDate(k))}</span>
+            <span className="dispo-label">{fmtDay.format(keyToDate(k))}{!off && raceNote(sports, k, nick) && ' 🏁'}{dateEgg(k, '', nick)?.startsWith('🎂') && ' 🎂'}</span>
             <span className="dispo-bar">
               {!off && daySegments(slots, k).map((x, i) => <i key={i} className={x.k} style={{ left: `${(x.a / 1440) * 100}%`, width: `${((x.b - x.a) / 1440) * 100}%` }} />)}
             </span>
@@ -152,7 +189,8 @@ export default function Dispo({ id }: { id: string }) {
           </div>
           {other && <input maxLength={80} value={motif} onChange={(ev) => setMotif(ev.target.value)} placeholder="Dis-moi tout" autoFocus />}
           <textarea maxLength={500} value={message} onChange={(ev) => setMessage(ev.target.value)} placeholder="Un petit mot ? (facultatif)" />
-          {joke && <small className="tease">{joke}</small>}
+          {race && <small className="muted">{race}</small>}
+          {(egg ?? joke) && <small className="tease">{egg ?? joke}</small>}
           <button disabled={!valid || state === 'busy' || !name.trim()}>{line(LINES.send)}</button>
         </form>
       )}

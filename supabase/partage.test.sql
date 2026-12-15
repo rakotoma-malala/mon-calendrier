@@ -67,6 +67,8 @@ end $$;
 select public.set_nickname('lien-aaaaaaaaaaaaaaaa', 'cle-bbbbbbbbbbbbbbbbbb', '  Mololo  ');
 do $$ begin
   if (select nickname from public.get_share('lien-aaaaaaaaaaaaaaaa')) <> 'Mololo' then raise exception 'surnom non publié'; end if;
+  perform public.set_note('lien-aaaaaaaaaaaaaaaa', 'cle-bbbbbbbbbbbbbbbbbb', 'Dispo pour un verre');
+  if (select note from public.get_share('lien-aaaaaaaaaaaaaaaa')) <> 'Dispo pour un verre' then raise exception 'petit mot non publié'; end if;
   begin
     perform public.set_nickname('lien-aaaaaaaaaaaaaaaa', 'mauvaise-cle-xxxxxxxxxx', 'Pirate');
     raise exception 'surnom changé sans la clé';

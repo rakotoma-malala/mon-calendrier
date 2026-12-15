@@ -93,3 +93,62 @@ export function swipe(dx: number, dy: number, min = 30): Move {
   if (Math.abs(dx) < min && Math.abs(dy) < min) return 'tap'
   return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')
 }
+
+// --- Chaleur : accueil, habitués, mascotte, dates spéciales ---------------------------------
+
+/** Évènement suivi par Mololo (PSG, F1/MotoGP, esport) : uniquement des données publiques du site */
+export interface FollowedEvent { section: string; title: string; start: string; tag?: string }
+const followed = (e: FollowedEvent) => e.section === 'moto' || e.section === 'esport' || (e.section === 'foot' && /psg|paris s/i.test(e.title))
+
+/** Phrase pour un jour où Mololo a une course / un match (null sinon) */
+export function raceNote(events: FollowedEvent[], key: string, nick: string): string | null {
+  const day = events.filter((e) => followed(e) && e.start.slice(0, 10) === key)
+  if (!day.length) return null
+  const e = day[0]
+  const h = new Date(e.start).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+  if (e.section === 'foot') return `⚽ Match du PSG à ${h} : ${nick} sera devant sa télé, ⭐⭐ oblige`
+  if (e.section === 'moto') return `🏎️ ${e.tag ?? 'Course'} à ${h} : ${nick} est peut-être scotché·e à l'écran`
+  return `🎮 ${e.tag ?? 'Esport'} à ${h} : ${nick} supporte ses joueurs, prévois l'ambiance`
+}
+
+/** Accueil selon le moment, le prénom retenu et les RDV déjà validés */
+export function greeting(now: Date, nick: string, name: string, accepted: number): string {
+  const h = now.getHours(), wd = now.getDay()
+  const who = name ? ` ${name}` : ''
+  if (accepted >= 3 && name) return `Re${who} 👋 Encore toi ? ${nick} va finir par te facturer 😏`
+  if (h >= 22 || h < 5) return `Bonsoir l'oiseau de nuit${who} 🦉`
+  if (wd === 1 && h < 12) return `Bon courage pour ce lundi${who} ☕`
+  if (wd === 5) return `Vendredi${who} ! Ça sent l'apéro 🍻`
+  if (wd === 0 || wd === 6) return `Bon week-end${who} 😎`
+  if (h < 12) return `Bonjour${who} ☀️`
+  return name ? `Re${who} 👋` : 'Salut toi 👋'
+}
+
+/** Badge d'habitué (compté sur le téléphone de la personne) */
+export function badge(accepted: number): string | null {
+  if (accepted >= 10) return '🏆 Champion du monde'
+  if (accepted >= 3) return '⭐ Habitué'
+  if (accepted >= 1) return '🔰 Rookie'
+  return null
+}
+
+/** Mascotte selon l'état de la page */
+export type Mood = 'idle' | 'free' | 'busy' | 'pending' | 'sent' | 'party'
+export const MASCOT: Record<Mood, string> = { idle: '🙂', free: '🤩', busy: '😴', pending: '🫣', sent: '🥳', party: '🤪' }
+
+/** Dates et noms spéciaux (anniversaire de Mololo : 26 avril) */
+export function dateEgg(key: string | undefined, name: string, nick: string): string | null {
+  if (name.trim().toLowerCase() === nick.toLowerCase()) return 'Tu te prends pour qui ? 😂'
+  const md = key?.slice(5)
+  if (md === '04-26') return `🎂 C'est l'anniversaire de ${nick} ! Le cadeau est obligatoire.`
+  if (md === '12-25') return 'Le Père Noël a la priorité ce jour-là 🎅'
+  if (md === '12-24') return 'Réveillon : prévois la bûche 🎄'
+  if (md === '01-01') return 'Le 1er janvier ? Courage pour la gueule de bois 🥴'
+  if (md === '12-31') return 'Réveillon du Nouvel An, gros programme en vue 🎆'
+  return null
+}
+
+/** Réponses découvertes depuis la dernière visite (une seule fois chacune) */
+export function newAnswers(mine: { id: string; status: string }[], seen: Record<string, string>) {
+  return mine.filter((r) => (r.status === 'accepted' || r.status === 'refused') && seen[r.id] !== r.status)
+}

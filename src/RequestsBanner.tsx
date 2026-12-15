@@ -61,6 +61,7 @@ export function ShareSettings() {
     <div className="card stack">
       <span>🔗 Mon lien de partage</span>
       <label>Surnom affiché <input maxLength={30} value={share.nickname} onChange={(e) => share.setNickname(e.target.value)} /></label>
+      <label>Petit mot en haut de la page <input maxLength={100} value={share.note} onChange={(e) => share.setNote(e.target.value)} placeholder="ex. Dispo pour un verre, toujours" /></label>
       <input readOnly value={url} onFocus={(e) => e.target.select()} />
       <div className="row">
         <button className="grow" onClick={() => run(async () => {

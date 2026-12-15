@@ -258,3 +258,7 @@ html, body { overscroll-behavior-y: none; }
 .tease { color: var(--accent, #e8590c); font-weight: 600; }
 .dispo.gp .dispo-bar { background: repeating-conic-gradient(#0002 0 25%, transparent 0 50%) 0 0 / 10px 10px; }
 .dispo h1, .dispo h2.day { text-transform: none; }
+.mascot { display: inline-block; }
+.greet { margin: 4px 0; font-weight: 600; }
+.badge { margin-left: 8px; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-weight: 500; }
+.owner-note { margin: 8px 0; }

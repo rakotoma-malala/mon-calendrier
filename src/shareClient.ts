@@ -17,8 +17,9 @@ export interface ShareBackend {
   move(o: Owner, id: string, start: string, end: string): Promise<void>
   rotate(o: Owner, newId: string): Promise<void>
   setNickname(o: Owner, nick: string): Promise<void>
+  setNote(o: Owner, note: string): Promise<void>
   // Visiteur
-  get(shareId: string): Promise<{ slots: Slot[]; updatedAt: string; nickname?: string } | null>
+  get(shareId: string): Promise<{ slots: Slot[]; updatedAt: string; nickname?: string; note?: string } | null>
   request(shareId: string, visitor: string, r: SlotRequest): Promise<string>
   mine(shareId: string, visitor: string): Promise<VisitorRequest[]>
   withdraw(shareId: string, visitor: string, id: string): Promise<void>
@@ -29,11 +30,12 @@ export const supabaseBackend: ShareBackend = {
   requests: (o) => rpc('owner_requests', { p_share: o.id, p_owner: o.owner }),
   setStatus: (o, id, status) => rpc('set_request_status', { p_share: o.id, p_owner: o.owner, p_id: id, p_status: status }),
   move: (o, id, start, end) => rpc('move_request', { p_share: o.id, p_owner: o.owner, p_id: id, p_start: start, p_end: end }),
+  setNote: (o, note) => rpc('set_note', { p_share: o.id, p_owner: o.owner, p_note: note }),
   setNickname: (o, nick) => rpc('set_nickname', { p_share: o.id, p_owner: o.owner, p_nick: nick }),
   rotate: (o, newId) => rpc('rotate_share', { p_share: o.id, p_owner: o.owner, p_new: newId }),
   get: async (shareId) => {
-    const [s] = await rpc<{ busy: Slot[]; pending?: Slot[]; updated_at: string; nickname?: string | null }[]>('get_share', { p_share: shareId })
-    return s ? { slots: [...s.busy, ...(s.pending ?? [])], updatedAt: s.updated_at, nickname: s.nickname ?? undefined } : null
+    const [s] = await rpc<{ busy: Slot[]; pending?: Slot[]; updated_at: string; nickname?: string | null; note?: string | null }[]>('get_share', { p_share: shareId })
+    return s ? { slots: [...s.busy, ...(s.pending ?? [])], updatedAt: s.updated_at, nickname: s.nickname ?? undefined, note: s.note ?? undefined } : null
   },
   request: (shareId, visitor, r) => rpc('request_slot', { p_share: shareId, p_name: r.name, p_motif: r.motif, p_message: r.message, p_start: r.start, p_end: r.end, p_visitor: visitor }),
   mine: (shareId, visitor) => rpc('visitor_requests', { p_share: shareId, p_visitor: visitor }),
@@ -42,7 +44,7 @@ export const supabaseBackend: ShareBackend = {
 
 /** Serveur en mémoire, mêmes règles que partage.sql (pour les tests) */
 export function memoryBackend(now = () => new Date()): ShareBackend {
-  const shares = new Map<string, { owner: string; busy: Slot[]; updatedAt: string; nickname?: string }>()
+  const shares = new Map<string, { owner: string; busy: Slot[]; updatedAt: string; nickname?: string; note?: string }>()
   const reqs: (RdvRequest & { share: string; visitor: string })[] = []
   let n = 0
   const owned = (o: Owner) => {
@@ -72,6 +74,9 @@ export function memoryBackend(now = () => new Date()): ShareBackend {
       const r = reqs.find((x) => x.id === id && x.share === o.id && x.status === 'accepted')
       if (r) Object.assign(r, { start_at: new Date(start).toISOString(), end_at: new Date(end).toISOString(), moved: true })
     },
+    async setNote(o, note) {
+      owned(o).note = note.trim().slice(0, 100) || undefined
+    },
     async setNickname(o, nick) {
       owned(o).nickname = nick.trim().slice(0, 30) || undefined
     },
@@ -87,7 +92,7 @@ export function memoryBackend(now = () => new Date()): ShareBackend {
       if (!s) return null
       const pending = reqs.filter((r) => r.share === shareId && r.status === 'pending' && new Date(r.end_at) > now())
         .map((r) => ({ s: r.start_at, e: r.end_at, k: 'pending' as const }))
-      return { slots: [...s.busy, ...pending], updatedAt: s.updatedAt, nickname: s.nickname }
+      return { slots: [...s.busy, ...pending], updatedAt: s.updatedAt, nickname: s.nickname, note: s.note }
     },
     async request(shareId, visitor, r) {
       if (!shares.has(shareId)) throw new Error('lien inconnu')

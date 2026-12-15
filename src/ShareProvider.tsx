@@ -19,6 +19,8 @@ interface ShareState {
   enable: () => void
   nickname: string
   setNickname: (n: string) => void
+  note: string
+  setNote: (n: string) => void
   rotate: () => Promise<void>
   disable: () => Promise<void>
   accept: (r: RdvRequest) => Promise<void>
@@ -66,6 +68,7 @@ export function ShareProvider({ children }: { children: ReactNode }) {
       try {
         await backend.publish(share, busySlots(agenda.items, new Date()))
         await backend.setNickname(share, share.nickname ?? DEFAULT_NICK)
+        await backend.setNote(share, share.note ?? '')
         setLastSync(new Date())
         await refresh()
       } catch (e) {
@@ -95,6 +98,8 @@ export function ShareProvider({ children }: { children: ReactNode }) {
     lastSync,
     nickname: share?.nickname ?? DEFAULT_NICK,
     setNickname: (n) => update((d) => (d.share ? { ...d, share: { ...d.share, nickname: n.slice(0, 30) } } : d)),
+    note: share?.note ?? '',
+    setNote: (n) => update((d) => (d.share ? { ...d, share: { ...d.share, note: n.slice(0, 100) } } : d)),
     enable: () => update((d) => ({ ...d, share: { id: secret(), owner: secret() } })),
     rotate: async () => {
       if (!share) return
