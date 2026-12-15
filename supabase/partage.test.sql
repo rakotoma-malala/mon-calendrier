@@ -54,6 +54,16 @@ do $$ begin
   if (select status from public.visitor_requests('lien-aaaaaaaaaaaaaaaa','v-1111111111111111') where motif = '3') <> 'pending' then raise exception 'un autre visiteur a pu retirer la demande'; end if;
 end $$;
 select public.set_request_status('lien-aaaaaaaaaaaaaaaa', 'cle-bbbbbbbbbbbbbbbbbb', (select id from public.visitor_requests('lien-aaaaaaaaaaaaaaaa','v-1111111111111111') where motif = 'café'), 'accepted');
+do $$ begin
+  begin
+    perform public.move_request('lien-aaaaaaaaaaaaaaaa', 'mauvaise-cle-xxxxxxxxxx', (select id from public.visitor_requests('lien-aaaaaaaaaaaaaaaa','v-1111111111111111') where motif = 'café'), now() + interval '3 days', now() + interval '3 days 1 hour');
+    raise exception 'déplacé sans la clé';
+  exception when others then if sqlerrm <> 'non autorisé' then raise; end if;
+  end;
+  perform public.move_request('lien-aaaaaaaaaaaaaaaa', 'cle-bbbbbbbbbbbbbbbbbb', (select id from public.visitor_requests('lien-aaaaaaaaaaaaaaaa','v-1111111111111111') where motif = 'café'), now() + interval '3 days', now() + interval '3 days 1 hour');
+  if not (select moved from public.visitor_requests('lien-aaaaaaaaaaaaaaaa','v-1111111111111111') where motif = 'café') then raise exception 'déplacement invisible pour la personne'; end if;
+  if (select count(*) from public.visitor_requests('lien-aaaaaaaaaaaaaaaa','v-1111111111111111') where moved) <> 1 then raise exception 'une demande non acceptée a été déplacée'; end if;
+end $$;
 select public.rotate_share('lien-aaaaaaaaaaaaaaaa', 'cle-bbbbbbbbbbbbbbbbbb', 'nouveau-cccccccccccccccc');
 do $$ begin
   if exists (select 1 from public.get_share('lien-aaaaaaaaaaaaaaaa')) then raise exception 'l''ancien lien marche encore'; end if;

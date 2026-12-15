@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { memoryBackend, toCancel } from './shareClient'
+import { memoryBackend, toCancel, toMove } from './shareClient'
 
 const now = () => new Date('2026-12-15T12:00:00Z')
 const owner = { id: 'lien-aaaaaaaaaaaaaaaa', owner: 'cle-bbbbbbbbbbbbbbbbbb' }
@@ -43,5 +43,25 @@ describe('annulation automatique', () => {
   })
   it('après import : les événements gardent leur lien, rien n’est annulé', () => {
     expect(toCancel(reqs, [{ rdv: 'a' }, { rdv: 'b' }])).toEqual([])
+  })
+})
+
+describe('RDV déplacé dans Paddock', () => {
+  const r = { id: 'a', status: 'accepted' as const, start_at: '2026-12-18T18:00:00.000Z', end_at: '2026-12-18T19:00:00.000Z' }
+  it('envoie le nouvel horaire seulement s’il a changé', () => {
+    expect(toMove([r], [{ rdv: 'a', start: r.start_at, end: r.end_at }])).toEqual([])
+    expect(toMove([r], [{ rdv: 'a', start: '2026-12-19T10:00:00.000Z', end: '2026-12-19T11:00:00.000Z' }]))
+      .toEqual([{ id: 'a', start: '2026-12-19T10:00:00.000Z', end: '2026-12-19T11:00:00.000Z' }])
+    expect(toMove([{ ...r, status: 'pending' }], [{ rdv: 'a', start: '2026-12-19T10:00:00.000Z', end: '2026-12-19T11:00:00.000Z' }])).toEqual([])
+  })
+  it('la personne voit le nouvel horaire et « modifié »', async () => {
+    const b = memoryBackend(now)
+    await b.publish(owner, [])
+    const id = await b.request(owner.id, 'visiteur-sam-xxxxxxxx', slot(18))
+    await b.move(owner, id, '2026-12-19T10:00:00.000Z', '2026-12-19T11:00:00.000Z')
+    expect((await b.mine(owner.id, 'visiteur-sam-xxxxxxxx'))[0].moved).toBe(false)
+    await b.setStatus(owner, id, 'accepted')
+    await b.move(owner, id, '2026-12-19T10:00:00.000Z', '2026-12-19T11:00:00.000Z')
+    expect((await b.mine(owner.id, 'visiteur-sam-xxxxxxxx'))[0]).toMatchObject({ moved: true, start_at: '2026-12-19T10:00:00.000Z' })
   })
 })

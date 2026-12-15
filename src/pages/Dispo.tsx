@@ -124,7 +124,7 @@ export default function Dispo({ id }: { id: string }) {
             {mine.map((r) => (
               <li key={r.id}>
                 <span className="grow">{r.motif || 'Rendez-vous'}<small className="muted" style={{ display: 'block' }}>{new Date(r.start_at).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} → {hm(new Date(r.end_at))}</small></span>
-                {STATUS[r.status]}
+                {STATUS[r.status]}{r.moved && r.status === 'accepted' && <small className="muted" style={{ display: 'block' }}>🕒 horaire modifié</small>}
                 {r.status === 'pending' && <button className="link danger" onClick={async () => { await backend.withdraw(id, visitor(), r.id); void load() }}>Retirer</button>}
               </li>
             ))}

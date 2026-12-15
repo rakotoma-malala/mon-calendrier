@@ -26,6 +26,7 @@ create table if not exists public.requests (
 
 alter table public.shares enable row level security;
 alter table public.requests enable row level security;
+alter table public.requests add column if not exists moved boolean not null default false; -- horaire changé après acceptation
 -- Pas de policy : anon ne lit ni n'écrit les tables directement.
 
 create or replace function public._h(t text) returns text language sql immutable as
@@ -104,11 +105,22 @@ begin
   return v_id;
 end $$;
 
+-- Propriétaire : RDV accepté déplacé dans Paddock → nouvel horaire visible par la personne
+create or replace function public.move_request(p_share text, p_owner text, p_id uuid, p_start timestamptz, p_end timestamptz) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not _owner_ok(p_share, p_owner) then raise exception 'non autorisé'; end if;
+  if p_end <= p_start then raise exception 'horaires invalides'; end if;
+  update requests set start_at = p_start, end_at = p_end, moved = true
+   where id = p_id and share_id = p_share and status = 'accepted';
+end $$;
+
 -- Page partagée : état de ses propres demandes
-create or replace function public.visitor_requests(p_share text, p_visitor text)
-returns table (id uuid, name text, motif text, start_at timestamptz, end_at timestamptz, status text)
+drop function if exists public.visitor_requests(text, text);
+create function public.visitor_requests(p_share text, p_visitor text)
+returns table (id uuid, name text, motif text, start_at timestamptz, end_at timestamptz, status text, moved boolean)
 language sql stable security definer set search_path = public as
-$$ select r.id, r.name, r.motif, r.start_at, r.end_at, r.status from requests r
+$$ select r.id, r.name, r.motif, r.start_at, r.end_at, r.status, r.moved from requests r
    where r.share_id = p_share and r.visitor_hash = _h(p_visitor) and r.end_at > now() - interval '7 days' order by r.start_at $$;
 
 -- Page partagée : retirer sa demande tant qu'elle est en attente
@@ -123,4 +135,4 @@ revoke all on function public._h(text), public._owner_ok(text, text) from public
 grant execute on function public.publish_busy(text, text, jsonb), public.rotate_share(text, text, text),
   public.owner_requests(text, text), public.set_request_status(text, text, uuid, text), public.get_share(text),
   public.request_slot(text, text, text, text, timestamptz, timestamptz, text), public.visitor_requests(text, text),
-  public.withdraw_request(text, uuid, text), public.ping() to anon;
+  public.withdraw_request(text, uuid, text), public.move_request(text, text, uuid, timestamptz, timestamptz), public.ping() to anon;

@@ -7,13 +7,14 @@ import { rpc, type RdvRequest, type Slot } from './share'
 
 export interface Owner { id: string; owner: string }
 export interface SlotRequest { name: string; motif: string; message: string; start: string; end: string }
-export type VisitorRequest = Pick<RdvRequest, 'id' | 'name' | 'motif' | 'start_at' | 'end_at' | 'status'>
+export type VisitorRequest = Pick<RdvRequest, 'id' | 'name' | 'motif' | 'start_at' | 'end_at' | 'status' | 'moved'>
 
 export interface ShareBackend {
   // Propriétaire
   publish(o: Owner, busy: Slot[]): Promise<void>
   requests(o: Owner): Promise<RdvRequest[]>
   setStatus(o: Owner, id: string, status: 'accepted' | 'refused' | 'cancelled'): Promise<void>
+  move(o: Owner, id: string, start: string, end: string): Promise<void>
   rotate(o: Owner, newId: string): Promise<void>
   // Visiteur
   get(shareId: string): Promise<{ slots: Slot[]; updatedAt: string } | null>
@@ -26,6 +27,7 @@ export const supabaseBackend: ShareBackend = {
   publish: (o, busy) => rpc('publish_busy', { p_share: o.id, p_owner: o.owner, p_busy: busy }),
   requests: (o) => rpc('owner_requests', { p_share: o.id, p_owner: o.owner }),
   setStatus: (o, id, status) => rpc('set_request_status', { p_share: o.id, p_owner: o.owner, p_id: id, p_status: status }),
+  move: (o, id, start, end) => rpc('move_request', { p_share: o.id, p_owner: o.owner, p_id: id, p_start: start, p_end: end }),
   rotate: (o, newId) => rpc('rotate_share', { p_share: o.id, p_owner: o.owner, p_new: newId }),
   get: async (shareId) => {
     const [s] = await rpc<{ busy: Slot[]; pending?: Slot[]; updated_at: string }[]>('get_share', { p_share: shareId })
@@ -62,6 +64,12 @@ export function memoryBackend(now = () => new Date()): ShareBackend {
       const r = reqs.find((x) => x.id === id && x.share === o.id)
       if (r) r.status = status
     },
+    async move(o, id, start, end) {
+      owned(o)
+      if (new Date(end) <= new Date(start)) throw new Error('horaires invalides')
+      const r = reqs.find((x) => x.id === id && x.share === o.id && x.status === 'accepted')
+      if (r) Object.assign(r, { start_at: new Date(start).toISOString(), end_at: new Date(end).toISOString(), moved: true })
+    },
     async rotate(o, newId) {
       const s = owned(o)
       if (newId.length < 16) throw new Error('non autorisé')
@@ -90,7 +98,7 @@ export function memoryBackend(now = () => new Date()): ShareBackend {
     },
     async mine(shareId, visitor) {
       return reqs.filter((r) => r.share === shareId && r.visitor === visitor)
-        .map(({ id, name, motif, start_at, end_at, status }) => ({ id, name, motif, start_at, end_at, status }))
+        .map(({ id, name, motif, start_at, end_at, status, moved }) => ({ id, name, motif, start_at, end_at, status, moved: !!moved }))
     },
     async withdraw(shareId, visitor, id) {
       const r = reqs.find((x) => x.id === id && x.share === shareId && x.visitor === visitor && x.status === 'pending')
@@ -103,6 +111,16 @@ export function memoryBackend(now = () => new Date()): ShareBackend {
 export function toCancel(requests: Pick<RdvRequest, 'id' | 'status'>[], events: { rdv?: string }[]): string[] {
   const kept = new Set(events.map((e) => e.rdv).filter(Boolean))
   return requests.filter((r) => r.status === 'accepted' && !kept.has(r.id)).map((r) => r.id)
+}
+
+/** RDV acceptés dont l'événement a changé d'horaire dans Paddock → nouvel horaire à envoyer */
+export function toMove(requests: Pick<RdvRequest, 'id' | 'status' | 'start_at' | 'end_at'>[], events: { rdv?: string; start: string; end?: string }[]) {
+  const t = (s: string) => new Date(s).getTime()
+  return requests.flatMap((r) => {
+    const e = r.status === 'accepted' ? events.find((x) => x.rdv === r.id) : undefined
+    if (!e?.end || (t(e.start) === t(r.start_at) && t(e.end) === t(r.end_at))) return []
+    return [{ id: r.id, start: new Date(e.start).toISOString(), end: new Date(e.end).toISOString() }]
+  })
 }
 
 /** Backend utilisé par l'app (remplaçable dans les tests) */

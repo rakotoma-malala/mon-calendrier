@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { uid, useStore } from './store'
 import { useAgenda } from './useAgenda'
 import { busySlots, secret, type RdvRequest } from './share'
-import { backend, toCancel } from './shareClient'
+import { backend, toCancel, toMove } from './shareClient'
 
 // ---------------------------------------------------------------------------
 // Côté propriétaire : publie les créneaux occupés, lit les demandes, accepte / refuse.
@@ -42,7 +42,14 @@ export function ShareProvider({ children }: { children: ReactNode }) {
       // Rendez-vous accepté dont l'événement a été supprimé dans Paddock → annulé pour la personne
       const gone = toCancel(list, eventsRef.current)
       for (const id of gone) await backend.setStatus(share, id, 'cancelled')
-      setRequests(list.map((r) => (gone.includes(r.id) ? { ...r, status: 'cancelled' as const } : r)))
+      // Rendez-vous accepté déplacé dans Paddock → nouvel horaire pour la personne
+      const moved = toMove(list.filter((r) => !gone.includes(r.id)), eventsRef.current)
+      for (const m of moved) await backend.move(share, m.id, m.start, m.end)
+      setRequests(list.map((r) => {
+        if (gone.includes(r.id)) return { ...r, status: 'cancelled' as const }
+        const m = moved.find((x) => x.id === r.id)
+        return m ? { ...r, start_at: m.start, end_at: m.end, moved: true } : r
+      }))
       setError(undefined)
     } catch (e) {
       setError((e as Error).message)

@@ -20,6 +20,8 @@ export interface RdvRequest {
   start_at: string
   end_at: string
   status: 'pending' | 'accepted' | 'refused' | 'cancelled' | 'withdrawn'
+  /** Horaire changé par le propriétaire après acceptation */
+  moved?: boolean
 }
 
 export async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
