@@ -11,18 +11,18 @@ const duree = (a?: string, b?: string) => {
   return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}` : `${m} min`
 }
 
-export default function Travail() {
-  const { data, update } = useStore()
-  const [date, setDate] = useState(today())
-  const [text, setText] = useState('')
-  const [note, setNote] = useState('')
-  const [start, setStart] = useState('')
-  const [end, setEnd] = useState('')
-  const [editId, setEditId] = useState<string | null>(null)
-  const [open, setOpen] = useState(false)
+/** Formulaire d'ajout / modification d'une tâche (utilisé aussi par le calendrier) */
+export function TaskForm({ date, setDate, editing, onDone, compact }: { date: string; setDate: (d: string) => void; editing?: WorkTask; onDone?: () => void; compact?: boolean }) {
+  const { update } = useStore()
+  const [text, setText] = useState(editing?.text ?? '')
+  const [note, setNote] = useState(editing?.note ?? '')
+  const [start, setStart] = useState(editing?.start ?? '')
+  const [end, setEnd] = useState(editing?.end ?? '')
+  const [open, setOpen] = useState(!!editing)
+  const editId = editing?.id
   const isFuture = date > today()
 
-  const reset = () => { setText(''); setNote(''); setStart(''); setEnd(''); setEditId(null); setOpen(false) }
+  const reset = () => { setText(''); setNote(''); setStart(''); setEnd(''); setOpen(false); onDone?.() }
   const save = () => {
     if (!text.trim()) return
     const fields = { date, text: text.trim(), note: note.trim() || undefined, start: start || undefined, end: end || undefined }
@@ -34,11 +34,40 @@ export default function Travail() {
     }))
     reset()
   }
-  const edit = (t: WorkTask) => {
-    setEditId(t.id); setText(t.text); setNote(t.note ?? ''); setStart(t.start ?? ''); setEnd(t.end ?? ''); setDate(t.date); setOpen(true)
-  }
+  const remove = () => { update((d) => ({ ...d, tasks: d.tasks.filter((t) => t.id !== editId) })); reset() }
+
+  return (
+    <form className="stack" onSubmit={(e) => (e.preventDefault(), save())}>
+      <div className="row">
+        <input className="grow" value={text} onFocus={() => setOpen(true)} onChange={(e) => setText(e.target.value)} placeholder={isFuture ? 'Tâche prévue' : "Ce que j'ai fait"} />
+        <button>{editId ? 'OK' : 'Ajouter'}</button>
+      </div>
+      {open && (
+        <>
+          <div className="row">
+            <label className="grow">Début <input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></label>
+            <label className="grow">Fin <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
+            {duree(start, end) && <span className="muted">{duree(start, end)}</span>}
+          </div>
+          {editId && <label>Date <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></label>}
+          <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Description (facultatif)" />
+          <div className="row">
+            <button type="button" className="link" onClick={reset}>Annuler</button>
+            {editId && compact && <button type="button" className="link danger" onClick={remove}>Supprimer</button>}
+          </div>
+        </>
+      )}
+    </form>
+  )
+}
+
+export default function Travail() {
+  const { data, update } = useStore()
+  const [date, setDate] = useState(today())
+  const [editing, setEditing] = useState<WorkTask | null>(null)
   const toggle = (id: string) => update((d) => ({ ...d, tasks: d.tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t)) }))
-  const remove = (id: string) => { update((d) => ({ ...d, tasks: d.tasks.filter((t) => t.id !== id) })); if (id === editId) reset() }
+  const remove = (id: string) => { update((d) => ({ ...d, tasks: d.tasks.filter((t) => t.id !== id) })); if (id === editing?.id) setEditing(null) }
+  const edit = (t: WorkTask) => { setDate(t.date); setEditing(t) }
   const list = data.tasks.filter((t) => t.date === date).sort((a, b) => (a.start ?? '99').localeCompare(b.start ?? '99'))
   const go = (n: number) => setDate(dayKey(addDays(keyToDate(date), n)))
 
@@ -49,24 +78,7 @@ export default function Travail() {
         <strong className="grow center">{dayLabel(keyToDate(date))}</strong>
         <button onClick={() => go(1)}>›</button>
       </div>
-      <form className="stack" onSubmit={(e) => (e.preventDefault(), save())}>
-        <div className="row">
-          <input className="grow" value={text} onFocus={() => setOpen(true)} onChange={(e) => setText(e.target.value)} placeholder={isFuture ? 'Tâche prévue' : "Ce que j'ai fait"} />
-          <button>{editId ? 'OK' : 'Ajouter'}</button>
-        </div>
-        {open && (
-          <>
-            <div className="row">
-              <label className="grow">Début <input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></label>
-              <label className="grow">Fin <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
-              {duree(start, end) && <span className="muted">{duree(start, end)}</span>}
-            </div>
-            {editId && <label>Date <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></label>}
-            <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Description (facultatif)" />
-            <button type="button" className="link" onClick={reset}>Annuler</button>
-          </>
-        )}
-      </form>
+      <TaskForm key={editing?.id ?? 'new'} date={date} setDate={setDate} editing={editing ?? undefined} onDone={() => setEditing(null)} />
       {list.length ? (
         <ul className="tasks">
           {list.map((t) => (

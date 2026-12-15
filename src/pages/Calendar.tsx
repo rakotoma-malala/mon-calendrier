@@ -6,6 +6,7 @@ import { dayKey, dayLabel, keyToDate, monthLabel, mondayOf, addDays, today } fro
 import { Empty, Header, ItemRow } from '../components'
 import type { SectionId } from '../types'
 import { EventForm } from './Sorties'
+import { TaskForm } from './Travail'
 
 export default function Calendar() {
   const { data } = useStore()
@@ -13,6 +14,8 @@ export default function Calendar() {
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1))
   const [selected, setSelected] = useState(today())
   const [editing, setEditing] = useState<string | null>(null)
+  const [taskDate, setTaskDate] = useState(today())
+  const editTask = data.tasks.find((t) => t.id === editing)
   const [filter, setFilter] = useState<SectionId | 'all'>('all')
 
   const on = (k: string) => agenda.day(k).all.filter((i) => filter === 'all' || i.section === filter)
@@ -51,9 +54,10 @@ export default function Calendar() {
         })}
       </div>
       <h2 className="day">{dayLabel(keyToDate(selected))}</h2>
-      {editing && <EventForm editing={editing} onDone={setEditing} />}
+      {editing && data.events.some((e) => e.id === editing) && <EventForm editing={editing} onDone={setEditing} />}
+      {editTask && <TaskForm key={editTask.id} compact date={taskDate} setDate={setTaskDate} editing={editTask} onDone={() => setEditing(null)} />}
       {on(selected).length ? (
-        <ul className="list">{on(selected).map((it) => <ItemRow key={it.id} item={it} onClick={data.events.some((e) => e.id === it.id) ? () => setEditing(it.id) : undefined} />)}</ul>
+        <ul className="list">{on(selected).map((it) => <ItemRow key={it.id} item={it} onClick={data.events.some((e) => e.id === it.id) ? () => setEditing(it.id) : data.tasks.some((t) => t.id === it.id) ? () => { setTaskDate(data.tasks.find((t) => t.id === it.id)!.date); setEditing(it.id) } : undefined} />)}</ul>
       ) : (
         <Empty>Rien ce jour‑là.</Empty>
       )}
