@@ -4,6 +4,7 @@ import Cartes from './home/Cartes'
 import Journee from './home/Journee'
 import { dayName } from './home/shared'
 import { TaskForm } from './Travail'
+import { EventForm } from './Sorties'
 import { today } from '../dates'
 
 const VIEWS = [
@@ -19,7 +20,7 @@ export default function Home() {
     const v = localStorage.getItem(KEY)
     return VIEWS.some((x) => x.id === v) ? (v as ViewId) : 'fil'
   })
-  const [adding, setAdding] = useState(false)
+  const [adding, setAdding] = useState<false | 'tache' | 'perso'>(false)
   const [date, setDate] = useState(today())
   const choose = (v: ViewId) => {
     setView(v)
@@ -42,11 +43,14 @@ export default function Home() {
         </div>
       </header>
       {VIEWS.find((v) => v.id === view)!.el}
-      <button className="add-wide" onClick={() => (setDate(today()), setAdding(true))}>＋ Ajouter une tâche</button>
+      <div className="row">
+        <button className="add-wide grow" onClick={() => (setDate(today()), setAdding('tache'))}>＋ Tâche</button>
+        <button className="add-wide grow" onClick={() => setAdding('perso')}>＋ Événement perso</button>
+      </div>
       {adding && (
         <div className="sheet-bg" onClick={() => setAdding(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <TaskForm pickDate date={date} setDate={setDate} onDone={() => setAdding(false)} />
+            {adding === 'perso' ? <EventForm editing={null} onDone={() => setAdding(false)} /> : <TaskForm pickDate date={date} setDate={setDate} onDone={() => setAdding(false)} />}
           </div>
         </div>
       )}
