@@ -27,6 +27,7 @@ export interface SportEvent {
   competition: string
   tag?: string // ex. jeu esport : "LoL", "Valorant"
   result?: string // ex. "3–1" ou "P1 Verstappen"
+  maps?: [string, number, number][] // esport : [map, score de l'équipe suivie, score adverse]
 }
 
 export interface WorkTask {

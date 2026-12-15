@@ -210,6 +210,7 @@ export function parseLiquipedia(html, { wiki, tag, team, name }) {
     const ours = teams.find((t) => team.test(t)) ?? name
     const other = [...teams].reverse().find((t) => t !== ours && !team.test(t))
     if (!ours || !other) continue
+    const tour = block.match(new RegExp(`href="/${wiki}/([^"#?]+)#`))?.[1]
     const score = strip(block).match(/\b(\d{1,2})\s*:\s*(\d{1,2})\b/)
     const start = new Date(ts * 1000).toISOString()
     const id = `lq-${wiki}-${ts}-${other}`.toLowerCase().replace(/[^\w-]+/g, '-')
@@ -224,6 +225,10 @@ export function parseLiquipedia(html, { wiki, tag, team, name }) {
       competition: (tournament ?? '').replace(/_/g, ' ').replace(/\//g, ' · '),
       tag,
       result: done && score ? `${score[1]}–${score[2]}` : undefined,
+      _tour: tour ? decodeURIComponent(tour) : undefined,
+      _ts: ts,
+      _wiki: wiki,
+      _team: team,
     })
   }
   return out
@@ -239,19 +244,6 @@ async function liquipedia() {
       if (j.error) throw new Error(j.error.info)
       const html = j.parse?.text?.['*'] ?? ''
       const list = parseLiquipedia(html, src)
-      if (process.env.LQ_DEBUG && (src.page === 'Gentle_Mates_GC' || src.wiki === 'callofduty')) {
-        // Diagnostic temporaire : fenêtre d'un match joué dans la page du tournoi
-        const k = html.lastIndexOf('data-timestamp=')
-        const blk = html.slice(Math.max(0, k - 2500), k + 2500)
-        const target = blk.match(new RegExp(`href="/${src.wiki}/([^"#]+)#`))?.[1]
-        await new Promise((r) => setTimeout(r, 31000))
-        const jj = await json(`https://liquipedia.net/${src.wiki}/api.php?action=parse&format=json&prop=text&redirects=1&page=${encodeURIComponent(decodeURIComponent(target))}`, { 'User-Agent': 'mon-calendrier/1.0 (calendrier perso, 1 lecture par jour)', 'Accept-Encoding': 'gzip' })
-        const h = jj.parse?.text?.['*'] ?? ''
-        const pops = h.split('brkts-popup brkts-popup-container').slice(1).filter((x) => /Gentle Mates/.test(x.slice(0, 4000)))
-        console.log(`  [debug3 ${src.wiki}] ${target} len=${h.length} popups=${pops.length}`)
-        const p0 = (pops[0] ?? '').slice(0, 9000)
-        console.log(`  [debug3 text] ${JSON.stringify(p0.replace(/<img[^>]*>/g, '').replace(/<(\/?)(div|span|a|i|td|tr)[^>]*?(class="([^"]*)")?[^>]*>/g, (m, c, t, x, cl) => (c ? ']' : '[' + (cl ?? ''))).replace(/\[\]|\s+/g, ' ').slice(0, 5000))}`)
-      }
       const stamps = (html.match(/data-timestamp=/g) ?? []).length
       console.log(`  liquipedia ${src.wiki}/${src.page} : ${list.length} matchs (${stamps} horodatages dans la page)`)
       if (!list.length && stamps) {
@@ -264,7 +256,91 @@ async function liquipedia() {
     }
   }
   if (!all.length) throw new Error('aucun match trouvé sur Liquipedia')
-  return all
+  await addMaps(all).catch((e) => console.warn(`  détail des maps : ${e.message}`))
+  return all.map(({ _tour, _ts, _wiki, _team, ...e }) => e)
+}
+
+/** Fenêtres de match d'une page de tournoi → { timestamp: { left, score: [a, b], maps: [[map, a, b]] } } */
+export function parsePopups(html) {
+  const out = {}
+  for (const chunk of html.split('brkts-popup brkts-popup-container').slice(1)) {
+    const ts = chunk.slice(0, 3000).match(/data-timestamp="(\d{9,11})"/)?.[1]
+    if (!ts) continue
+    const cut = chunk.indexOf('brkts-popup-body')
+    if (cut < 0) continue
+    const head = chunk.slice(0, cut)
+    const body = chunk.slice(cut, chunk.indexOf('brkts-popup-footer') > 0 ? chunk.indexOf('brkts-popup-footer') : cut + 30000)
+    const teams = [...head.matchAll(/<a [^>]*title="([^"]+)"/g)].map((x) => decode(x[1]))
+    const hs = strip(head).match(/(\d+)\s*:\s*(\d+)/)
+    // Corps : suite de nombres et de noms de maps (liens dont le texte n'est pas un nombre)
+    const tokens = []
+    const re = /<a [^>]*>([^<]+)<\/a>|<s>|>\s*(\d+)\s*</g
+    let m, strike = false
+    while ((m = re.exec(body))) {
+      if (m[0] === '<s>') { strike = true; continue }
+      if (m[1] && !/^\d+$/.test(m[1].trim())) { tokens.push({ map: decode(m[1]).trim(), strike }); strike = false }
+      else if (m[2] ?? m[1]) tokens.push(+(m[2] ?? m[1]))
+    }
+    const maps = []
+    let nums = [], cur = null
+    const flush = () => {
+      if (!cur) return
+      const right = nums[0]
+      if (right !== undefined && !cur.strike) maps.push([cur.map, cur.left, right])
+    }
+    const leftOf = (list) => {
+      // Valorant : « 13 7 6 » = total puis mi-temps ; on prend le nombre égal à la somme des suivants
+      for (let j = 0; j < list.length - 1; j++) if (list[j] === list.slice(j + 1).reduce((a, b) => a + b, 0)) return list[j]
+      return list[list.length - 1]
+    }
+    for (const t of tokens) {
+      if (typeof t === 'number') { nums.push(t); continue }
+      flush()
+      const rest = cur ? nums.slice(1) : nums
+      cur = { map: t.map, strike: t.strike, left: rest.length ? leftOf(rest) : undefined }
+      nums = []
+    }
+    flush()
+    out[ts] = { teams, score: hs ? [+hs[1], +hs[2]] : null, maps: maps.filter((x) => x[1] !== undefined) }
+  }
+  return out
+}
+
+/** Ajoute le détail des maps aux matchs joués (pages de tournoi, 1 requête / 30 s, avec cache) */
+async function addMaps(all) {
+  const owner = process.env.GITHUB_REPOSITORY_OWNER, repo = process.env.GITHUB_REPOSITORY?.split('/')[1]
+  const cache = {}
+  if (owner && repo) {
+    const old = await json(`https://${owner}.github.io/${repo}/data/sports.json`).catch(() => null)
+    for (const e of old?.events ?? []) if (e.maps?.length) cache[e.id] = e
+  }
+  const need = []
+  for (const e of all) {
+    if (cache[e.id]) { e.maps = cache[e.id].maps; e.result = cache[e.id].result ?? e.result; continue }
+    if (e._tour && e._ts * 1000 < Date.now() - 3 * 3600e3 && e._ts * 1000 > Date.now() - 90 * 86400e3) need.push(e)
+  }
+  const pages = [...new Set(need.map((e) => `${e._wiki}|${e._tour}`))].slice(0, 6)
+  for (const key of pages) {
+    const [wiki, page] = key.split('|')
+    await new Promise((r) => setTimeout(r, 31000))
+    try {
+      const j = await json(`https://liquipedia.net/${wiki}/api.php?action=parse&format=json&prop=text&redirects=1&page=${encodeURIComponent(page)}`, { 'User-Agent': 'mon-calendrier/1.0 (calendrier perso, 1 lecture par jour)', 'Accept-Encoding': 'gzip' })
+      const pops = parsePopups(j.parse?.text?.['*'] ?? '')
+      let n = 0
+      for (const e of need.filter((x) => `${x._wiki}|${x._tour}` === key)) {
+        const p = pops[e._ts]
+        if (!p?.maps.length) continue
+        const us = p.teams.findIndex((t) => e._team.test(t)), them = p.teams.findIndex((t) => !e._team.test(t))
+        const weLeft = us >= 0 && (them < 0 || us < them)
+        e.maps = p.maps.map(([m, a, b]) => (weLeft ? [m, a, b] : [m, b, a]))
+        if (p.score) e.result = weLeft ? `${p.score[0]}–${p.score[1]}` : `${p.score[1]}–${p.score[0]}`
+        n++
+      }
+      console.log(`  maps ${wiki}/${page} : ${n} matchs détaillés`)
+    } catch (err) {
+      console.warn(`  maps ${wiki}/${page} : ${err.message}`)
+    }
+  }
 }
 
 /** MotoGP — API publique utilisée par motogp.com (Pulselive, non documentée) */
