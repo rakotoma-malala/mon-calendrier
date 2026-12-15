@@ -4,11 +4,13 @@ import { agendaItems } from '../agenda'
 import { Empty, ItemRow } from '../components'
 import { dayLabel } from '../dates'
 import Lineup from './Lineup'
+import { FootStats, MotoStats } from './Stats'
 
 export default function SportSection({ section }: { section: 'foot' | 'esport' | 'moto' }) {
   const { sports, sportsUpdatedAt } = useStore()
   const [tag, setTag] = useState('all')
   const [open, setOpen] = useState<string | null>(null)
+  const [view, setView] = useState<'matchs' | 'classements' | 'coupes' | 'psg' | 'actus'>('matchs')
   const byId = new Map(sports.map((s) => [s.id, s]))
   const row = (i: (typeof items)[number]) => {
     const maps = byId.get(i.id)?.maps
@@ -43,8 +45,24 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
   const upcoming = items.filter((i) => i.start >= now)
   const past = items.filter((i) => i.start < now).reverse()
 
+  const views: [typeof view, string][] = section === 'foot'
+    ? [['matchs', 'Matchs'], ['classements', 'Classements'], ['coupes', 'Coupes'], ['psg', 'Forme & stats'], ['actus', 'Actus']]
+    : section === 'moto' ? [['matchs', 'Courses'], ['classements', 'Classements']] : []
+  const tabs = views.length > 0 && (
+    <div className="seg">
+      {views.map(([k, l]) => <button key={k} className={k === view ? 'on' : ''} onClick={() => setView(k)}>{l}</button>)}
+    </div>
+  )
+  if (view !== 'matchs') return (
+    <>
+      {tabs}
+      {section === 'moto' ? <MotoStats /> : <FootStats view={view} />}
+    </>
+  )
+
   return (
     <>
+      {tabs}
       {tags.length > 1 && (
         <div className="chips">
           {['all', ...tags].map((t) => (

@@ -39,7 +39,7 @@ async function motogp() {
       try {
         const j = await get(`${v2}?season=${season.id}&category=${cat.id}&type=${t}`)
         const list = Array.isArray(j) ? j : j.classification ?? Object.values(j).find(Array.isArray) ?? []
-        dbg(`motogp ${season.year} ${t}`, { keys: Array.isArray(j) ? 'array' : Object.keys(j), first: list[0] })
+        dbg(`motogp ${season.year} ${t}`, JSON.stringify(j).slice(0, 1400))
         types[t] = list
       } catch (e) { dbg(`motogp ${t}`, e.message) }
     }
