@@ -26,6 +26,7 @@ create table if not exists public.requests (
 
 alter table public.shares enable row level security;
 alter table public.requests enable row level security;
+alter table public.shares add column if not exists nickname text; -- surnom affiché sur la page (seul texte publié)
 alter table public.requests add column if not exists moved boolean not null default false; -- horaire changé après acceptation
 -- Pas de policy : anon ne lit ni n'écrit les tables directement.
 
@@ -47,6 +48,14 @@ begin
   else
     insert into shares (id, owner_hash, busy) values (p_share, _h(p_owner), p_busy);
   end if;
+end $$;
+
+-- Téléphone : surnom affiché sur la page partagée
+create or replace function public.set_nickname(p_share text, p_owner text, p_nick text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not _owner_ok(p_share, p_owner) then raise exception 'non autorisé'; end if;
+  update shares set nickname = nullif(left(trim(p_nick), 30), '') where id = p_share;
 end $$;
 
 -- Téléphone : changer de lien (l'ancien ne marche plus, les demandes suivent)
@@ -78,12 +87,12 @@ end $$;
 
 -- Page partagée : créneaux occupés + créneaux déjà demandés (sans nom ni motif)
 drop function if exists public.get_share(text);
-create function public.get_share(p_share text) returns table (busy jsonb, pending jsonb, updated_at timestamptz)
+create function public.get_share(p_share text) returns table (busy jsonb, pending jsonb, updated_at timestamptz, nickname text)
 language sql stable security definer set search_path = public as
 $$ select s.busy,
      coalesce((select jsonb_agg(jsonb_build_object('s', r.start_at, 'e', r.end_at, 'k', 'pending') order by r.start_at)
                from requests r where r.share_id = s.id and r.status = 'pending' and r.end_at > now()), '[]'::jsonb),
-     s.updated_at
+     s.updated_at, s.nickname
    from shares s where s.id = p_share $$;
 
 -- Page partagée : demander un créneau (renvoie l'id de la demande)
@@ -135,4 +144,4 @@ revoke all on function public._h(text), public._owner_ok(text, text) from public
 grant execute on function public.publish_busy(text, text, jsonb), public.rotate_share(text, text, text),
   public.owner_requests(text, text), public.set_request_status(text, text, uuid, text), public.get_share(text),
   public.request_slot(text, text, text, text, timestamptz, timestamptz, text), public.visitor_requests(text, text),
-  public.withdraw_request(text, uuid, text), public.move_request(text, text, uuid, timestamptz, timestamptz), public.ping() to anon;
+  public.withdraw_request(text, uuid, text), public.move_request(text, text, uuid, timestamptz, timestamptz), public.set_nickname(text, text, text), public.ping() to anon;

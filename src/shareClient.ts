@@ -16,8 +16,9 @@ export interface ShareBackend {
   setStatus(o: Owner, id: string, status: 'accepted' | 'refused' | 'cancelled'): Promise<void>
   move(o: Owner, id: string, start: string, end: string): Promise<void>
   rotate(o: Owner, newId: string): Promise<void>
+  setNickname(o: Owner, nick: string): Promise<void>
   // Visiteur
-  get(shareId: string): Promise<{ slots: Slot[]; updatedAt: string } | null>
+  get(shareId: string): Promise<{ slots: Slot[]; updatedAt: string; nickname?: string } | null>
   request(shareId: string, visitor: string, r: SlotRequest): Promise<string>
   mine(shareId: string, visitor: string): Promise<VisitorRequest[]>
   withdraw(shareId: string, visitor: string, id: string): Promise<void>
@@ -28,10 +29,11 @@ export const supabaseBackend: ShareBackend = {
   requests: (o) => rpc('owner_requests', { p_share: o.id, p_owner: o.owner }),
   setStatus: (o, id, status) => rpc('set_request_status', { p_share: o.id, p_owner: o.owner, p_id: id, p_status: status }),
   move: (o, id, start, end) => rpc('move_request', { p_share: o.id, p_owner: o.owner, p_id: id, p_start: start, p_end: end }),
+  setNickname: (o, nick) => rpc('set_nickname', { p_share: o.id, p_owner: o.owner, p_nick: nick }),
   rotate: (o, newId) => rpc('rotate_share', { p_share: o.id, p_owner: o.owner, p_new: newId }),
   get: async (shareId) => {
-    const [s] = await rpc<{ busy: Slot[]; pending?: Slot[]; updated_at: string }[]>('get_share', { p_share: shareId })
-    return s ? { slots: [...s.busy, ...(s.pending ?? [])], updatedAt: s.updated_at } : null
+    const [s] = await rpc<{ busy: Slot[]; pending?: Slot[]; updated_at: string; nickname?: string | null }[]>('get_share', { p_share: shareId })
+    return s ? { slots: [...s.busy, ...(s.pending ?? [])], updatedAt: s.updated_at, nickname: s.nickname ?? undefined } : null
   },
   request: (shareId, visitor, r) => rpc('request_slot', { p_share: shareId, p_name: r.name, p_motif: r.motif, p_message: r.message, p_start: r.start, p_end: r.end, p_visitor: visitor }),
   mine: (shareId, visitor) => rpc('visitor_requests', { p_share: shareId, p_visitor: visitor }),
@@ -40,7 +42,7 @@ export const supabaseBackend: ShareBackend = {
 
 /** Serveur en mémoire, mêmes règles que partage.sql (pour les tests) */
 export function memoryBackend(now = () => new Date()): ShareBackend {
-  const shares = new Map<string, { owner: string; busy: Slot[]; updatedAt: string }>()
+  const shares = new Map<string, { owner: string; busy: Slot[]; updatedAt: string; nickname?: string }>()
   const reqs: (RdvRequest & { share: string; visitor: string })[] = []
   let n = 0
   const owned = (o: Owner) => {
@@ -53,7 +55,7 @@ export function memoryBackend(now = () => new Date()): ShareBackend {
       if (o.id.length < 16 || o.owner.length < 16) throw new Error('identifiants trop courts')
       const s = shares.get(o.id)
       if (s && s.owner !== o.owner) throw new Error('non autorisé')
-      shares.set(o.id, { owner: o.owner, busy, updatedAt: now().toISOString() })
+      shares.set(o.id, { ...s, owner: o.owner, busy, updatedAt: now().toISOString() })
     },
     async requests(o) {
       owned(o)
@@ -70,6 +72,9 @@ export function memoryBackend(now = () => new Date()): ShareBackend {
       const r = reqs.find((x) => x.id === id && x.share === o.id && x.status === 'accepted')
       if (r) Object.assign(r, { start_at: new Date(start).toISOString(), end_at: new Date(end).toISOString(), moved: true })
     },
+    async setNickname(o, nick) {
+      owned(o).nickname = nick.trim().slice(0, 30) || undefined
+    },
     async rotate(o, newId) {
       const s = owned(o)
       if (newId.length < 16) throw new Error('non autorisé')
@@ -82,7 +87,7 @@ export function memoryBackend(now = () => new Date()): ShareBackend {
       if (!s) return null
       const pending = reqs.filter((r) => r.share === shareId && r.status === 'pending' && new Date(r.end_at) > now())
         .map((r) => ({ s: r.start_at, e: r.end_at, k: 'pending' as const }))
-      return { slots: [...s.busy, ...pending], updatedAt: s.updatedAt }
+      return { slots: [...s.busy, ...pending], updatedAt: s.updatedAt, nickname: s.nickname }
     },
     async request(shareId, visitor, r) {
       if (!shares.has(shareId)) throw new Error('lien inconnu')

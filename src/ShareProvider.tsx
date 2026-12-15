@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { uid, useStore } from './store'
 import { useAgenda } from './useAgenda'
 import { busySlots, secret, type RdvRequest } from './share'
+import { DEFAULT_NICK } from './fun'
 import { backend, toCancel, toMove } from './shareClient'
 
 // ---------------------------------------------------------------------------
@@ -16,6 +17,8 @@ interface ShareState {
   error?: string
   lastSync?: Date
   enable: () => void
+  nickname: string
+  setNickname: (n: string) => void
   rotate: () => Promise<void>
   disable: () => Promise<void>
   accept: (r: RdvRequest) => Promise<void>
@@ -62,6 +65,7 @@ export function ShareProvider({ children }: { children: ReactNode }) {
     const t = setTimeout(async () => {
       try {
         await backend.publish(share, busySlots(agenda.items, new Date()))
+        await backend.setNickname(share, share.nickname ?? DEFAULT_NICK)
         setLastSync(new Date())
         await refresh()
       } catch (e) {
@@ -89,6 +93,8 @@ export function ShareProvider({ children }: { children: ReactNode }) {
     pending: requests.filter((r) => r.status === 'pending'),
     error,
     lastSync,
+    nickname: share?.nickname ?? DEFAULT_NICK,
+    setNickname: (n) => update((d) => (d.share ? { ...d, share: { ...d.share, nickname: n.slice(0, 30) } } : d)),
     enable: () => update((d) => ({ ...d, share: { id: secret(), owner: secret() } })),
     rotate: async () => {
       if (!share) return

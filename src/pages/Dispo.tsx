@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { addDays, dayKey, keyToDate, mondayOf } from '../dates'
 import { secret, SHARE_DAYS, slotState, type Slot } from '../share'
 import { backend, type VisitorRequest } from '../shareClient'
+import { ACTIVITIES, activityMotif, DEFAULT_NICK, KONAMI_LENGTH, konamiStep, LINES, pick, STATUS_FUN, swipe, tease } from '../fun'
 
 // Page publique ouverte par le lien partagé : occupé / peut-être / libre, et demande de rendez-vous.
 // Aucune donnée de Paddock ici : seulement les créneaux publiés (sans texte).
@@ -10,7 +11,14 @@ const VISITOR = 'paddock:visiteur'
 const visitor = () => localStorage.getItem(VISITOR) ?? (localStorage.setItem(VISITOR, secret()), localStorage.getItem(VISITOR)!)
 const fmtDay = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 const hm = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-const STATUS = { pending: '⏳ en attente', accepted: '✅ acceptée', refused: '❌ refusée', cancelled: '🚫 annulée', withdrawn: '↩️ retirée' }
+const LEGEND = { free: 'libre', maybe: 'peut-être', busy: 'occupé', pending: 'déjà demandé' }
+const LEGEND_GP = { free: 'piste libre', maybe: 'drapeau jaune', busy: 'au stand', pending: 'en qualif' }
+
+/** Pluie d'emojis (easter egg) */
+function Rain({ emoji }: { emoji: string }) {
+  const [drops] = useState(() => Array.from({ length: 28 }, (_, i) => ({ i, x: Math.random() * 100, d: Math.random() * 0.8, s: 0.8 + Math.random() * 0.8 })))
+  return <div className="rain" aria-hidden>{drops.map((p) => <span key={p.i} style={{ left: `${p.x}%`, animationDelay: `${p.d}s`, fontSize: `${p.s * 24}px` }}>{emoji}</span>)}</div>
+}
 
 /** Morceaux d'un jour (0–24 h) : [début, fin, type] en minutes */
 function daySegments(slots: Slot[], key: string) {
@@ -35,12 +43,31 @@ export default function Dispo({ id }: { id: string }) {
   const [motif, setMotif] = useState('')
   const [message, setMessage] = useState('')
   const [sent, setSent] = useState<string>()
+  const [nick, setNick] = useState(DEFAULT_NICK)
+  const [other, setOther] = useState(false)
+  const [rain, setRain] = useState<{ emoji: string; n: number }>()
+  const [gp, setGp] = useState(false)
+  const [t] = useState(() => ({ seed: Math.random() }))
+  const line = <T,>(l: readonly T[]) => l[Math.floor(t.seed * l.length)]
+  const taps = useRef(0)
+  const konami = useRef(0)
+  const touch = useRef<{ x: number; y: number } | undefined>(undefined)
+  const party = (emoji: string) => { setRain({ emoji, n: Date.now() }); setTimeout(() => setRain(undefined), 3500) }
+  const onTouchStart = (ev: React.TouchEvent) => { const p = ev.touches[0]; touch.current = { x: p.clientX, y: p.clientY } }
+  const onTouchEnd = (ev: React.TouchEvent) => {
+    const a = touch.current, p = ev.changedTouches[0]
+    if (!a) return
+    konami.current = konamiStep(konami.current, swipe(p.clientX - a.x, p.clientY - a.y))
+    if (konami.current === KONAMI_LENGTH) { konami.current = 0; setGp(!gp); party('🏁') }
+  }
+  const tapTitle = () => { if (++taps.current % 7 === 0) party(pick(['⭐', '🏎️', '🧱', '🌸', '💙'])) }
 
   const load = useCallback(async () => {
     try {
       const s = await backend.get(id)
-      if (!s) { setError('Ce lien ne marche plus.'); return }
+      if (!s) { setError('gone'); return }
       setSlots(s.slots)
+      if (s.nickname) setNick(s.nickname)
       setUpdated(s.updatedAt)
       setMine(await backend.mine(id, visitor()))
     } catch (e) {
@@ -49,8 +76,8 @@ export default function Dispo({ id }: { id: string }) {
   }, [id])
   useEffect(() => { void load() }, [load])
 
-  if (error) return <main><h1>Disponibilités</h1><p className="empty">{error}</p></main>
-  if (!slots) return <main><h1>Disponibilités</h1><p className="muted">Chargement…</p></main>
+  if (error) return <main><h1>Oups</h1><p className="empty">{error === 'gone' ? line(LINES.dead) : `⚠️ ${error}`}</p></main>
+  if (!slots) return <main><h1>{DEFAULT_NICK}</h1><p className="muted">{line(LINES.loading)}</p></main>
 
   const today = dayKey(new Date())
   const last = dayKey(addDays(new Date(), SHARE_DAYS))
@@ -60,14 +87,18 @@ export default function Dispo({ id }: { id: string }) {
   const e = date ? new Date(`${date}T${end}`) : null
   const valid = s && e && e > s && s > new Date()
   const state = valid ? slotState(slots, s!, e!) : null
+  const weekOf = (d: Date) => dayKey(mondayOf(d))
+  const sameWeek = s ? mine.filter((r) => (r.status === 'pending' || r.status === 'accepted') && weekOf(new Date(r.start_at)) === weekOf(s)).length : 0
+  const joke = date ? tease({ name, message, start: valid ? s! : undefined, sameWeek }) : null
+  const legend = gp ? LEGEND_GP : LEGEND
 
   const send = async () => {
     if (!valid || state === 'busy' || !name.trim()) return
     try {
       localStorage.setItem('paddock:nom', name.trim())
       await backend.request(id, visitor(), { name: name.trim(), motif: motif.trim(), message: message.trim(), start: s!.toISOString(), end: e!.toISOString() })
-      setSent('Demande envoyée ✅ Tu verras ici si elle est acceptée.')
-      setDate(undefined); setMotif(''); setMessage('')
+      setSent(pick(LINES.sent(nick)))
+      setDate(undefined); setMotif(''); setMessage(''); setOther(false); party('🎉')
       void load()
     } catch (err) {
       setSent(`⚠️ ${(err as Error).message}`)
@@ -75,10 +106,11 @@ export default function Dispo({ id }: { id: string }) {
   }
 
   return (
-    <main className="dispo">
-      <h1>Disponibilités</h1>
-      <p className="muted">Touche un jour pour demander un rendez-vous.{updated && ` Mis à jour le ${new Date(updated).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`}</p>
-      <p className="legend"><i className="free" /> libre <i className="maybe" /> peut-être <i className="busy" /> occupé <i className="pending" /> déjà demandé</p>
+    <main className={`dispo${gp ? ' gp' : ''}`} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      {rain && <Rain key={rain.n} emoji={rain.emoji} />}
+      <h1 onClick={tapTitle}>{gp ? `🏁 Grille de départ de ${nick}` : line(LINES.title(nick))}</h1>
+      <p className="muted">{line(LINES.intro)}{updated && ` Mis à jour le ${new Date(updated).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`}</p>
+      <p className="legend"><i className="free" /> {legend.free} <i className="maybe" /> {legend.maybe} <i className="busy" /> {legend.busy} <i className="pending" /> {legend.pending}</p>
       <div className="row">
         <button disabled={week === 0} onClick={() => setWeek(week - 1)}>‹</button>
         <strong className="grow center">Semaine du {monday.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</strong>
@@ -93,38 +125,47 @@ export default function Dispo({ id }: { id: string }) {
             <span className="dispo-bar">
               {!off && daySegments(slots, k).map((x, i) => <i key={i} className={x.k} style={{ left: `${(x.a / 1440) * 100}%`, width: `${((x.b - x.a) / 1440) * 100}%` }} />)}
             </span>
-            {!off && <small className="muted">{daySegments(slots, k).map((x) => `${{ busy: 'occupé', maybe: 'peut-être', pending: 'déjà demandé' }[x.k]} ${hm(new Date(keyToDate(k).getTime() + x.a * 60000))}–${x.b >= 1440 ? '24:00' : hm(new Date(keyToDate(k).getTime() + x.b * 60000))}`).join(' · ') || 'libre toute la journée'}</small>}
+            {!off && <small className="muted">{daySegments(slots, k).map((x) => `${legend[x.k]} ${hm(new Date(keyToDate(k).getTime() + x.a * 60000))}–${x.b >= 1440 ? '24:00' : hm(new Date(keyToDate(k).getTime() + x.b * 60000))}`).join(' · ') || LINES.freeDay[(days.indexOf(k) + Math.floor(t.seed * 4)) % LINES.freeDay.length]}</small>}
           </button>
         )
       })}
 
       {date && (
         <form className="card stack" onSubmit={(ev) => (ev.preventDefault(), void send())}>
-          <strong>Demander un rendez-vous · {fmtDay.format(keyToDate(date))}</strong>
+          <strong>{line(LINES.form(nick))} · {fmtDay.format(keyToDate(date))}</strong>
           <div className="row">
             <label className="grow">De <input type="time" step={900} value={start} onChange={(ev) => setStart(ev.target.value)} /></label>
             <label className="grow">à <input type="time" step={900} value={end} onChange={(ev) => setEnd(ev.target.value)} /></label>
           </div>
-          {state === 'busy' && <small className="danger">Déjà occupé sur ce créneau, choisis un autre horaire.</small>}
-          {state === 'pending' && <small className="muted">Quelqu'un a déjà demandé ce créneau : tu peux quand même envoyer ta demande, elle sera étudiée.</small>}
-          {state === 'maybe' && <small className="muted">Peut-être disponible sur ce créneau : la demande sera étudiée.</small>}
-          {!valid && <small className="muted">Choisis une heure de fin après le début, dans le futur.</small>}
-          <input required maxLength={60} value={name} onChange={(ev) => setName(ev.target.value)} placeholder="Ton nom" />
-          <input maxLength={80} value={motif} onChange={(ev) => setMotif(ev.target.value)} placeholder="Motif (ex. café, appel…)" />
-          <textarea maxLength={500} value={message} onChange={(ev) => setMessage(ev.target.value)} placeholder="Message (facultatif)" />
-          <button disabled={!valid || state === 'busy' || !name.trim()}>Envoyer la demande</button>
+          {state === 'busy' && <small className="danger">{line(LINES.busy)}</small>}
+          {state === 'pending' && <small className="muted">{line(LINES.pending)}</small>}
+          {state === 'maybe' && <small className="muted">{line(LINES.maybe)}</small>}
+          {!valid && <small className="muted">{LINES.invalid[0]}</small>}
+          <label>C'est qui ? <input required maxLength={60} value={name} onChange={(ev) => setName(ev.target.value)} placeholder="Ton prénom, ton blaze…" /></label>
+          <span>On fait quoi ? <small className="muted">(facultatif)</small></span>
+          <div className="chips wrap">
+            {ACTIVITIES.map((a) => {
+              const m = activityMotif(a)
+              return <button type="button" key={a.label} className={!other && motif === m ? 'on' : ''} onClick={() => { setOther(false); setMotif(motif === m ? '' : m) }}>{m}</button>
+            })}
+            <button type="button" className={other ? 'on' : ''} onClick={() => { setOther(!other); setMotif('') }}>✏️ Autre</button>
+          </div>
+          {other && <input maxLength={80} value={motif} onChange={(ev) => setMotif(ev.target.value)} placeholder="Dis-moi tout" autoFocus />}
+          <textarea maxLength={500} value={message} onChange={(ev) => setMessage(ev.target.value)} placeholder="Un petit mot ? (facultatif)" />
+          {joke && <small className="tease">{joke}</small>}
+          <button disabled={!valid || state === 'busy' || !name.trim()}>{line(LINES.send)}</button>
         </form>
       )}
       {sent && <p>{sent}</p>}
 
       {mine.length > 0 && (
         <>
-          <h2 className="day">Mes demandes</h2>
+          <h2 className="day">{line(LINES.mine)}</h2>
           <ul className="tasks">
             {mine.map((r) => (
               <li key={r.id}>
                 <span className="grow">{r.motif || 'Rendez-vous'}<small className="muted" style={{ display: 'block' }}>{new Date(r.start_at).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} → {hm(new Date(r.end_at))}</small></span>
-                {STATUS[r.status]}{r.moved && r.status === 'accepted' && <small className="muted" style={{ display: 'block' }}>🕒 horaire modifié</small>}
+                {STATUS_FUN[r.status]}{r.moved && r.status === 'accepted' && <small className="muted" style={{ display: 'block' }}>🕒 horaire modifié</small>}
                 {r.status === 'pending' && <button className="link danger" onClick={async () => { await backend.withdraw(id, visitor(), r.id); void load() }}>Retirer</button>}
               </li>
             ))}

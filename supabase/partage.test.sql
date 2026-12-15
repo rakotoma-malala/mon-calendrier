@@ -64,6 +64,15 @@ do $$ begin
   if not (select moved from public.visitor_requests('lien-aaaaaaaaaaaaaaaa','v-1111111111111111') where motif = 'café') then raise exception 'déplacement invisible pour la personne'; end if;
   if (select count(*) from public.visitor_requests('lien-aaaaaaaaaaaaaaaa','v-1111111111111111') where moved) <> 1 then raise exception 'une demande non acceptée a été déplacée'; end if;
 end $$;
+select public.set_nickname('lien-aaaaaaaaaaaaaaaa', 'cle-bbbbbbbbbbbbbbbbbb', '  Mololo  ');
+do $$ begin
+  if (select nickname from public.get_share('lien-aaaaaaaaaaaaaaaa')) <> 'Mololo' then raise exception 'surnom non publié'; end if;
+  begin
+    perform public.set_nickname('lien-aaaaaaaaaaaaaaaa', 'mauvaise-cle-xxxxxxxxxx', 'Pirate');
+    raise exception 'surnom changé sans la clé';
+  exception when others then if sqlerrm <> 'non autorisé' then raise; end if;
+  end;
+end $$;
 select public.rotate_share('lien-aaaaaaaaaaaaaaaa', 'cle-bbbbbbbbbbbbbbbbbb', 'nouveau-cccccccccccccccc');
 do $$ begin
   if exists (select 1 from public.get_share('lien-aaaaaaaaaaaaaaaa')) then raise exception 'l''ancien lien marche encore'; end if;

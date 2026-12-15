@@ -250,3 +250,11 @@ html, body { overscroll-behavior-y: none; }
 .cine-toggle { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: none; border-radius: 0; padding: 8px 0; color: var(--muted); font-size: 14px; }
 .cine-item { padding: 4px 0; font-size: 14px; }
 .tt-toggle { margin: 6px 0 10px; }
+.rain { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 50; }
+.rain span { position: absolute; top: -40px; animation: rain-fall 2.6s ease-in forwards; }
+@keyframes rain-fall { to { transform: translateY(110vh) rotate(200deg); opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .rain span { animation: rain-fade 2s ease forwards; top: 40%; } }
+@keyframes rain-fade { from { opacity: 1; } to { opacity: 0; } }
+.tease { color: var(--accent, #e8590c); font-weight: 600; }
+.dispo.gp .dispo-bar { background: repeating-conic-gradient(#0002 0 25%, transparent 0 50%) 0 0 / 10px 10px; }
+.dispo h1, .dispo h2.day { text-transform: none; }

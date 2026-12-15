@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useShare } from './ShareProvider'
 import { shareUrl } from './share'
+import { requestHeadline } from './fun'
 
 const fmt = (iso: string) => new Date(iso).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const time = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
@@ -25,12 +26,12 @@ export function RequestsBanner() {
           {share.pending.map((r) => (
             <li key={r.id} style={{ flexWrap: 'wrap' }}>
               <span className="grow">
-                <b>{r.name}</b>{r.motif ? ` · ${r.motif}` : ''}
+                <b>{requestHeadline(r.name, r.motif)}</b>
                 <small className="muted" style={{ display: 'block' }}>{fmt(r.start_at)} → {time(r.end_at)}</small>
                 {r.message && <small className="muted" style={{ display: 'block', whiteSpace: 'pre-wrap' }}>« {r.message} »</small>}
               </span>
-              <button disabled={busy === r.id} onClick={() => act(r.id, () => share.accept(r))}>✅ Accepter</button>
-              <button className="link danger" disabled={busy === r.id} onClick={() => act(r.id, () => share.refuse(r))}>Refuser</button>
+              <button disabled={busy === r.id} onClick={() => act(r.id, () => share.accept(r))}>Let's go 🚀</button>
+              <button className="link danger" disabled={busy === r.id} onClick={() => act(r.id, () => share.refuse(r))}>Flemme 😴</button>
             </li>
           ))}
         </ul>
@@ -59,6 +60,7 @@ export function ShareSettings() {
   return (
     <div className="card stack">
       <span>🔗 Mon lien de partage</span>
+      <label>Surnom affiché <input maxLength={30} value={share.nickname} onChange={(e) => share.setNickname(e.target.value)} /></label>
       <input readOnly value={url} onFocus={(e) => e.target.select()} />
       <div className="row">
         <button className="grow" onClick={() => run(async () => {
@@ -77,7 +79,7 @@ export function ShareSettings() {
           <summary className="muted">Demandes traitées</summary>
           <ul className="tasks">
             {share.requests.filter((r) => r.status !== 'pending').map((r) => (
-              <li key={r.id}><span className="grow">{r.name}{r.motif ? ` · ${r.motif}` : ''}<small className="muted" style={{ display: 'block' }}>{fmt(r.start_at)}</small></span>
+              <li key={r.id}><span className="grow">{requestHeadline(r.name, r.motif)}<small className="muted" style={{ display: 'block' }}>{fmt(r.start_at)}</small></span>
                 {{ accepted: '✅ acceptée', refused: '❌ refusée', cancelled: '🚫 annulée', withdrawn: '↩️ retirée', pending: '' }[r.status]}</li>
             ))}
           </ul>
