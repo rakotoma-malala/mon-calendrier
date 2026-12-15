@@ -37,9 +37,9 @@ export default function Dispo({ id }: { id: string }) {
 
   const load = useCallback(async () => {
     try {
-      const [s] = await rpc<{ busy: Slot[]; updated_at: string }[]>('get_share', { p_share: id })
+      const [s] = await rpc<{ busy: Slot[]; pending?: Slot[]; updated_at: string }[]>('get_share', { p_share: id })
       if (!s) { setError('Ce lien ne marche plus.'); return }
-      setSlots(s.busy)
+      setSlots([...s.busy, ...(s.pending ?? [])])
       setUpdated(s.updated_at)
       setMine(await rpc<RdvRequest[]>('visitor_requests', { p_share: id, p_visitor: visitor() }))
     } catch (e) {
@@ -77,7 +77,7 @@ export default function Dispo({ id }: { id: string }) {
     <main className="dispo">
       <h1>Disponibilités</h1>
       <p className="muted">Touche un jour pour demander un rendez-vous.{updated && ` Mis à jour le ${new Date(updated).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`}</p>
-      <p className="legend"><i className="free" /> libre <i className="maybe" /> peut-être <i className="busy" /> occupé</p>
+      <p className="legend"><i className="free" /> libre <i className="maybe" /> peut-être <i className="busy" /> occupé <i className="pending" /> déjà demandé</p>
       <div className="row">
         <button disabled={week === 0} onClick={() => setWeek(week - 1)}>‹</button>
         <strong className="grow center">Semaine du {monday.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</strong>
@@ -92,7 +92,7 @@ export default function Dispo({ id }: { id: string }) {
             <span className="dispo-bar">
               {!off && daySegments(slots, k).map((x, i) => <i key={i} className={x.k} style={{ left: `${(x.a / 1440) * 100}%`, width: `${((x.b - x.a) / 1440) * 100}%` }} />)}
             </span>
-            {!off && <small className="muted">{daySegments(slots, k).map((x) => `${x.k === 'busy' ? 'occupé' : 'peut-être'} ${hm(new Date(keyToDate(k).getTime() + x.a * 60000))}–${x.b >= 1440 ? '24:00' : hm(new Date(keyToDate(k).getTime() + x.b * 60000))}`).join(' · ') || 'libre toute la journée'}</small>}
+            {!off && <small className="muted">{daySegments(slots, k).map((x) => `${{ busy: 'occupé', maybe: 'peut-être', pending: 'déjà demandé' }[x.k]} ${hm(new Date(keyToDate(k).getTime() + x.a * 60000))}–${x.b >= 1440 ? '24:00' : hm(new Date(keyToDate(k).getTime() + x.b * 60000))}`).join(' · ') || 'libre toute la journée'}</small>}
           </button>
         )
       })}
@@ -105,6 +105,7 @@ export default function Dispo({ id }: { id: string }) {
             <label className="grow">à <input type="time" step={900} value={end} onChange={(ev) => setEnd(ev.target.value)} /></label>
           </div>
           {state === 'busy' && <small className="danger">Déjà occupé sur ce créneau, choisis un autre horaire.</small>}
+          {state === 'pending' && <small className="muted">Quelqu'un a déjà demandé ce créneau : tu peux quand même envoyer ta demande, elle sera étudiée.</small>}
           {state === 'maybe' && <small className="muted">Peut-être disponible sur ce créneau : la demande sera étudiée.</small>}
           {!valid && <small className="muted">Choisis une heure de fin après le début, dans le futur.</small>}
           <input required maxLength={60} value={name} onChange={(ev) => setName(ev.target.value)} placeholder="Ton nom" />

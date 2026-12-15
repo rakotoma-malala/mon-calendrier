@@ -9,7 +9,7 @@ export const SUPABASE_URL = 'https://jdaeruftklomlxphxwbj.supabase.co'
 export const SUPABASE_KEY = 'sb_publishable_jOEkj9-Jlz8YDcLaI3-3Pg_zXkrTzwt' // clé publique, faite pour être publiée
 export const SHARE_DAYS = 28
 
-export type SlotKind = 'busy' | 'maybe'
+export type SlotKind = 'busy' | 'maybe' | 'pending'
 export interface Slot { s: string; e: string; k: SlotKind }
 
 export interface RdvRequest {
@@ -66,7 +66,7 @@ export function busySlots(items: AgendaItem[], now: Date, days = SHARE_DAYS): Sl
 }
 
 /** État d'un créneau demandé : chevauche de l'occupé, du peut-être, ou libre */
-export function slotState(slots: Slot[], s: Date, e: Date): 'busy' | 'maybe' | 'free' {
+export function slotState(slots: Slot[], s: Date, e: Date): 'busy' | 'pending' | 'maybe' | 'free' {
   const hit = slots.filter((x) => new Date(x.s) < e && new Date(x.e) > s)
-  return hit.some((x) => x.k === 'busy') ? 'busy' : hit.length ? 'maybe' : 'free'
+  return hit.some((x) => x.k === 'busy') ? 'busy' : hit.some((x) => x.k === 'pending') ? 'pending' : hit.length ? 'maybe' : 'free'
 }

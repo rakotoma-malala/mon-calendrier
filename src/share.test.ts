@@ -31,3 +31,11 @@ describe('partage occupé / libre', () => {
     expect(slotState(slots, new Date('2026-12-17T10:00'), new Date('2026-12-17T11:00'))).toBe('free')
   })
 })
+
+describe('créneau déjà demandé', () => {
+  it('pending passe avant peut-être, après occupé', () => {
+    const s = [{ s: '2026-12-16T18:00:00.000Z', e: '2026-12-16T19:00:00.000Z', k: 'pending' as const }]
+    expect(slotState(s, new Date('2026-12-16T18:30:00Z'), new Date('2026-12-16T19:30:00Z'))).toBe('pending')
+    expect(slotState(s, new Date('2026-12-16T19:00:00Z'), new Date('2026-12-16T20:00:00Z'))).toBe('free')
+  })
+})

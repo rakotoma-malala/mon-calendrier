@@ -224,3 +224,4 @@ label.grow input { flex: 1; }
 .maybe { background: repeating-linear-gradient(45deg, #f3c969 0 4px, #d8f5dd 4px 8px); }
 .hours { display: flex; justify-content: space-between; font-size: 11px; opacity: .6; padding: 0 8px; }
 .danger { color: #d33; }
+.pending { background: repeating-linear-gradient(-45deg, #b9bec4 0 4px, #e3e6e9 4px 8px); }

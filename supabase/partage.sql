@@ -75,10 +75,15 @@ begin
   update requests set status = p_status where id = p_id and share_id = p_share;
 end $$;
 
--- Page partagée : créneaux occupés
-create or replace function public.get_share(p_share text) returns table (busy jsonb, updated_at timestamptz)
+-- Page partagée : créneaux occupés + créneaux déjà demandés (sans nom ni motif)
+drop function if exists public.get_share(text);
+create function public.get_share(p_share text) returns table (busy jsonb, pending jsonb, updated_at timestamptz)
 language sql stable security definer set search_path = public as
-$$ select s.busy, s.updated_at from shares s where s.id = p_share $$;
+$$ select s.busy,
+     coalesce((select jsonb_agg(jsonb_build_object('s', r.start_at, 'e', r.end_at, 'k', 'pending') order by r.start_at)
+               from requests r where r.share_id = s.id and r.status = 'pending' and r.end_at > now()), '[]'::jsonb),
+     s.updated_at
+   from shares s where s.id = p_share $$;
 
 -- Page partagée : demander un créneau (renvoie l'id de la demande)
 create or replace function public.request_slot(p_share text, p_name text, p_motif text, p_message text,
