@@ -275,9 +275,10 @@ html, body { overscroll-behavior-y: none; }
 .dispo-dot { width: 6px; height: 6px; border-radius: 50%; background: #ccc; }
 .dispo-dot.n1 { background: #f5c26b; } .dispo-dot.n2 { background: #9bd88f; } .dispo-dot.n3 { background: #2fb344; }
 .dispo-dayname { text-transform: capitalize; font-size: 20px; margin: 12px 0 8px; }
-.dispo-pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
-.dispo-pills button { padding: 12px 0; border-radius: 12px; background: #e6f8ea; border-color: #bfe8c8; color: #1c1c1e; font-weight: 600; }
+.dispo-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.dispo-pills button { display: grid; gap: 2px; padding: 10px 0; border-radius: 12px; background: #e6f8ea; border-color: #bfe8c8; color: #1c1c1e; font-weight: 600; }
 .dispo-pills .maybe { background: #fdf3d3; border-color: #f2dc95; }
 .dispo-pills .pending { background: #e5eafb; border-color: #c4cff3; }
 .dispo-pills .on { outline: 2px solid var(--fg); }
 .dispo-empty { text-align: center; padding: 24px; font-size: 16px; color: var(--muted); }
+.dispo-pills small { font-size: 11px; font-weight: 500; opacity: .7; }

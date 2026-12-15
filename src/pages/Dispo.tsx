@@ -12,18 +12,28 @@ const VISITOR = 'paddock:visiteur'
 const visitor = () => localStorage.getItem(VISITOR) ?? (localStorage.setItem(VISITOR, secret()), localStorage.getItem(VISITOR)!)
 const fmtDow = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' })
 const pad = (n: number) => String(n).padStart(2, '0')
-/** Heures pleines de 8h à 23h encore à venir, avec leur état (libre, peut-être, déjà demandé, occupé) */
-function openHours(slots: Slot[], key: string) {
+const hhmm = (m: number) => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`
+/**
+ * Blocs de 4 h (0h, 4h, 8h, 12h, 16h, 20h). Pour chacun : la plus longue plage non occupée encore à venir
+ * (arrondie au quart d'heure), son état le plus prudent, et si elle couvre tout le bloc.
+ */
+function openBlocks(slots: Slot[], key: string) {
   const seg = daySegments(slots, key)
-  const now = new Date()
-  const rank = { busy: 3, pending: 2, maybe: 1 } as const
-  return Array.from({ length: 16 }, (_, i) => 8 + i)
-    .filter((h) => new Date(`${key}T${pad(h)}:00`) > now)
-    .map((h) => {
-      const over = seg.filter((x) => x.a < (h + 1) * 60 && x.b > h * 60).map((x) => x.k)
-      const k = over.sort((a, b) => rank[b] - rank[a])[0] ?? 'free'
-      return { h, k }
-    })
+  const d0 = keyToDate(key).getTime()
+  const nowM = Math.ceil((Date.now() - d0) / 60000 / 15) * 15
+  const rank = { pending: 2, maybe: 1 } as const
+  return [0, 4, 8, 12, 16, 20].flatMap((h) => {
+    const a0 = h * 60, b0 = a0 + 240
+    let spans: [number, number][] = [[Math.max(a0, nowM), b0]]
+    for (const x of seg.filter((x) => x.k === 'busy')) {
+      spans = spans.flatMap(([a, b]) => (x.b <= a || x.a >= b ? [[a, b]] : [[a, Math.min(b, x.a)], [Math.max(a, x.b), b]]) as [number, number][])
+    }
+    spans = spans.map(([a, b]) => [Math.ceil(a / 15) * 15, Math.floor(b / 15) * 15] as [number, number]).filter(([a, b]) => b - a >= 30)
+    if (!spans.length) return []
+    const [a, b] = spans.sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]))[0]
+    const k = seg.filter((x) => x.k !== 'busy' && x.a < b && x.b > a).map((x) => x.k as 'pending' | 'maybe').sort((x, y) => rank[y] - rank[x])[0] ?? 'free'
+    return [{ h, a, b, k, full: a === a0 && b === b0 }]
+  })
 }
 const fmtDay = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 const hm = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
@@ -194,11 +204,11 @@ export default function Dispo({ id }: { id: string }) {
       <div className="dispo-strip">
         {days.map((k) => {
           const d = keyToDate(k)
-          const n = openHours(slots, k).filter((x) => x.k !== 'busy').length
+          const n = openBlocks(slots, k).reduce((t, x) => t + (x.b - x.a) / 60, 0)
           return (
             <button key={k} className={k === sel ? 'on' : ''} onClick={() => choose(k)}>
               <small>{fmtDow.format(d)}</small><b>{d.getDate()}</b>
-              <i className={`dispo-dot n${n > 8 ? 3 : n > 3 ? 2 : n ? 1 : 0}`} />
+              <i className={`dispo-dot n${n > 12 ? 3 : n > 5 ? 2 : n ? 1 : 0}`} />
               {(raceNote(sports, k, nick) || dateEgg(k, '', nick)?.startsWith('🎂')) && <em>{dateEgg(k, '', nick)?.startsWith('🎂') ? '🎂' : '🏁'}</em>}
             </button>
           )
@@ -207,10 +217,14 @@ export default function Dispo({ id }: { id: string }) {
       <h2 className="dispo-dayname">{fmtDay.format(keyToDate(sel))}</h2>
       {raceNote(sports, sel, nick) && <p className="muted">{raceNote(sports, sel, nick)}</p>}
       {(() => {
-        const hours = openHours(slots, sel).filter((x) => x.k !== 'busy')
-        return hours.length ? (
+        const blocks = openBlocks(slots, sel)
+        return blocks.length ? (
           <>
-            <div className="dispo-pills">{hours.map((x) => <button key={x.h} className={`${x.k}${date === sel && start === `${pad(x.h)}:00` ? ' on' : ''}`} onClick={() => choose(sel, `${pad(x.h)}:00`, `${pad(x.h + 1)}:00`)}>{pad(x.h)}h</button>)}</div>
+            <div className="dispo-pills">{blocks.map((x) => (
+              <button key={x.h} className={`${x.k}${date === sel && start === hhmm(x.a) ? ' on' : ''}`} onClick={() => choose(sel, hhmm(x.a), x.b >= 1440 ? '23:59' : hhmm(x.b))}>
+                {pad(x.h)}h<small>{x.full ? `→ ${pad((x.h + 4) % 24)}h` : `${hhmm(x.a)}–${x.b >= 1440 ? '24:00' : hhmm(x.b)}`}</small>
+              </button>
+            ))}</div>
             <p className="legend"><i className="free" /> {legend.free} <i className="maybe" /> {legend.maybe} <i className="pending" /> {legend.pending}</p>
           </>
         ) : <p className="dispo-empty">😴 {line(LINES.busy)}</p>
