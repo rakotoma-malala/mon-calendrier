@@ -27,43 +27,32 @@ async function f1() {
 /* ---------- MotoGP ---------- */
 async function motogp() {
   const base = 'https://api.motogp.pulselive.com/motogp/v1/results'
-  const seasons = await get(`${base}/seasons`)
-  const season = seasons.find((s) => s.current) ?? seasons.sort((a, b) => b.year - a.year)[0]
-  const cats = await get(`${base}/categories?seasonUuid=${season.id}`)
-  const cat = cats.find((c) => /^motogp/i.test(c.name))
-  // L'ancienne adresse répond 410 : on essaie les variantes connues de l'API.
-  let st
   const v2 = 'https://api.motogp.pulselive.com/motogp/v2/results/world-standings'
-  for (const u of [
-    `${v2}?seasonUuid=${season.id}&categoryUuid=${cat.id}`,
-    `${v2}?season=${season.id}&category=${cat.id}`,
-    `${v2}?seasonUuid=${season.id}&categoryUuid=${cat.id}&type=rider`,
-    `${v2}?year=${season.year}&category=MotoGP`,
-  ]) {
-    try { st = await get(u); dbg('motogp ok', { u, keys: Object.keys(st), sample: JSON.stringify(st).slice(0, 1200) }); break } catch (e) { dbg('motogp ko', e.message) }
+  const seasons = (await get(`${base}/seasons`)).sort((a, b) => b.year - a.year)
+  // Saison en cours, ou la précédente si la nouvelle n'a pas encore de résultats (hiver)
+  for (const season of seasons.filter((s) => s.year <= new Date().getUTCFullYear() + 1).slice(0, 2)) {
+    const cats = await get(`${base}/categories?seasonUuid=${season.id}`)
+    const cat = cats.find((c) => /^motogp/i.test(c.name))
+    if (!cat) continue
+    const types = {}
+    for (const t of ['rider', 'team', 'constructor']) {
+      try {
+        const j = await get(`${v2}?season=${season.id}&category=${cat.id}&type=${t}`)
+        const list = Array.isArray(j) ? j : j.classification ?? Object.values(j).find(Array.isArray) ?? []
+        dbg(`motogp ${season.year} ${t}`, { keys: Array.isArray(j) ? 'array' : Object.keys(j), first: list[0] })
+        types[t] = list
+      } catch (e) { dbg(`motogp ${t}`, e.message) }
+    }
+    if (!types.rider?.length) continue
+    const name = (x) => x.rider?.full_name ?? x.rider?.name ?? x.name ?? x.full_name
+    return {
+      season: season.year,
+      riders: types.rider.map((x, i) => ({ pos: x.position ?? i + 1, name: name(x), team: x.team?.name, bike: x.constructor?.name, pts: x.points ?? x.total_points })),
+      teams: (types.team ?? []).map((x, i) => ({ pos: x.position ?? i + 1, name: x.team?.name ?? x.name, pts: x.points ?? x.total_points })),
+      constructors: (types.constructor ?? []).map((x, i) => ({ pos: x.position ?? i + 1, name: x.constructor?.name ?? x.name, pts: x.points ?? x.total_points })),
+    }
   }
-  if (st && !st.classification) for (const k of Object.keys(st)) if (Array.isArray(st[k]) && st[k][0]?.points !== undefined) st.classification = st[k]
-  if (!st) throw new Error('aucune adresse de classement MotoGP ne répond')
-  dbg('motogp standings', st.classification?.[0])
-  const riders = (st.classification ?? []).map((x) => ({
-    pos: x.position, name: x.rider?.full_name, team: x.team?.name, bike: x.constructor?.name, pts: x.points,
-  }))
-  // Classement équipes : somme des points des pilotes de l'équipe
-  const sum = (key) => Object.entries(riders.reduce((m, r) => (r[key] ? ((m[r[key]] = (m[r[key]] ?? 0) + (r.pts ?? 0)), m) : m), {}))
-    .sort((a, b) => b[1] - a[1]).map(([name, pts], i) => ({ pos: i + 1, name, pts }))
-  // Constructeurs : endpoint dédié si disponible, sinon on l'omet (le calcul officiel ne retient que le meilleur pilote par course)
-  let bikes = null
-  for (const t of ['constructor', 'constructors']) {
-    try {
-      const c = await get(`${v2}?seasonUuid=${season.id}&categoryUuid=${cat.id}&type=${t}`)
-      dbg(`motogp ${t}`, c.classification?.[0])
-      if (c.classification?.[0]?.constructor && !c.classification[0].rider) {
-        bikes = c.classification.map((x) => ({ pos: x.position, name: x.constructor.name, pts: x.points }))
-        break
-      }
-    } catch (e) { dbg(`motogp ${t} err`, e.message) }
-  }
-  return { season: season.year, riders, teams: sum('team'), constructors: bikes }
+  throw new Error('classement MotoGP introuvable')
 }
 
 /* ---------- Foot (ESPN) ---------- */
@@ -151,7 +140,7 @@ async function foot() {
   await step('ligue1', () => table('fra.1'))
   await step('ldc', () => table('uefa.champions'))
   await step('ldcTree', async () => bracket((await scoreboard('uefa.champions', new Date(Date.UTC(y + 1, 0, 15)), to)), roundLabel))
-  await step('cdf', async () => bracket(await scoreboard('fra.coupe_de_france', from, to), roundLabel))
+  await step('cdf', async () => bracket(await scoreboard('fra.coupe_de_france', new Date(Date.UTC(y, 10, 1)), to), (m) => (/seventh|eighth/.test(m.round) ? null : roundLabel(m))))
   await step('psg', async () => {
     const [past, next] = await Promise.all([get(`${ESPN}/site/v2/sports/soccer/all/teams/160/schedule`), get(`${ESPN}/site/v2/sports/soccer/all/teams/160/schedule?fixture=true`).catch(() => ({}))])
     dbg('psg schedule', past.events?.[0]?.competitions?.[0]?.competitors?.[0])
@@ -212,7 +201,7 @@ for (const [k, fn] of Object.entries({ f1, motogp, foot, news })) {
 }
 const short = (v) => JSON.stringify(v)?.slice(0, 300)
 console.log(`  F1 : ${data.f1?.drivers?.length} pilotes, ${data.f1?.teams?.length} écuries · 1er ${short(data.f1?.drivers?.[0])}`)
-console.log(`  MotoGP : ${data.motogp?.riders?.length} pilotes, ${data.motogp?.teams?.length} équipes, constructeurs ${data.motogp?.constructors?.length ?? 'non dispo'} · 1er ${short(data.motogp?.riders?.[0])}`)
+console.log(`  MotoGP ${data.motogp?.season} : ${data.motogp?.riders?.length} pilotes, ${data.motogp?.teams?.length} équipes, ${data.motogp?.constructors?.length} constructeurs · ${short([data.motogp?.riders?.[0], data.motogp?.teams?.[0], data.motogp?.constructors?.[0]])}`)
 console.log(`  L1 : ${data.foot?.ligue1?.length} · 1er ${short(data.foot?.ligue1?.[0])}`)
 console.log(`  LDC : ${data.foot?.ldc?.length} · arbre ${short(data.foot?.ldcTree?.map((r) => `${r.name}:${r.ties.length}`))}`)
 console.log(`  CDF : ${short(data.foot?.cdf?.map((r) => `${r.name}:${r.ties.length}`))}`)
