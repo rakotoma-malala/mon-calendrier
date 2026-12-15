@@ -33,24 +33,16 @@ async function motogp() {
   const cat = cats.find((c) => /^motogp/i.test(c.name))
   // L'ancienne adresse répond 410 : on essaie les variantes connues de l'API.
   let st
+  const v2 = 'https://api.motogp.pulselive.com/motogp/v2/results/world-standings'
   for (const u of [
-    `https://api.motogp.pulselive.com/motogp/v2/results/standings?seasonUuid=${season.id}&categoryUuid=${cat.id}`,
-    `https://api.pulselive.motogp.com/motogp/v1/results/standings?seasonUuid=${season.id}&categoryUuid=${cat.id}`,
-    `https://api.pulselive.motogp.com/motogp/v2/results/standings?seasonUuid=${season.id}&categoryUuid=${cat.id}`,
-    `${base}/world-standings?seasonUuid=${season.id}&categoryUuid=${cat.id}`,
+    `${v2}?seasonUuid=${season.id}&categoryUuid=${cat.id}`,
+    `${v2}?season=${season.id}&category=${cat.id}`,
+    `${v2}?seasonUuid=${season.id}&categoryUuid=${cat.id}&type=rider`,
+    `${v2}?year=${season.year}&category=MotoGP`,
   ]) {
-    try { st = await get(u); dbg('motogp ok', { u, keys: Object.keys(st), first: (st.classification ?? st)[0] }); break } catch (e) { dbg('motogp ko', e.message) }
+    try { st = await get(u); dbg('motogp ok', { u, keys: Object.keys(st), sample: JSON.stringify(st).slice(0, 1200) }); break } catch (e) { dbg('motogp ko', e.message) }
   }
-  if (!st && DEBUG) {
-    const ev = await get(`https://api.motogp.pulselive.com/motogp/v1/results/events?seasonUuid=${season.id}&isFinished=true`).catch((e) => (dbg('mgp events', e.message), []))
-    dbg('mgp events', { n: ev.length, first: ev[0] && { id: ev[0].id, name: ev[0].name } })
-    if (ev[0]) {
-      const ss = await get(`https://api.motogp.pulselive.com/motogp/v1/results/sessions?eventUuid=${ev[ev.length - 1].id}&categoryUuid=${cat.id}`).catch((e) => (dbg('mgp sessions', e.message), []))
-      dbg('mgp sessions', ss.map?.((x) => [x.id, x.type, x.number]))
-      const rac = ss.find?.((x) => x.type === 'RAC')
-      if (rac) { const c = await get(`https://api.motogp.pulselive.com/motogp/v1/results/session/${rac.id}/classification?test=false`).catch((e) => ({ err: e.message })); dbg('mgp classif', c.err ?? { keys: Object.keys(c), first: c.classification?.[0] }) }
-    }
-  }
+  if (st && !st.classification) for (const k of Object.keys(st)) if (Array.isArray(st[k]) && st[k][0]?.points !== undefined) st.classification = st[k]
   if (!st) throw new Error('aucune adresse de classement MotoGP ne répond')
   dbg('motogp standings', st.classification?.[0])
   const riders = (st.classification ?? []).map((x) => ({
@@ -63,7 +55,7 @@ async function motogp() {
   let bikes = null
   for (const t of ['constructor', 'constructors']) {
     try {
-      const c = await get(`${base}/standings?seasonUuid=${season.id}&categoryUuid=${cat.id}&type=${t}`)
+      const c = await get(`${v2}?seasonUuid=${season.id}&categoryUuid=${cat.id}&type=${t}`)
       dbg(`motogp ${t}`, c.classification?.[0])
       if (c.classification?.[0]?.constructor && !c.classification[0].rider) {
         bikes = c.classification.map((x) => ({ pos: x.position, name: x.constructor.name, pts: x.points }))
@@ -93,11 +85,11 @@ async function table(league) {
 
 const ymd = (d) => d.toISOString().slice(0, 10).replace(/-/g, '')
 async function scoreboard(league, from, to) {
-  // ESPN refuse les longues périodes : on demande mois par mois
+  // ESPN : une requête par mois (format AAAAMM ; les périodes « du … au … » sont refusées)
   const ev = []
-  for (let d = new Date(from); d < to; d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))) {
-    const end = new Date(Math.min(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0), to.getTime()))
-    const j = await get(`${ESPN}/site/v2/sports/soccer/${league}/scoreboard?dates=${ymd(d)}-${ymd(end)}&limit=200`).catch((e) => (dbg(`${league} mois`, e.message), {}))
+  for (let d = new Date(from); d <= to; d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))) {
+    const ym = `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}`
+    const j = await get(`${ESPN}/site/v2/sports/soccer/${league}/scoreboard?dates=${ym}`).catch((e) => (dbg(`${league} ${ym}`, e.message), {}))
     ev.push(...(j.events ?? []))
   }
   dbg(`${league} scoreboard`, { n: ev.length, slugs: [...new Set(ev.map((e) => e.season?.slug))], notes: [...new Set(ev.map((e) => e.competitions?.[0]?.notes?.[0]?.headline))].slice(0, 20), type: ev[0]?.competitions?.[0]?.type, leg: ev[0]?.competitions?.[0]?.leg, series: ev[0]?.competitions?.[0]?.series })
@@ -106,21 +98,18 @@ async function scoreboard(league, from, to) {
     const [h, a] = [c.competitors?.find((x) => x.homeAway === 'home'), c.competitors?.find((x) => x.homeAway === 'away')]
     return {
       date: e.date, round: e.season?.slug ?? '', note: c.notes?.[0]?.headline ?? '', done: e.status?.type?.completed ?? false,
-      home: h?.team?.shortDisplayName ?? h?.team?.displayName, away: a?.team?.shortDisplayName ?? a?.team?.displayName,
-      hs: h?.score, as: a?.score, hw: h?.winner, aw: a?.winner, pens: c.shootout ? `${h?.shootoutScore ?? ''}-${a?.shootoutScore ?? ''}` : undefined,
+      home: h?.team?.displayName, away: a?.team?.displayName,
+      hs: h?.score, as: a?.score, hw: h?.winner, aw: a?.winner, 
     }
   })
 }
 
-// Phases à élimination directe, dans l'ordre
-const ROUNDS = [
-  [/32|1-16|round-of-64|first|premier|1er|round-1|7e|8e tour|7th|8th/i, '32es / tours préliminaires'],
-  [/playoff|knockout-round-play|barrage/i, 'Barrages'],
-  [/16|1-8|huiti|round-of-16/i, '8es de finale'],
-  [/quarter|1-4|quart/i, 'Quarts de finale'],
-  [/semi|1-2|demi/i, 'Demi-finales'],
-  [/^final|-final$|^finale/i, 'Finale'],
-]
+// Phases à élimination directe (slugs ESPN), dans l'ordre
+const ROUNDS = {
+  'seventh-round': '7e tour', 'eighth-round': '8e tour', 'knockout-round-playoffs': 'Barrages',
+  'round-of-64': '32es de finale', 'round-of-32': '16es de finale', 'round-of-16': '8es de finale',
+  quarterfinals: 'Quarts de finale', semifinals: 'Demi-finales', final: 'Finale',
+}
 function bracket(matches, labelOf) {
   const rounds = new Map()
   for (const m of matches) {
@@ -129,7 +118,7 @@ function bracket(matches, labelOf) {
     if (!rounds.has(label)) rounds.set(label, [])
     rounds.get(label).push(m)
   }
-  const order = ROUNDS.map((r) => r[1])
+  const order = Object.values(ROUNDS)
   return [...rounds.entries()].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]))
     .map(([name, list]) => ({ name, ties: pairUp(list) }))
 }
@@ -145,20 +134,15 @@ function pairUp(list) {
     const played = t.legs.filter((l) => l.done)
     const goals = (team) => played.reduce((s, l) => s + Number(l.home === team ? l.hs : l.as) || s, 0)
     const last = t.legs[t.legs.length - 1]
-    const winner = last.done ? (last.hw ? last.home : last.aw ? last.away : null) : null
-    return { a: t.a, b: t.b, sa: played.length ? goals(t.a) : null, sb: played.length ? goals(t.b) : null, winner, date: t.legs[0].date, pens: last.pens }
+    const adv = last.note.match(/^(?:2nd Leg - )?(.+?) (?:advance|win)/)?.[1]
+    const winner = adv ? [t.a, t.b].find((x) => adv.includes(x) || x.includes(adv)) ?? adv : last.done && t.legs.length === 1 ? (last.hw ? last.home : last.aw ? last.away : null) : null
+    const pens = last.note.match(/(\d+-\d+) on penalties/)?.[1]
+    return { a: t.a, b: t.b, sa: played.length ? goals(t.a) : null, sb: played.length ? goals(t.b) : null, winner, date: t.legs[0].date, legs: t.legs.length, pens }
   })
 }
-const roundLabel = (m) => {
-  const s = `${m.round} ${m.note}`
-  for (const [re, label] of [...ROUNDS].reverse()) if (re.test(m.round) || re.test(m.note)) return label
-  return /league|group|phase/i.test(s) ? null : null
-}
+const roundLabel = (m) => ROUNDS[m.round] ?? null
 
 async function foot() {
-  if (DEBUG) for (const u of ['uefa.champions/scoreboard?dates=20261209', 'uefa.champions/scoreboard?dates=20261201-20261231', 'uefa.champions/scoreboard?dates=202612', 'fra.coupe_de_france/scoreboard', 'fra.coupe_de_france/scoreboard?dates=2026', 'uefa.champions/scoreboard?dates=2026', 'uefa.champions/scoreboard?dates=20260301-20260531&limit=100']) {
-    try { const j = await get(`${ESPN}/site/v2/sports/soccer/${u}`); dbg(`probe ${u}`, { n: j.events?.length, slugs: [...new Set((j.events ?? []).map((e) => e.season?.slug))], notes: [...new Set((j.events ?? []).map((e) => e.competitions?.[0]?.notes?.[0]?.headline))].slice(0, 12), cal: j.leagues?.[0]?.calendar?.slice?.(0, 3) }) } catch (e) { dbg(`probe ${u}`, e.message) }
-  }
   const now = new Date()
   const y = now.getUTCMonth() >= 6 ? now.getUTCFullYear() : now.getUTCFullYear() - 1 // saison qui commence en juillet
   const from = new Date(Date.UTC(y, 6, 1)), to = new Date(Date.UTC(y + 1, 5, 30))
@@ -232,6 +216,7 @@ console.log(`  MotoGP : ${data.motogp?.riders?.length} pilotes, ${data.motogp?.t
 console.log(`  L1 : ${data.foot?.ligue1?.length} · 1er ${short(data.foot?.ligue1?.[0])}`)
 console.log(`  LDC : ${data.foot?.ldc?.length} · arbre ${short(data.foot?.ldcTree?.map((r) => `${r.name}:${r.ties.length}`))}`)
 console.log(`  CDF : ${short(data.foot?.cdf?.map((r) => `${r.name}:${r.ties.length}`))}`)
+for (const r of data.foot?.cdf ?? []) console.log(`    ${r.name} · ${short(r.ties.slice(0, 2))}`)
 console.log(`  PSG : forme ${short(data.foot?.psg?.form?.map((f) => f.r))} stats ${short(data.foot?.psg?.stats)}`)
 console.log(`  Buteurs : ${short(data.foot?.buteurs?.slice(0, 2))}`)
 console.log(`  Actus : ${data.news?.length} · ${short(data.news?.[0])}`)
