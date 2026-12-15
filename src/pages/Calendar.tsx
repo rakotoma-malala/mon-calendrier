@@ -21,6 +21,7 @@ export default function Calendar() {
     const t = data.tasks.find((x) => x.id === id)
     return t && { done: t.done, toggle: () => update((d) => ({ ...d, tasks: d.tasks.map((x) => (x.id === id ? { ...x, done: !x.done } : x)) })) }
   }
+  const [adding, setAdding] = useState(false)
   const [filter, setFilter] = useState<SectionId | 'all'>('all')
 
   const on = (k: string) => agenda.day(k).all.filter((i) => filter === 'all' || i.section === filter)
@@ -58,7 +59,11 @@ export default function Calendar() {
           )
         })}
       </div>
-      <h2 className="day">{dayLabel(keyToDate(selected))}</h2>
+      <div className="row">
+        <h2 className="day grow">{dayLabel(keyToDate(selected))}</h2>
+        {!adding && <button onClick={() => (setEditing(null), setAdding(true))}>＋ Tâche</button>}
+      </div>
+      {adding && <TaskForm key={'new-' + selected} date={selected} setDate={setSelected} onDone={() => setAdding(false)} />}
       {editing && data.events.some((e) => e.id === editing) && <EventForm editing={editing} onDone={setEditing} />}
       {editTask && <TaskForm key={editTask.id} compact date={taskDate} setDate={setTaskDate} editing={editTask} onDone={() => setEditing(null)} />}
       {on(selected).length ? (
