@@ -37,9 +37,9 @@ describe('travail', () => {
     const s = w({ days: { '2026-12-16': 'rtt', '2026-12-28': 'conge', '2026-12-29': 'conge', '2027-01-04': 'rtt' } })
     const now = leaveBalances(s, '2026-12-17')
     expect(now.cp).toEqual({ solde: 14.56, prevu: 12.56, poses: 2 })
-    expect(now.rtt).toMatchObject({ pris: 5, solde: 4, prevu: 4 })
+    expect(now.rtt).toEqual({ solde: 4, prevu: 3, poses: 1 }) // 4,25 + 0,75 (1er déc.) − 16/12 ; puis 4/1 posé
     const jan = leaveBalances(s, '2027-01-05')
     expect(jan.cp.solde).toBe(14.64) // 12.48 + 2×2.08 − 2
-    expect(jan.rtt).toMatchObject({ year: '2027', pris: 1, solde: 8 })
+    expect(jan.rtt.solde).toBe(3.75) // 4,25 + 2 × 0,75 − 2 (16/12 et 4/1)
   })
 })

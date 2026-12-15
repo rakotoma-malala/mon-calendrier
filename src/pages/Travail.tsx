@@ -12,8 +12,9 @@ const fmt = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 2 
 
 function useWork() {
   const { data, update } = useStore()
-  const w = data.work ?? defaultWork
-  const set = (fn: (w: WorkSettings) => WorkSettings) => update((d) => ({ ...d, work: fn(d.work ?? defaultWork) }))
+  const raw = data.work ?? defaultWork
+  const w = 'perMonth' in raw.rtt ? raw : { ...raw, rtt: defaultWork.rtt }
+  const set = (fn: (w: WorkSettings) => WorkSettings) => update((d) => ({ ...d, work: fn(w) }))
   return [w, set] as const
 }
 
@@ -54,7 +55,7 @@ function Counters() {
         <span className="grow">🌴 Congés : <b>{fmt(b.cp.solde)} j</b>{b.cp.poses ? <small className="muted"> · {fmt(b.cp.prevu)} après {b.cp.poses} posé{b.cp.poses > 1 ? 's' : ''}</small> : null}</span>
       </div>
       <div className="row">
-        <span className="grow">⏱️ RTT {b.rtt.year} : <b>{b.rtt.solde} / {w.rtt.perYear}</b> restants{b.rtt.poses ? <small className="muted"> · {b.rtt.prevu} après {b.rtt.poses} posé{b.rtt.poses > 1 ? 's' : ''}</small> : null}</span>
+        <span className="grow">⏱️ RTT : <b>{fmt(b.rtt.solde)} j</b>{b.rtt.poses ? <small className="muted"> · {fmt(b.rtt.prevu)} après {b.rtt.poses} posé{b.rtt.poses > 1 ? 's' : ''}</small> : null}</span>
         <button className="link" onClick={() => setOpen(!open)}>⚙️</button>
       </div>
       {open && (
@@ -62,9 +63,9 @@ function Counters() {
           <label>Journée <input type="time" value={w.start} onChange={(e) => set((x) => ({ ...x, start: e.target.value }))} /> → <input type="time" value={w.end} onChange={(e) => set((x) => ({ ...x, end: e.target.value }))} /></label>
           <label>Solde congés {num(w.cp.base, (n) => set((x) => ({ ...x, cp: { ...x.cp, base: n } })))} au <input type="date" value={w.cp.baseDate} onChange={(e) => set((x) => ({ ...x, cp: { ...x.cp, baseDate: e.target.value } }))} /></label>
           <label>Acquis par mois {num(w.cp.perMonth, (n) => set((x) => ({ ...x, cp: { ...x.cp, perMonth: n } })))}</label>
-          <label>RTT par an {num(w.rtt.perYear, (n) => set((x) => ({ ...x, rtt: { ...x.rtt, perYear: n } })))}</label>
-          <label>RTT déjà pris {num(w.rtt.taken, (n) => set((x) => ({ ...x, rtt: { ...x.rtt, taken: n } })))} au <input type="date" value={w.rtt.baseDate} onChange={(e) => set((x) => ({ ...x, rtt: { ...x.rtt, baseDate: e.target.value } }))} /></label>
-          <small className="muted">Les jours marqués Congé / RTT après ces dates sont décomptés automatiquement ; les congés s'ajoutent le 1er de chaque mois.</small>
+          <label>RTT acquis par mois {num(w.rtt.perMonth, (n) => set((x) => ({ ...x, rtt: { ...x.rtt, perMonth: n } })))}</label>
+          <label>Solde RTT {num(w.rtt.base, (n) => set((x) => ({ ...x, rtt: { ...x.rtt, base: n } })))} au <input type="date" value={w.rtt.baseDate} onChange={(e) => set((x) => ({ ...x, rtt: { ...x.rtt, baseDate: e.target.value } }))} /></label>
+          <small className="muted">Les jours marqués Congé / RTT après ces dates sont décomptés automatiquement ; congés et RTT s'ajoutent le 1er de chaque mois.</small>
         </div>
       )}
     </div>

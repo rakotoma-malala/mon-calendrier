@@ -12,7 +12,8 @@ export type { DayStatus, WorkMeeting, WorkSettings }
 export const defaultWork: WorkSettings = {
   start: '09:00', end: '18:00', days: {}, meetings: [],
   cp: { base: 12.48, baseDate: '2026-11-30', perMonth: 2.08 },
-  rtt: { perYear: 9, taken: 4, baseDate: '2026-12-15' },
+  // 11 mois acquis fin novembre (11 × 0,75 = 8,25) − 4 déjà pris
+  rtt: { base: 4.25, baseDate: '2026-11-30', perMonth: 0.75 },
 }
 
 /** Dimanche de Pâques (algorithme de Meeus) */
@@ -97,23 +98,15 @@ const monthsBetween = (a: string, b: string) => (+b.slice(0, 4) - +a.slice(0, 4)
 
 /** Compteurs au jour `todayKey` : « solde » = acquis − déjà pris ; « prévu » = après les jours posés à venir */
 export function leaveBalances(w: WorkSettings, todayKey: string) {
-  const taken = (kind: 'conge' | 'rtt', after: string, until: string, from = '') =>
-    Object.entries(w.days).filter(([k, v]) => v === kind && k > after && k >= from && k <= until && isWorkday(k)).length
-  const far = '9999-12-31'
-  const earned = round2(w.cp.base + w.cp.perMonth * Math.max(0, monthsBetween(w.cp.baseDate, todayKey)))
-  const cpTaken = taken('conge', w.cp.baseDate, todayKey)
-  const cpPlanned = taken('conge', todayKey, far)
-
-  const year = todayKey.slice(0, 4)
-  const sameYear = w.rtt.baseDate.startsWith(year)
-  const rttBefore = sameYear ? w.rtt.taken : 0
-  const rttAfter = sameYear ? w.rtt.baseDate : ''
-  const rttTaken = rttBefore + taken('rtt', rttAfter, todayKey, `${year}-01-01`)
-  const rttPlanned = taken('rtt', todayKey, `${year}-12-31`)
-  return {
-    cp: { solde: round2(earned - cpTaken), prevu: round2(earned - cpTaken - cpPlanned), poses: cpPlanned },
-    rtt: { year, pris: rttTaken, solde: w.rtt.perYear - rttTaken, prevu: w.rtt.perYear - rttTaken - rttPlanned, poses: rttPlanned },
+  const count = (kind: 'conge' | 'rtt', after: string, until: string) =>
+    Object.entries(w.days).filter(([k, v]) => v === kind && k > after && k <= until && isWorkday(k)).length
+  const one = (kind: 'conge' | 'rtt', c: { base: number; baseDate: string; perMonth: number }) => {
+    const earned = round2(c.base + c.perMonth * Math.max(0, monthsBetween(c.baseDate, todayKey)))
+    const pris = count(kind, c.baseDate, todayKey)
+    const poses = count(kind, todayKey, '9999-12-31')
+    return { solde: round2(earned - pris), prevu: round2(earned - pris - poses), poses }
   }
+  return { cp: one('conge', w.cp), rtt: one('rtt', w.rtt) }
 }
 
 /** Dispo pour un moment perso : « au travail », « télétravail : possiblement libre », « congé : libre »… (null si rien à signaler) */

@@ -196,6 +196,7 @@ export interface WorkSettings {
   /** Congés payés : solde connu à une date, puis +perMonth au 1er de chaque mois suivant */
   cp: { base: number; baseDate: string; perMonth: number }
   /** RTT : quota annuel ; `taken` déjà pris au `baseDate` (année de baseDate) */
-  rtt: { perYear: number; taken: number; baseDate: string }
+  /** RTT : même principe que les congés (0,75 par mois = 9 par an) */
+  rtt: { base: number; baseDate: string; perMonth: number }
 }
 
