@@ -1,6 +1,7 @@
 // Vue « Journée » : bandeau de jours + frise horaire, l'heure comme espace.
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useStore } from '../../store'
+import { TaskTitle } from '../../TaskTitle'
 import { useAgenda } from '../../useAgenda'
 import { sectionById } from '../../sections'
 import { dayKey, today } from '../../dates'
@@ -57,7 +58,7 @@ export default function Journee() {
         <ul className="jr-list">{tasks.map((t) => <li key={t.id}>{t.done ? '✅' : '⬜'} {t.text}</li>)}</ul>
       )}
       {banner.length > 0 && (
-        <ul className="jr-list">{banner.map((it) => <li key={it.id}>{sectionById(it.section).emoji} <strong>{it.title}</strong> <small className="muted">{it.detail}</small></li>)}</ul>
+        <ul className="jr-list">{banner.map((it) => <li key={it.id}><strong><TaskTitle id={it.id} title={it.title} emoji={sectionById(it.section).emoji} /></strong> <small className="muted">{it.detail}</small></li>)}</ul>
       )}
       <div ref={rail} className="jr-rail" style={{ height: (END - START) * HOUR }}>
         {(() => { prevBottom = -Infinity; return null })()}
@@ -72,7 +73,7 @@ export default function Journee() {
           prevBottom = y + BLOCK
           return (
             <div key={it.id} className="jr-block" style={{ top: y, '--c': s.color } as React.CSSProperties}>
-              <strong>{s.emoji} {it.title}</strong>
+              <strong><TaskTitle id={it.id} title={it.title} emoji={s.emoji} /></strong>
               <small>{[time(it.start), it.detail].filter(Boolean).join(' · ')}</small>
             </div>
           )

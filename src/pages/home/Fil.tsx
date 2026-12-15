@@ -1,5 +1,6 @@
 // Vue « Fil » : un seul flux chronologique dense, tout au même niveau.
 import { useStore } from '../../store'
+import { TaskTitle } from '../../TaskTitle'
 import { useAgenda } from '../../useAgenda'
 import { sectionById } from '../../sections'
 import { keyToDate, today } from '../../dates'
@@ -19,7 +20,7 @@ export default function Fil() {
         <span className="fil-time">{label}</span>
         <span className="fil-dot" style={{ background: s.color }} />
         <span className="fil-body">
-          <span>{it.title}</span>
+          <span><TaskTitle id={it.id} title={it.title} /></span>
           {it.detail && <span className="fil-detail">{s.emoji} {it.detail}</span>}
         </span>
       </div>

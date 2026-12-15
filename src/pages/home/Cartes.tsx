@@ -1,6 +1,7 @@
 // Vue « Cartes » : un événement à la une, puis une tuile par section.
 import { useEffect, useState } from 'react'
 import { useStore } from '../../store'
+import { TaskTitle } from '../../TaskTitle'
 import { useAgenda } from '../../useAgenda'
 import { SECTIONS, sectionById } from '../../sections'
 import { today } from '../../dates'
@@ -36,7 +37,7 @@ export default function Cartes() {
       {next ? (
         <article className="hero enter" style={{ ...stagger(), '--c': sectionById(next.section).color } as React.CSSProperties}>
           <span className="hero-kicker">{sectionById(next.section).emoji} À la une · {countdown(at(next))}</span>
-          <strong className="hero-title">{next.title}</strong>
+          <strong className="hero-title"><TaskTitle id={next.id} title={next.title} /></strong>
           <span className="hero-detail">{[next.detail, time(at(next))].filter(Boolean).join(' · ')}</span>
         </article>
       ) : (
