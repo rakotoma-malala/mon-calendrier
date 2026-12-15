@@ -6,6 +6,7 @@ import { useAgenda } from '../../useAgenda'
 import { sectionById } from '../../sections'
 import { dayKey, today } from '../../dates'
 import { at, time } from './shared'
+import { CineGroup, isCinema } from './CineGroup'
 
 import { JOURNEE, layoutDay } from '../../dayLayout'
 
@@ -19,7 +20,11 @@ export default function Journee() {
   const [sel, setSel] = useState(0)
   const [open, setOpen] = useState(false)
   const day = days[sel]
-  const { allDay: banner, presence, events } = agenda.day(dayKey(day))
+  const d = agenda.day(dayKey(day))
+  const cine = d.all.filter(isCinema)
+  const banner = d.allDay.filter((i) => !isCinema(i))
+  const events = d.events.filter((i) => !isCinema(i))
+  const { presence } = d
   const dated = (l: typeof events) => l.map((i) => ({ ...i, start: at(i), end: i.end ? new Date(i.end) : undefined }))
   const items = dated(events)
   // Journée de travail : une plage de fond sur toute sa durée (9h–18h), les autres éléments par-dessus
@@ -61,6 +66,7 @@ export default function Journee() {
       {sel === 0 && open && (
         <ul className="jr-list">{tasks.map((t) => <li key={t.id}><TaskTitle id={t.id} title={t.text} /></li>)}</ul>
       )}
+      <CineGroup className="jr-list" items={cine} render={(it) => <div key={it.id} className="cine-item"><strong>{it.title}</strong> <small className="muted">{it.detail}</small></div>} />
       {banner.length > 0 && (
         <ul className="jr-list">{banner.map((it) => <li key={it.id}><strong><TaskTitle id={it.id} title={it.title} emoji={sectionById(it.section).emoji} /></strong> <small className="muted">{it.detail}</small></li>)}</ul>
       )}
@@ -83,7 +89,7 @@ export default function Journee() {
           )
         })}
         {sel === 0 && nowY > 0 && <span className="jr-now" style={{ top: nowY }} />}
-        {!items.length && !presence.length && !banner.length && <p className="jr-empty">Journée libre</p>}
+        {!items.length && !presence.length && !banner.length && !cine.length && <p className="jr-empty">Journée libre</p>}
       </div>
     </div>
   )

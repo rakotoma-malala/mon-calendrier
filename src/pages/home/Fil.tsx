@@ -6,6 +6,7 @@ import { sectionById } from '../../sections'
 import { keyToDate, today } from '../../dates'
 import type { AgendaItem } from '../../agenda'
 import { at, dayName, time } from './shared'
+import { CineGroup, isCinema } from './CineGroup'
 
 export default function Fil() {
   const { data } = useStore()
@@ -40,8 +41,9 @@ export default function Fil() {
       {days.map(({ key, day }) => (
         <section key={key}>
           <h2 className="fil-day">{key === today() ? 'Aujourd’hui' : dayName(keyToDate(key))}</h2>
-          {day.allDay.map((it) => row(it, it.section === 'budget' ? '€' : 'Jour'))}
-          {day.timed.map((it) => row(it, time(at(it))))}
+          {day.allDay.filter((it) => !isCinema(it)).map((it) => row(it, it.section === 'budget' ? '€' : 'Jour'))}
+          {day.timed.filter((it) => !isCinema(it)).map((it) => row(it, time(at(it))))}
+          <CineGroup items={day.all.filter(isCinema)} render={(it) => row(it, it.allDay ? 'Jour' : time(at(it)))} />
         </section>
       ))}
     </div>

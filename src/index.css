@@ -247,3 +247,5 @@ html, body { overscroll-behavior-y: none; }
 @media (prefers-reduced-transparency: reduce) {
   .tabbar { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+.cine-toggle { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: none; border-radius: 0; padding: 8px 0; color: var(--muted); font-size: 14px; }
+.cine-item { padding: 4px 0; font-size: 14px; }
