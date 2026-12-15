@@ -5,6 +5,8 @@ import { today } from './dates'
 import { TaskForm } from './forms/TaskForm'
 import { LeaveRange } from './forms/LeaveRange'
 import { EventForm } from './forms/EventForm'
+import { MeetingForm } from './forms/MeetingForm'
+import { parseMeetingItemId } from './work'
 
 // ---------------------------------------------------------------------------
 // Éditeur d'élément : seul endroit qui sait quel formulaire ouvrir pour un id
@@ -29,12 +31,16 @@ export function ItemEditorProvider({ children }: { children: ReactNode }) {
   const [date, setDate] = useState(today())
   const task = cur && 'id' in cur ? data.tasks.find((t) => t.id === cur.id) : undefined
   const isEvent = (id: string) => data.events.some((e) => e.id === id)
+  const meeting = (id: string) => {
+    const p = parseMeetingItemId(id)
+    return p && data.work.meetings.some((m) => m.id === p.id) ? p : null
+  }
   const api: ItemEditor = {
-    editable: (id) => isEvent(id) || data.tasks.some((t) => t.id === id),
+    editable: (id) => isEvent(id) || !!meeting(id) || data.tasks.some((t) => t.id === id),
     open: (id) => {
       const t = data.tasks.find((x) => x.id === id)
       if (t) setDate(t.date)
-      if (t || isEvent(id)) setCur({ id })
+      if (t || isEvent(id) || meeting(id)) setCur({ id })
     },
     create: (kind, d = today()) => { setDate(d); setCur({ kind, date: d }) },
   }
@@ -43,6 +49,7 @@ export function ItemEditorProvider({ children }: { children: ReactNode }) {
     : 'kind' in cur ? cur.kind === 'conges' ? <LeaveRange date={date} onDone={close} /> : (cur.kind === 'perso' ? <EventForm editing={null} date={date} onDone={close} /> : <TaskForm pickDate date={date} setDate={setDate} onDone={close} />)
     : task ? <TaskForm key={task.id} compact date={date} setDate={setDate} editing={task} onDone={close} />
     : isEvent(cur.id) ? <EventForm editing={cur.id} onDone={close} />
+    : meeting(cur.id) ? <MeetingForm key={cur.id} meetingId={meeting(cur.id)!.id} date={meeting(cur.id)!.date} onDone={close} />
     : null
 
   return (

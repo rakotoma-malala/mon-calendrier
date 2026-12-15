@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayAvailability, defaultWork, holidays, normalizeWork, planLeave, leaveBalances, meetingOn, statusOf, workItems, type WorkSettings } from './work'
+import { occurrence, meetingItemId, parseMeetingItemId, dayAvailability, defaultWork, holidays, normalizeWork, planLeave, leaveBalances, meetingOn, statusOf, workItems, type WorkSettings } from './work'
 
 const w = (p: Partial<WorkSettings> = {}): WorkSettings => ({ ...defaultWork, ...p })
 
@@ -81,5 +81,15 @@ describe('compteur RTT commun', () => {
     const base = w()
     const s = { ...base, days: { ...base.days, ...planLeave(base, '2026-12-16', '2026-12-31') } }
     expect(leaveBalances(s, '2026-12-15').rtt.prevu).toBe(0)
+  })
+})
+
+describe('exception de réunion', () => {
+  it('modifier ou annuler une seule occurrence', () => {
+    const m = { id: 'abc-1', title: 'Point', start: '10:00', end: '11:00', weekday: 1, exceptions: { '2026-12-14': { start: '14:00', end: '15:00' }, '2026-12-21': { cancelled: true } } }
+    expect(occurrence(m, '2026-12-14')).toMatchObject({ start: '14:00', end: '15:00', title: 'Point', changed: true })
+    expect(occurrence(m, '2026-12-21')).toBeNull()
+    expect(occurrence(m, '2026-12-28')).toMatchObject({ start: '10:00', changed: false })
+    expect(parseMeetingItemId(meetingItemId('abc-1', '2026-12-14'))).toEqual({ id: 'abc-1', date: '2026-12-14' })
   })
 })

@@ -90,7 +90,8 @@ function Meetings() {
         <ul className="tasks">
           {w.meetings.map((m) => (
             <li key={m.id}>
-              <span className="grow">👥 {m.title}<small className="muted" style={{ display: 'block' }}>{ruleLabel(m)} · {m.start}{m.end ? `–${m.end}` : ''}</small></span>
+              <span className="grow">👥 {m.title}<small className="muted" style={{ display: 'block' }}>{ruleLabel(m)} · {m.start}{m.end ? `–${m.end}` : ''}
+                {Object.keys(m.exceptions ?? {}).length > 0 && <> · {Object.keys(m.exceptions!).length} exception(s) <button className="link" onClick={() => set((x) => ({ ...x, meetings: x.meetings.map((y) => (y.id === m.id ? { ...y, exceptions: {} } : y)) }))}>tout rétablir</button></>}</small></span>
               <button className="link danger" onClick={() => set((x) => ({ ...x, meetings: x.meetings.filter((y) => y.id !== m.id) }))}>✕</button>
             </li>
           ))}

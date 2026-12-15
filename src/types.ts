@@ -185,6 +185,15 @@ export interface WorkMeeting {
   weekday: number // 1 = lundi … 5 = vendredi (0 = dimanche, comme Date.getDay)
   /** absent = toutes les semaines ; 1..4 = n-ième du mois ; -1 = dernier du mois */
   nth?: number
+  /** Modifications d'une seule occurrence : AAAA-MM-JJ → changements (ou annulée) */
+  exceptions?: Record<string, MeetingException>
+}
+
+export interface MeetingException {
+  title?: string
+  start?: string
+  end?: string
+  cancelled?: boolean
 }
 
 export interface WorkSettings {

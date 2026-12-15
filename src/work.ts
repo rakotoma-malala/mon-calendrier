@@ -6,8 +6,8 @@ import { addDays, dayKey, keyToDate } from './dates'
 // jours fériés, réunions récurrentes et compteurs de congés / RTT.
 // ---------------------------------------------------------------------------
 
-import type { DayStatus, WorkMeeting, WorkSettings } from './types'
-export type { DayStatus, WorkMeeting, WorkSettings }
+import type { DayStatus, MeetingException, WorkMeeting, WorkSettings } from './types'
+export type { DayStatus, MeetingException, WorkMeeting, WorkSettings }
 
 export const defaultWork: WorkSettings = {
   start: '09:00', end: '18:00', days: {}, meetings: [],
@@ -69,6 +69,21 @@ export function meetingOn(m: WorkMeeting, key: string) {
   return Math.ceil(d.getDate() / 7) === m.nth
 }
 
+/** Occurrence d'une réunion ce jour-là, exception appliquée (null si pas de réunion ou annulée) */
+export function occurrence(m: WorkMeeting, key: string) {
+  if (!meetingOn(m, key)) return null
+  const x = m.exceptions?.[key]
+  if (x?.cancelled) return null
+  return { title: x?.title ?? m.title, start: x?.start ?? m.start, end: x ? ('end' in x ? x.end : m.end) : m.end, changed: !!x }
+}
+
+export const meetingItemId = (meetingId: string, key: string) => `meet-${meetingId}-${key}`
+/** « meet-<id>-AAAA-MM-JJ » → { id, date } */
+export function parseMeetingItemId(itemId: string) {
+  if (!itemId.startsWith('meet-')) return null
+  return { id: itemId.slice(5, -11), date: itemId.slice(-10) }
+}
+
 export const STATUS_LABEL: Record<DayStatus, string> = { bureau: '💼 Au travail', tt: '🏠 Télétravail', conge: '🌴 Congé', rtt: '🌴 RTT' }
 
 /** Éléments d'agenda du travail entre deux dates (incluses) */
@@ -89,10 +104,11 @@ export function workItems(w: WorkSettings, from: string, until: string): AgendaI
       detail: s === 'tt' ? `${w.start} → ${w.end} · possiblement libre` : `${w.start} → ${w.end}`,
     })
     for (const m of w.meetings) {
-      if (!meetingOn(m, k)) continue
+      const o = occurrence(m, k)
+      if (!o) continue
       out.push({
-        id: `meet-${m.id}-${k}`, section: 'travail', title: `👥 ${m.title}`, start: `${k}T${m.start}`, end: m.end ? `${k}T${m.end}` : undefined,
-        detail: [m.end ? `${m.start} → ${m.end}` : m.start, s === 'tt' && 'en télétravail'].filter(Boolean).join(' · '),
+        id: meetingItemId(m.id, k), section: 'travail', title: `👥 ${o.title}`, start: `${k}T${o.start}`, end: o.end ? `${k}T${o.end}` : undefined,
+        detail: [o.end ? `${o.start} → ${o.end}` : o.start, o.changed && 'modifiée cette fois', s === 'tt' && 'en télétravail'].filter(Boolean).join(' · '),
       })
     }
   }
