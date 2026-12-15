@@ -19,7 +19,11 @@ export default function Journee() {
   const [open, setOpen] = useState(false)
   const day = days[sel]
   const { allDay: banner, timed } = agenda.day(dayKey(day))
-  const items = timed.map((i) => ({ ...i, start: at(i) }))
+  const all = timed.map((i) => ({ ...i, start: at(i) }))
+  // Journée de travail : une plage de fond sur toute sa durée (9h–18h), les autres éléments par-dessus
+  const bands = all.filter((i) => i.presence)
+  const items = all.filter((i) => !i.presence)
+  const hourOf = (d: Date) => d.getHours() + d.getMinutes() / 60
   const now = new Date()
   const nowY = (now.getHours() + now.getMinutes() / 60 - START) * HOUR
   const done = tasks.filter((t) => t.done).length
@@ -65,6 +69,15 @@ export default function Journee() {
         {Array.from({ length: END - START }, (_, h) => (
           <span key={h} className="jr-hour" style={{ top: h * HOUR }}>{String(START + h).padStart(2, '0')}:00</span>
         ))}
+        {bands.map((b) => {
+          const top = Math.max(0, (hourOf(b.start) - START) * HOUR)
+          const end = b.end ? hourOf(new Date(b.end)) || 24 : hourOf(b.start) + 1
+          return (
+            <div key={b.id} className="jr-band" style={{ top, height: Math.max(HOUR / 2, (end - Math.max(START, hourOf(b.start))) * HOUR), '--c': sectionById(b.section).color } as React.CSSProperties}>
+              <small>{b.title} · {b.detail}</small>
+            </div>
+          )
+        })}
         {items.map((it, i) => {
           const s = sectionById(it.section)
           // Événements rapprochés : on empile au lieu de superposer.
@@ -79,7 +92,7 @@ export default function Journee() {
           )
         })}
         {sel === 0 && nowY > 0 && <span className="jr-now" style={{ top: nowY }} />}
-        {!items.length && !banner.length && <p className="jr-empty">Journée libre</p>}
+        {!items.length && !bands.length && !banner.length && <p className="jr-empty">Journée libre</p>}
       </div>
     </div>
   )

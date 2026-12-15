@@ -225,3 +225,7 @@ label.grow input { flex: 1; }
 .hours { display: flex; justify-content: space-between; font-size: 11px; opacity: .6; padding: 0 8px; }
 .danger { color: #d33; }
 .pending { background: repeating-linear-gradient(-45deg, #b9bec4 0 4px, #e3e6e9 4px 8px); }
+.jr-band { position: absolute; left: 8px; right: 0; border-radius: 10px; border-left: 3px solid var(--c);
+  background: color-mix(in srgb, var(--c) 10%, transparent); padding: 4px 10px; pointer-events: none; }
+.jr-band small { display: block; text-align: right; color: var(--muted); font-size: 12px; }
+.jr-block { z-index: 1; }
