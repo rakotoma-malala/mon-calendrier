@@ -16,6 +16,8 @@ export interface UserEvent {
   end?: string // ISO, facultatif (fin de l'événement)
   allDay?: boolean // toute la journée
   note?: string
+  /** Rendez-vous accepté depuis le lien partagé : id de la demande */
+  rdv?: string
 }
 
 /** Match, course ou sortie ciné récupéré automatiquement (public/data/sports.json) */
@@ -106,6 +108,8 @@ export interface AppData {
   transactions: Transaction[]
   recurrings: Recurring[]
   work: WorkSettings
+  /** Partage occupé/libre : id du lien secret et clé du propriétaire (gardée ici seulement) */
+  share?: { id: string; owner: string }
 }
 
 export type LegoStatus = 'a-construire' | 'en-cours' | 'construit' | 'range' | 'wishlist'

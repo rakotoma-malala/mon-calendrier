@@ -51,7 +51,11 @@ export function EventForm({ editing, onDone, date }: { editing: string | null; o
           end: end && end > start ? new Date(end).toISOString() : undefined,
         }
     if (note.trim()) ev.note = note.trim()
-    if (editing) ev.id = editing
+    if (editing) {
+      ev.id = editing
+      const rdv = data.events.find((e) => e.id === editing)?.rdv
+      if (rdv) ev.rdv = rdv
+    }
     update((d) => ({ ...d, events: editing ? d.events.map((e) => (e.id === editing ? ev : e)) : [...d.events, ev] }))
     reset()
   }

@@ -5,6 +5,7 @@ import { dayKey, dayLabel, keyToDate, monthLabel, mondayOf, addDays, today } fro
 import { Empty, Header, ItemRow } from '../components'
 import type { SectionId } from '../types'
 import { useItemEditor } from '../ItemEditor'
+import { RequestsBanner, ShareSettings } from '../RequestsBanner'
 import { useTasks } from '../tasks'
 
 export default function Calendar() {
@@ -12,6 +13,7 @@ export default function Calendar() {
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1))
   const [selected, setSelected] = useState(today())
   const editor = useItemEditor()
+  const [sharing, setSharing] = useState(false)
   const tasks = useTasks()
   const taskCheck = (id: string) => {
     const t = tasks.byId(id)
@@ -26,7 +28,9 @@ export default function Calendar() {
 
   return (
     <>
-      <Header title={monthLabel(month)} />
+      <Header title={monthLabel(month)} action={<button className="link" onClick={() => setSharing(!sharing)}>🔗</button>} />
+      <RequestsBanner />
+      {sharing && <ShareSettings />}
       <div className="row">
         <button onClick={() => shift(-1)}>‹</button>
         <select value={filter} onChange={(e) => setFilter(e.target.value as SectionId | 'all' | 'vie')}>

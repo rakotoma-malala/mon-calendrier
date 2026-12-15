@@ -5,6 +5,8 @@ import App from './App'
 import { ErrorBoundary } from './ErrorBoundary'
 import { StoreProvider } from './store'
 import { ItemEditorProvider } from './ItemEditor'
+import { ShareProvider } from './ShareProvider'
+import Dispo from './pages/Dispo'
 import { registerSW } from 'virtual:pwa-register'
 
 // Mise à jour immédiate : dès qu'une nouvelle version est en ligne, l'app se recharge toute seule.
@@ -19,14 +21,25 @@ const update = registerSW({
 })
 void update
 
+// Lien partagé (#/dispo/<id>) : page publique, sans les données de Paddock
+const dispo = location.hash.match(/^#\/dispo\/([\w-]+)/)?.[1]
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <StoreProvider>
-      <ItemEditorProvider>
-        <ErrorBoundary>
-          <App />
-        </ErrorBoundary>
-      </ItemEditorProvider>
-    </StoreProvider>
+    {dispo ? (
+      <ErrorBoundary>
+        <Dispo id={dispo} />
+      </ErrorBoundary>
+    ) : (
+      <StoreProvider>
+        <ShareProvider>
+          <ItemEditorProvider>
+            <ErrorBoundary>
+              <App />
+            </ErrorBoundary>
+          </ItemEditorProvider>
+        </ShareProvider>
+      </StoreProvider>
+    )}
   </StrictMode>,
 )

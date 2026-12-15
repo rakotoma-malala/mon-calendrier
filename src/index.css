@@ -212,3 +212,15 @@ label.grow input { flex: 1; }
 .check { font-size: 20px; padding: 0 4px 0 0; }
 .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 100; display: flex; align-items: flex-end; font-weight: normal; }
 .sheet { background: var(--bg, #111); width: 100%; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; }
+.dispo-day { display: grid; grid-template-columns: 1fr; gap: 4px; width: 100%; text-align: left; padding: 8px; margin: 4px 0; border-radius: 10px; }
+.dispo-day.sel { outline: 2px solid currentColor; }
+.dispo-day:disabled { opacity: .4; }
+.dispo-label { text-transform: capitalize; font-weight: 600; }
+.dispo-bar { position: relative; height: 14px; border-radius: 4px; background: #d8f5dd; overflow: hidden; }
+.dispo-bar i, .legend i { position: absolute; top: 0; bottom: 0; }
+.legend i { position: static; display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin: 0 4px 0 10px; vertical-align: middle; }
+.free { background: #d8f5dd; }
+.busy { background: #9aa0a6; }
+.maybe { background: repeating-linear-gradient(45deg, #f3c969 0 4px, #d8f5dd 4px 8px); }
+.hours { display: flex; justify-content: space-between; font-size: 11px; opacity: .6; padding: 0 8px; }
+.danger { color: #d33; }

@@ -4,6 +4,7 @@ import Cartes from './home/Cartes'
 import Journee from './home/Journee'
 import { dayName } from './home/shared'
 import { useItemEditor } from '../ItemEditor'
+import { RequestsBanner } from '../RequestsBanner'
 
 const VIEWS = [
   { id: 'fil', label: 'Fil', el: <Fil /> },
@@ -39,6 +40,7 @@ export default function Home() {
           ))}
         </div>
       </header>
+      <RequestsBanner />
       {VIEWS.find((v) => v.id === view)!.el}
       <div className="row">
         <button className="add-wide grow" onClick={() => editor.create('tache')}>＋ Tâche</button>

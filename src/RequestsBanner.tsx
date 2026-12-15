@@ -1,0 +1,88 @@
+import { useState } from 'react'
+import { useShare } from './ShareProvider'
+import { shareUrl } from './share'
+
+const fmt = (iso: string) => new Date(iso).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const time = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+
+/** Bandeau « 📩 N demandes » : accepter / refuser (pas de notification) */
+export function RequestsBanner() {
+  const share = useShare()
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState<string>()
+  if (!share.pending.length) return null
+  const act = async (id: string, fn: () => Promise<void>) => {
+    setBusy(id)
+    try { await fn() } catch (e) { alert((e as Error).message) } finally { setBusy(undefined) }
+  }
+  return (
+    <div className="card">
+      <button className="link" onClick={() => setOpen(!open)}>
+        📩 {share.pending.length} demande{share.pending.length > 1 ? 's' : ''} de rendez-vous {open ? '▴' : '▾'}
+      </button>
+      {open && (
+        <ul className="tasks">
+          {share.pending.map((r) => (
+            <li key={r.id} style={{ flexWrap: 'wrap' }}>
+              <span className="grow">
+                <b>{r.name}</b>{r.motif ? ` · ${r.motif}` : ''}
+                <small className="muted" style={{ display: 'block' }}>{fmt(r.start_at)} → {time(r.end_at)}</small>
+                {r.message && <small className="muted" style={{ display: 'block', whiteSpace: 'pre-wrap' }}>« {r.message} »</small>}
+              </span>
+              <button disabled={busy === r.id} onClick={() => act(r.id, () => share.accept(r))}>✅ Accepter</button>
+              <button className="link danger" disabled={busy === r.id} onClick={() => act(r.id, () => share.refuse(r))}>Refuser</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/** Réglages du partage : créer le lien, le copier, le changer, arrêter */
+export function ShareSettings() {
+  const share = useShare()
+  const [msg, setMsg] = useState<string>()
+  const run = async (fn: () => Promise<void>, ok: string) => {
+    try { await fn(); setMsg(ok) } catch (e) { setMsg(`Erreur : ${(e as Error).message}`) }
+  }
+  if (!share.enabled) {
+    return (
+      <div className="card stack">
+        <span>🔗 Partage occupé / libre</span>
+        <small className="muted">Les personnes qui ont le lien voient seulement « occupé », « peut-être » (télétravail) et « libre » sur 4 semaines, sans aucun détail, et peuvent te demander un rendez-vous.</small>
+        <button onClick={share.enable}>Créer mon lien de partage</button>
+      </div>
+    )
+  }
+  const url = shareUrl(share.id!)
+  return (
+    <div className="card stack">
+      <span>🔗 Mon lien de partage</span>
+      <input readOnly value={url} onFocus={(e) => e.target.select()} />
+      <div className="row">
+        <button className="grow" onClick={() => run(async () => {
+          if (navigator.share) await navigator.share({ url, title: 'Mes disponibilités' })
+          else await navigator.clipboard.writeText(url)
+        }, 'Lien partagé / copié')}>Partager / copier</button>
+        <button onClick={() => confirm("L'ancien lien ne marchera plus. Continuer ?") && run(share.rotate, 'Nouveau lien créé')}>Changer</button>
+      </div>
+      <button className="link danger" onClick={() => confirm('Arrêter le partage ? Le lien ne marchera plus.') && run(share.disable, 'Partage arrêté')}>Arrêter le partage</button>
+      <small className="muted">
+        {share.error ? `⚠️ ${share.error}` : share.lastSync ? `Créneaux envoyés à ${share.lastSync.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : 'Envoi des créneaux…'}
+        {msg ? ` · ${msg}` : ''}
+      </small>
+      {share.requests.some((r) => r.status !== 'pending') && (
+        <details>
+          <summary className="muted">Demandes traitées</summary>
+          <ul className="tasks">
+            {share.requests.filter((r) => r.status !== 'pending').map((r) => (
+              <li key={r.id}><span className="grow">{r.name}{r.motif ? ` · ${r.motif}` : ''}<small className="muted" style={{ display: 'block' }}>{fmt(r.start_at)}</small></span>
+                {{ accepted: '✅ acceptée', refused: '❌ refusée', cancelled: '🚫 annulée', withdrawn: '↩️ retirée', pending: '' }[r.status]}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  )
+}
