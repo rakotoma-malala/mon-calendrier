@@ -1,6 +1,8 @@
 # Paddock (PWA perso, Vite + React)
 
 - Données : `scripts/fetch-*.mjs` → `public/data/*.json` → lues par `src/store.tsx` et les pages (`src/pages/`). Données perso : localStorage `mon-calendrier:v1`, jamais envoyées ailleurs.
+- « Que se passe-t-il tel jour ? » : uniquement via `buildAgenda` / `useAgenda` (`src/agenda.ts`). Calcul d'un mois de budget : `monthSummary` (`src/budget/logic.ts`).
+- Sources de données : déclarées dans `SOURCES` / `SECTIONS` et lancées par `scripts/lib/sources.mjs` ; lignes produites typées contre `src/types.ts` (`tsc -p tsconfig.scripts.json`).
 - Repli : toute écriture de données passe par `scripts/lib/previous.mjs` (version en ligne, sinon fichier local) quand une source échoue.
 - Lancer une source ici : `NODE_USE_ENV_PROXY=1 node scripts/fetch-stats.mjs` (puis `git checkout public/data` pour ne pas committer le résultat).
 - Liquipedia : 1 requête / 30 s et seulement au déploiement planifié du matin ; jamais depuis un push ou un test manuel (blocage 429).
