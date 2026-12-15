@@ -1,27 +1,22 @@
 import { useState } from 'react'
-import { useStore } from '../store'
 import { useAgenda } from '../useAgenda'
 import { SECTIONS, sectionById } from '../sections'
 import { dayKey, dayLabel, keyToDate, monthLabel, mondayOf, addDays, today } from '../dates'
 import { Empty, Header, ItemRow } from '../components'
 import type { SectionId } from '../types'
-import { EventForm } from './Sorties'
-import { TaskForm } from './Travail'
+import { useItemEditor } from '../ItemEditor'
+import { useTasks } from '../tasks'
 
 export default function Calendar() {
-  const { data } = useStore()
   const agenda = useAgenda()
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1))
   const [selected, setSelected] = useState(today())
-  const [editing, setEditing] = useState<string | null>(null)
-  const [taskDate, setTaskDate] = useState(today())
-  const editTask = data.tasks.find((t) => t.id === editing)
-  const { update } = useStore()
+  const editor = useItemEditor()
+  const tasks = useTasks()
   const taskCheck = (id: string) => {
-    const t = data.tasks.find((x) => x.id === id)
-    return t && { done: t.done, toggle: () => update((d) => ({ ...d, tasks: d.tasks.map((x) => (x.id === id ? { ...x, done: !x.done } : x)) })) }
+    const t = tasks.byId(id)
+    return t && { done: t.done, toggle: () => tasks.toggle(id) }
   }
-  const [adding, setAdding] = useState(false)
   const [filter, setFilter] = useState<SectionId | 'all'>('all')
 
   const on = (k: string) => agenda.day(k).all.filter((i) => filter === 'all' || i.section === filter)
@@ -61,13 +56,10 @@ export default function Calendar() {
       </div>
       <div className="row">
         <h2 className="day grow">{dayLabel(keyToDate(selected))}</h2>
-        {!adding && <button onClick={() => (setEditing(null), setAdding(true))}>＋ Tâche</button>}
+        <button onClick={() => editor.create('tache', selected)}>＋ Tâche</button>
       </div>
-      {adding && <TaskForm key={'new-' + selected} date={selected} setDate={setSelected} onDone={() => setAdding(false)} />}
-      {editing && data.events.some((e) => e.id === editing) && <EventForm editing={editing} onDone={setEditing} />}
-      {editTask && <TaskForm key={editTask.id} compact date={taskDate} setDate={setTaskDate} editing={editTask} onDone={() => setEditing(null)} />}
       {on(selected).length ? (
-        <ul className="list">{on(selected).map((it) => <ItemRow key={it.id} item={it} check={taskCheck(it.id)} onClick={data.events.some((e) => e.id === it.id) ? () => setEditing(it.id) : data.tasks.some((t) => t.id === it.id) ? () => { setTaskDate(data.tasks.find((t) => t.id === it.id)!.date); setEditing(it.id) } : undefined} />)}</ul>
+        <ul className="list">{on(selected).map((it) => <ItemRow key={it.id} item={it} check={taskCheck(it.id)} onClick={editor.editable(it.id) ? () => editor.open(it.id) : undefined} />)}</ul>
       ) : (
         <Empty>Rien ce jour‑là.</Empty>
       )}

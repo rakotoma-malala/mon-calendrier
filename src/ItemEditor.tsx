@@ -1,0 +1,64 @@
+import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { useStore } from './store'
+import { today } from './dates'
+import { TaskForm } from './pages/Travail'
+import { EventForm } from './pages/Sorties'
+
+// ---------------------------------------------------------------------------
+// Éditeur d'élément : seul endroit qui sait quel formulaire ouvrir pour un id
+// d'agenda (tâche Travail, événement perso) et qui affiche la feuille.
+// ---------------------------------------------------------------------------
+
+export type NewKind = 'tache' | 'perso'
+type Open = { id: string } | { kind: NewKind; date: string } | null
+
+interface ItemEditor {
+  /** L'élément peut-il être modifié (tâche ou événement perso) ? */
+  editable: (id: string) => boolean
+  open: (id: string) => void
+  create: (kind: NewKind, date?: string) => void
+}
+
+const Ctx = createContext<ItemEditor | null>(null)
+
+export function ItemEditorProvider({ children }: { children: ReactNode }) {
+  const { data } = useStore()
+  const [cur, setCur] = useState<Open>(null)
+  const [date, setDate] = useState(today())
+  const task = cur && 'id' in cur ? data.tasks.find((t) => t.id === cur.id) : undefined
+  const isEvent = (id: string) => data.events.some((e) => e.id === id)
+  const api: ItemEditor = {
+    editable: (id) => isEvent(id) || data.tasks.some((t) => t.id === id),
+    open: (id) => {
+      const t = data.tasks.find((x) => x.id === id)
+      if (t) setDate(t.date)
+      if (t || isEvent(id)) setCur({ id })
+    },
+    create: (kind, d = today()) => { setDate(d); setCur({ kind, date: d }) },
+  }
+  const close = () => setCur(null)
+  const form = !cur ? null
+    : 'kind' in cur ? (cur.kind === 'perso' ? <EventForm editing={null} onDone={close} /> : <TaskForm pickDate date={date} setDate={setDate} onDone={close} />)
+    : task ? <TaskForm key={task.id} compact date={date} setDate={setDate} editing={task} onDone={close} />
+    : isEvent(cur.id) ? <EventForm editing={cur.id} onDone={close} />
+    : null
+
+  return (
+    <Ctx.Provider value={api}>
+      {children}
+      {form && createPortal(
+        <div className="sheet-bg" onClick={close}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>{form}</div>
+        </div>,
+        document.body,
+      )}
+    </Ctx.Provider>
+  )
+}
+
+export function useItemEditor() {
+  const c = useContext(Ctx)
+  if (!c) throw new Error('useItemEditor hors de ItemEditorProvider')
+  return c
+}

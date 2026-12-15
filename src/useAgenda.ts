@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useStore } from './store'
 import { buildAgenda } from './agenda'
 import { addDays, dayKey, today } from './dates'
-import { defaultWork, workItems } from './work'
+import { workItems } from './work'
 
 /** L'agenda de l'app : perso, tâches, travail (journée type, réunions), sports et budget (12 mois) */
 export function useAgenda() {
@@ -13,7 +13,7 @@ export function useAgenda() {
     const from = dayKey(addDays(now, -400))
     return buildAgenda({
       events: data.events, sports, tasks: data.tasks,
-      extra: workItems(data.work ?? defaultWork, from, until),
+      extra: workItems(data.work, from, until),
       budget: { transactions: data.transactions ?? [], recurrings: data.recurrings ?? [], today: today(), until },
     })
   }, [data.events, data.tasks, data.work, data.transactions, data.recurrings, sports])

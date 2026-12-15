@@ -105,7 +105,7 @@ export interface AppData {
   legos: Lego[]
   transactions: Transaction[]
   recurrings: Recurring[]
-  work?: WorkSettings
+  work: WorkSettings
 }
 
 export type LegoStatus = 'a-construire' | 'en-cours' | 'construit' | 'range' | 'wishlist'

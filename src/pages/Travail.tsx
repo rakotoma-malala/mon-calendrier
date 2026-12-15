@@ -3,7 +3,8 @@ import { uid, useStore } from '../store'
 import { Empty } from '../components'
 import { addDays, dayKey, dayLabel, keyToDate, today } from '../dates'
 import type { WorkTask } from '../types'
-import { defaultWork, holidayOf, isWorkday, leaveBalances, meetingOn, statusOf, type DayStatus, type WorkMeeting, type WorkSettings } from '../work'
+import { useTasks } from '../tasks'
+import { dayAvailability, isWorkday, leaveBalances, meetingOn, statusOf, type DayStatus, type WorkMeeting, type WorkSettings } from '../work'
 
 const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
 const NTH: Record<string, string> = { '': 'Chaque', '1': '1er', '2': '2e', '3': '3e', '4': '4e', '-1': 'Dernier' }
@@ -12,15 +13,14 @@ const fmt = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 2 
 
 function useWork() {
   const { data, update } = useStore()
-  const raw = data.work ?? defaultWork
-  const w = 'taken' in raw.rtt && 'perMonth' in raw.rtt ? raw : { ...raw, rtt: defaultWork.rtt }
-  const set = (fn: (w: WorkSettings) => WorkSettings) => update((d) => ({ ...d, work: fn(w) }))
+  const w = data.work
+  const set = (fn: (w: WorkSettings) => WorkSettings) => update((d) => ({ ...d, work: fn(d.work) }))
   return [w, set] as const
 }
 
 function DayStatusPicker({ date }: { date: string }) {
   const [w, set] = useWork()
-  if (!isWorkday(date)) return <p className="muted">{holidayOf(date) ? `🎉 Férié · ${holidayOf(date)}` : '😎 Week-end'}</p>
+  if (!isWorkday(date)) return <p className="muted">{dayAvailability(w, date)}</p>
   const cur = statusOf(w, date)!
   const choose = (s: DayStatus) => set((x) => {
     const days = { ...x.days }
@@ -37,7 +37,7 @@ function DayStatusPicker({ date }: { date: string }) {
         ))}
       </div>
       <p className="muted">
-        {cur === 'conge' || cur === 'rtt' ? 'Libre toute la journée (côté Perso)' : `${w.start}–${w.end}${cur === 'tt' ? ' · possiblement libre côté Perso' : ' · pas dispo côté Perso'}`}
+        Côté Perso : {dayAvailability(w, date)}
         {meetings.map((m) => <span key={m.id} style={{ display: 'block' }}>👥 {m.start}{m.end ? `–${m.end}` : ''} {m.title}</span>)}
       </p>
     </>
@@ -134,18 +134,14 @@ export function TaskForm({ date, setDate, editing, onDone, compact, pickDate }: 
   const save = () => {
     if (!text.trim()) return
     const fields = { date, text: text.trim(), note: note.trim() || undefined, start: start || undefined, end: end || undefined }
-    update((d) => ({
-      ...d,
-      tasks: editId
-        ? d.tasks.map((t) => (t.id === editId ? { ...t, ...fields } : t))
-        : [...d.tasks, { id: uid(), done: !isFuture, ...fields }],
-    }))
+    if (editId) tasks.edit(editId, fields)
+    else tasks.add(fields, today())
     reset()
   }
-  const { data, update } = useStore()
-  const done = data.tasks.find((t) => t.id === editId)?.done ?? false
-  const toggleDone = () => update((d) => ({ ...d, tasks: d.tasks.map((t) => (t.id === editId ? { ...t, done: !t.done } : t)) }))
-  const remove = () => { update((d) => ({ ...d, tasks: d.tasks.filter((t) => t.id !== editId) })); reset() }
+  const tasks = useTasks()
+  const done = (editId && tasks.byId(editId)?.done) ?? false
+  const toggleDone = () => editId && tasks.toggle(editId)
+  const remove = () => { if (editId) tasks.remove(editId); reset() }
 
   return (
     <form className="stack" onSubmit={(e) => (e.preventDefault(), save())}>
@@ -176,13 +172,12 @@ export function TaskForm({ date, setDate, editing, onDone, compact, pickDate }: 
 }
 
 export default function Travail() {
-  const { data, update } = useStore()
+  const { tasks: all, toggle, remove: del } = useTasks()
   const [date, setDate] = useState(today())
   const [editing, setEditing] = useState<WorkTask | null>(null)
-  const toggle = (id: string) => update((d) => ({ ...d, tasks: d.tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t)) }))
-  const remove = (id: string) => { update((d) => ({ ...d, tasks: d.tasks.filter((t) => t.id !== id) })); if (id === editing?.id) setEditing(null) }
+  const remove = (id: string) => { del(id); if (id === editing?.id) setEditing(null) }
   const edit = (t: WorkTask) => { setDate(t.date); setEditing(t) }
-  const list = data.tasks.filter((t) => t.date === date).sort((a, b) => (a.start ?? '99').localeCompare(b.start ?? '99'))
+  const list = all.filter((t) => t.date === date).sort((a, b) => (a.start ?? '99').localeCompare(b.start ?? '99'))
   const go = (n: number) => setDate(dayKey(addDays(keyToDate(date), n)))
 
   return (

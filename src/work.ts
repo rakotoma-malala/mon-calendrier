@@ -15,6 +15,13 @@ export const defaultWork: WorkSettings = {
   rtt: { perMonth: 0.75, taken: 4, baseDate: '2026-12-15' },
 }
 
+/** Réglages complets et au format actuel (valeurs par défaut, migrations des anciens formats) */
+export function normalizeWork(w: unknown): WorkSettings {
+  const x = (w ?? {}) as Partial<WorkSettings>
+  const rtt = x.rtt && 'taken' in x.rtt && 'perMonth' in x.rtt ? x.rtt : defaultWork.rtt
+  return { ...defaultWork, ...x, cp: { ...defaultWork.cp, ...x.cp }, rtt, days: x.days ?? {}, meetings: x.meetings ?? [] }
+}
+
 /** Dimanche de Pâques (algorithme de Meeus) */
 function easter(y: number) {
   const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4
@@ -115,6 +122,16 @@ export function leaveBalances(w: WorkSettings, todayKey: string) {
     cp: one('conge', w.cp),
     rtt: { year, solde: round2(earned - pris), prevu: round2(earned - pris - poses), poses, max: round2(w.rtt.perMonth * 12) },
   }
+}
+
+/** Dispo d'une journée : « 🏠 Télétravail 09:00–18:00 · possiblement libre », « 😎 Week-end · libre »… */
+export function dayAvailability(w: WorkSettings, key: string): string {
+  const h = holidayOf(key)
+  if (h) return `🎉 Férié (${h}) · libre`
+  const st = statusOf(w, key)
+  if (!st) return '😎 Week-end · libre'
+  if (st === 'conge' || st === 'rtt') return `${STATUS_LABEL[st]} · libre`
+  return `${STATUS_LABEL[st]} ${w.start}–${w.end} · ${st === 'tt' ? 'possiblement libre' : 'pas dispo'}`
 }
 
 /** Dispo pour un moment perso : « au travail », « télétravail : possiblement libre », « congé : libre »… (null si rien à signaler) */

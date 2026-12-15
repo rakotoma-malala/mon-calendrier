@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultWork, holidays, leaveBalances, meetingOn, statusOf, workItems, type WorkSettings } from './work'
+import { dayAvailability, defaultWork, holidays, normalizeWork, leaveBalances, meetingOn, statusOf, workItems, type WorkSettings } from './work'
 
 const w = (p: Partial<WorkSettings> = {}): WorkSettings => ({ ...defaultWork, ...p })
 
@@ -41,5 +41,23 @@ describe('travail', () => {
     const jan = leaveBalances(s, '2027-01-05')
     expect(jan.cp.solde).toBe(14.64) // 12.48 + 2×2.08 − 2
     expect(jan.rtt).toMatchObject({ year: '2027', solde: -0.25 }) // remis à zéro : 0,75 − 4/1
+  })
+})
+
+describe('réglages et dispo', () => {
+  it('normalizeWork : défauts et ancien format RTT remplacé', () => {
+    expect(normalizeWork(undefined)).toEqual(defaultWork)
+    const old = normalizeWork({ days: { '2026-12-16': 'tt' }, rtt: { perYear: 9, taken: 4, baseDate: '2026-12-15' } })
+    expect(old.rtt).toEqual(defaultWork.rtt)
+    expect(old.days).toEqual({ '2026-12-16': 'tt' })
+    expect(old.meetings).toEqual([])
+  })
+  it('dayAvailability', () => {
+    const s = w({ days: { '2026-12-16': 'tt', '2026-12-17': 'rtt' } })
+    expect(dayAvailability(s, '2026-12-15')).toBe('💼 Au travail 09:00–18:00 · pas dispo')
+    expect(dayAvailability(s, '2026-12-16')).toBe('🏠 Télétravail 09:00–18:00 · possiblement libre')
+    expect(dayAvailability(s, '2026-12-17')).toBe('🌴 RTT · libre')
+    expect(dayAvailability(s, '2026-12-19')).toBe('😎 Week-end · libre')
+    expect(dayAvailability(s, '2026-12-25')).toBe('🎉 Férié (Noël) · libre')
   })
 })

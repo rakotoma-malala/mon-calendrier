@@ -1,14 +1,16 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { AppData, SportEvent } from './types'
+import { normalizeWork } from './work'
 
 const KEY = 'mon-calendrier:v1'
-const empty: AppData = { version: 1, events: [], tasks: [], medias: [], games: [], genshin: { checks: {} }, perfumes: [], perfumeLog: {}, legos: [], transactions: [], recurrings: [] }
+const empty: AppData = { version: 1, events: [], tasks: [], medias: [], games: [], genshin: { checks: {} }, perfumes: [], perfumeLog: {}, legos: [], transactions: [], recurrings: [], work: normalizeWork(undefined) }
 
 function load(): AppData {
   try {
     const raw = localStorage.getItem(KEY)
     if (!raw) return empty
     const d: AppData = { ...empty, ...JSON.parse(raw) }
+    d.work = normalizeWork(d.work)
     // Les photos de parfum ont été retirées : on libère la place qu'elles prenaient.
     d.perfumes = d.perfumes.map(({ photo: _p, ...x }: AppData['perfumes'][number] & { photo?: string }) => x)
     return d
