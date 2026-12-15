@@ -17,7 +17,7 @@ export default function Calendar() {
     const t = tasks.byId(id)
     return t && { done: t.done, toggle: () => tasks.toggle(id) }
   }
-  const [filter, setFilter] = useState<SectionId | 'all' | 'vie'>('all')
+  const [filter, setFilter] = useState<SectionId | 'all' | 'vie'>('vie')
 
   const on = (k: string) => agenda.day(k).all.filter((i) => filter === 'all' || i.section === filter || (filter === 'vie' && (i.section === 'sorties' || i.section === 'travail')))
   const start = mondayOf(month)
