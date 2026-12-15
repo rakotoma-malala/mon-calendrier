@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayAvailability, defaultWork, holidays, normalizeWork, leaveBalances, meetingOn, statusOf, workItems, type WorkSettings } from './work'
+import { dayAvailability, defaultWork, holidays, normalizeWork, planLeave, leaveBalances, meetingOn, statusOf, workItems, type WorkSettings } from './work'
 
 const w = (p: Partial<WorkSettings> = {}): WorkSettings => ({ ...defaultWork, ...p })
 
@@ -54,10 +54,24 @@ describe('réglages et dispo', () => {
   })
   it('dayAvailability', () => {
     const s = w({ days: { '2026-12-16': 'tt', '2026-12-17': 'rtt' } })
-    expect(dayAvailability(s, '2026-12-15')).toBe('💼 Au travail 09:00–18:00 · pas dispo')
+    expect(dayAvailability(s, '2026-12-15')).toBe('💼 Au travail 09:00–18:00')
     expect(dayAvailability(s, '2026-12-16')).toBe('🏠 Télétravail 09:00–18:00 · possiblement libre')
     expect(dayAvailability(s, '2026-12-17')).toBe('🌴 RTT · libre')
     expect(dayAvailability(s, '2026-12-19')).toBe('😎 Week-end · libre')
     expect(dayAvailability(s, '2026-12-25')).toBe('🎉 Férié (Noël) · libre')
+  })
+})
+
+describe('poser une plage', () => {
+  it('RTT tant qu’il en reste, puis congés ; week-end ignoré', () => {
+    // décembre 2026 : 9 acquis − 4 pris = 5 RTT
+    const plan = planLeave(w(), '2026-12-16', '2026-12-31')
+    const v = Object.entries(plan)
+    expect(v.length).toBe(11) // 16→31 : 11 jours ouvrés (Noël exclu)
+    expect(v.filter(([, x]) => x === 'rtt').map(([k]) => k)).toEqual(['2026-12-16', '2026-12-17', '2026-12-18', '2026-12-21', '2026-12-22'])
+    expect(v.filter(([, x]) => x === 'conge').length).toBe(6)
+  })
+  it('janvier : 0,75 acquis → congés', () => {
+    expect(Object.values(planLeave(w(), '2027-01-04', '2027-01-05'))).toEqual(['conge', 'conge'])
   })
 })

@@ -86,7 +86,7 @@ export function workItems(w: WorkSettings, from: string, until: string): AgendaI
     }
     out.push({
       id: `work-${k}`, section: 'travail', title: STATUS_LABEL[s], start: `${k}T${w.start}`, end: `${k}T${w.end}`, presence: true,
-      detail: s === 'tt' ? `${w.start} → ${w.end} · possiblement libre` : `${w.start} → ${w.end} · pas dispo`,
+      detail: s === 'tt' ? `${w.start} → ${w.end} · possiblement libre` : `${w.start} → ${w.end}`,
     })
     for (const m of w.meetings) {
       if (!meetingOn(m, k)) continue
@@ -131,7 +131,7 @@ export function dayAvailability(w: WorkSettings, key: string): string {
   const st = statusOf(w, key)
   if (!st) return '😎 Week-end · libre'
   if (st === 'conge' || st === 'rtt') return `${STATUS_LABEL[st]} · libre`
-  return `${STATUS_LABEL[st]} ${w.start}–${w.end} · ${st === 'tt' ? 'possiblement libre' : 'pas dispo'}`
+  return `${STATUS_LABEL[st]} ${w.start}–${w.end}${st === 'tt' ? ' · possiblement libre' : ''}`
 }
 
 /** Dispo pour un moment perso : « au travail », « télétravail : possiblement libre », « congé : libre »… (null si rien à signaler) */
@@ -147,4 +147,26 @@ export function availability(w: WorkSettings, startIso: string, endIso?: string,
   const overlaps = allDay || (a < w.end && b >= w.start && !(a === b && (a < w.start || a >= w.end)))
   if (!overlaps) return null
   return st === 'tt' ? '🏠 Télétravail · possiblement libre' : `💼 Au travail (${w.start}–${w.end})`
+}
+
+/**
+ * Poser une plage de jours : RTT tant qu'il en reste au moins 1 (acquis au mois du jour,
+ * moins tous ceux posés dans l'année), le reste en congés. Week-ends et fériés ignorés.
+ */
+export function planLeave(w: WorkSettings, from: string, to: string): Record<string, 'conge' | 'rtt'> {
+  const days = { ...w.days }
+  const plan: Record<string, 'conge' | 'rtt'> = {}
+  for (let d = keyToDate(from); dayKey(d) <= to; d = addDays(d, 1)) {
+    const k = dayKey(d)
+    if (!isWorkday(k)) continue
+    if (days[k] === 'conge' || days[k] === 'rtt') delete days[k] // on repart de zéro sur la plage
+    const y = k.slice(0, 4)
+    // même décompte que leaveBalances : `taken` au baseDate, puis les jours RTT marqués après
+    const base = w.rtt.baseDate.startsWith(y) ? w.rtt : { taken: 0, baseDate: '' }
+    const used = base.taken + Object.entries(days).filter(([x, v]) => v === 'rtt' && x.startsWith(y) && x > base.baseDate && isWorkday(x)).length
+    const earned = w.rtt.perMonth * +k.slice(5, 7)
+    plan[k] = earned - used >= 1 ? 'rtt' : 'conge'
+    days[k] = plan[k]
+  }
+  return plan
 }

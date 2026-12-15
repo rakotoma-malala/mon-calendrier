@@ -4,7 +4,7 @@ import { Empty } from '../components'
 import { addDays, dayKey, dayLabel, keyToDate, today } from '../dates'
 import type { WorkTask } from '../types'
 import { useTasks } from '../tasks'
-import { dayAvailability, isWorkday, leaveBalances, meetingOn, statusOf, type DayStatus, type WorkMeeting, type WorkSettings } from '../work'
+import { planLeave, dayAvailability, isWorkday, leaveBalances, meetingOn, statusOf, type DayStatus, type WorkMeeting, type WorkSettings } from '../work'
 
 const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
 const NTH: Record<string, string> = { '': 'Chaque', '1': '1er', '2': '2e', '3': '3e', '4': '4e', '-1': 'Dernier' }
@@ -41,6 +41,37 @@ function DayStatusPicker({ date }: { date: string }) {
         {meetings.map((m) => <span key={m.id} style={{ display: 'block' }}>👥 {m.start}{m.end ? `–${m.end}` : ''} {m.title}</span>)}
       </p>
     </>
+  )
+}
+
+function LeaveRange() {
+  const [w, set] = useWork()
+  const [from, setFrom] = useState(today())
+  const [to, setTo] = useState(today())
+  const plan = from && to && to >= from ? planLeave(w, from, to) : {}
+  const n = Object.values(plan)
+  const rtt = n.filter((x) => x === 'rtt').length
+  const cp = n.length - rtt
+  const poser = () => set((x) => ({ ...x, days: { ...x.days, ...plan } }))
+  const annuler = () => set((x) => {
+    const days = { ...x.days }
+    for (const k of Object.keys(plan)) delete days[k]
+    return { ...x, days }
+  })
+  return (
+    <div className="card stack">
+      <div className="stack">
+        <label className="grow">Du <input type="date" value={from} onChange={(e) => (setFrom(e.target.value), to < e.target.value && setTo(e.target.value))} /></label>
+        <label className="grow">Au <input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></label>
+      </div>
+      <small className="muted">
+        {n.length ? `${n.length} jour${n.length > 1 ? 's' : ''} ouvré${n.length > 1 ? 's' : ''} : ${[rtt && `${rtt} RTT`, cp && `${cp} congé${cp > 1 ? 's' : ''}`].filter(Boolean).join(' + ')}` : 'Aucun jour ouvré sur cette plage'}
+      </small>
+      <div className="row">
+        <button className="grow" disabled={!n.length} onClick={poser}>🌴 Poser</button>
+        <button className="link" disabled={!n.length} onClick={annuler}>Remettre au travail</button>
+      </div>
+    </div>
   )
 }
 
@@ -207,6 +238,8 @@ export default function Travail() {
       ) : (
         <Empty>Aucune tâche ce jour‑là.</Empty>
       )}
+      <h2 className="day">Poser des congés</h2>
+      <LeaveRange />
       <h2 className="day">Compteurs</h2>
       <Counters />
       <Meetings />
