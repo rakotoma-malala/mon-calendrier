@@ -13,7 +13,6 @@ const duree = (a?: string, b?: string) => {
 
 /** Formulaire d'ajout / modification d'une tâche (utilisé aussi par le calendrier) */
 export function TaskForm({ date, setDate, editing, onDone, compact }: { date: string; setDate: (d: string) => void; editing?: WorkTask; onDone?: () => void; compact?: boolean }) {
-  const { update } = useStore()
   const [text, setText] = useState(editing?.text ?? '')
   const [note, setNote] = useState(editing?.note ?? '')
   const [start, setStart] = useState(editing?.start ?? '')
@@ -34,10 +33,16 @@ export function TaskForm({ date, setDate, editing, onDone, compact }: { date: st
     }))
     reset()
   }
+  const { data, update } = useStore()
+  const done = data.tasks.find((t) => t.id === editId)?.done ?? false
+  const toggleDone = () => update((d) => ({ ...d, tasks: d.tasks.map((t) => (t.id === editId ? { ...t, done: !t.done } : t)) }))
   const remove = () => { update((d) => ({ ...d, tasks: d.tasks.filter((t) => t.id !== editId) })); reset() }
 
   return (
     <form className="stack" onSubmit={(e) => (e.preventDefault(), save())}>
+      {editId && compact && (
+        <button type="button" onClick={toggleDone}>{done ? '✅ Faite — toucher pour décocher' : '⬜ À faire — toucher pour cocher'}</button>
+      )}
       <div className="row">
         <input className="grow" value={text} onFocus={() => setOpen(true)} onChange={(e) => setText(e.target.value)} placeholder={isFuture ? 'Tâche prévue' : "Ce que j'ai fait"} />
         <button>{editId ? 'OK' : 'Ajouter'}</button>
