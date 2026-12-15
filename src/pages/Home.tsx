@@ -45,6 +45,7 @@ export default function Home() {
       <div className="row">
         <button className="add-wide grow" onClick={() => editor.create('tache')}>＋ Tâche</button>
         <button className="add-wide grow" onClick={() => editor.create('perso')}>＋ Événement perso</button>
+        <button className="add-wide" onClick={() => editor.create('conges')} aria-label="Poser des congés">🌴</button>
       </div>
     </>
   )
