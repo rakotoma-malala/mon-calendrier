@@ -39,7 +39,7 @@ export function ItemEditorProvider({ children }: { children: ReactNode }) {
   }
   const close = () => setCur(null)
   const form = !cur ? null
-    : 'kind' in cur ? (cur.kind === 'perso' ? <EventForm editing={null} onDone={close} /> : <TaskForm pickDate date={date} setDate={setDate} onDone={close} />)
+    : 'kind' in cur ? (cur.kind === 'perso' ? <EventForm editing={null} date={date} onDone={close} /> : <TaskForm pickDate date={date} setDate={setDate} onDone={close} />)
     : task ? <TaskForm key={task.id} compact date={date} setDate={setDate} editing={task} onDone={close} />
     : isEvent(cur.id) ? <EventForm editing={cur.id} onDone={close} />
     : null

@@ -58,6 +58,7 @@ export default function Calendar() {
       <div className="row">
         <h2 className="day grow">{dayLabel(keyToDate(selected))}</h2>
         <button onClick={() => editor.create('tache', selected)}>＋ Tâche</button>
+        <button onClick={() => editor.create('perso', selected)}>＋ Perso</button>
       </div>
       {on(selected).length ? (
         <ul className="list">{on(selected).map((it) => <ItemRow key={it.id} item={it} check={taskCheck(it.id)} onClick={editor.editable(it.id) ? () => editor.open(it.id) : undefined} />)}</ul>

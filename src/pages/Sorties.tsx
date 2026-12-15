@@ -14,15 +14,17 @@ const local = (d = new Date()) => {
 const plusHours = (v: string, h: number) => local(new Date(new Date(v).getTime() + h * 3600e3))
 
 /** Formulaire d'un événement perso : ajout, ou modification si `editing` est l'id d'un événement */
-export function EventForm({ editing, onDone }: { editing: string | null; onDone: (id: null) => void }) {
+export function EventForm({ editing, onDone, date }: { editing: string | null; onDone: (id: null) => void; date?: string }) {
+  /** Début proposé : maintenant, ou à la même heure le jour choisi */
+  const initial = () => (date ? `${date}${local().slice(10)}` : local())
   const { data, update } = useStore()
   const [title, setTitle] = useState('')
   const [allDay, setAllDay] = useState(false)
-  const [start, setStart] = useState(local)
+  const [start, setStart] = useState(initial)
   const [end, setEnd] = useState('')
   const [note, setNote] = useState('')
 
-  const reset = () => { setTitle(''); setNote(''); setEnd(''); setStart(local()); if (editing) setAllDay(false); onDone(null) }
+  const reset = () => { setTitle(''); setNote(''); setEnd(''); setStart(initial()); if (editing) setAllDay(false); onDone(null) }
   useEffect(() => {
     const e = data.events.find((x) => x.id === editing)
     if (!e) return
