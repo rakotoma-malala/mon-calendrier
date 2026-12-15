@@ -167,8 +167,8 @@ export default function Dispo({ id }: { id: string }) {
         <form className="card stack" onSubmit={(ev) => (ev.preventDefault(), void send())}>
           <strong>{line(LINES.form(nick))} · {fmtDay.format(keyToDate(date ?? today))}</strong>
           <div className="row">
-            <label className="grow">De <input type="time" step={900} value={start} onChange={(ev) => setStart(ev.target.value)} /></label>
-            <label className="grow">à <input type="time" step={900} value={end} onChange={(ev) => setEnd(ev.target.value)} /></label>
+            <label className="grow">De <input type="time" step={60} value={start} onChange={(ev) => setStart(ev.target.value)} /></label>
+            <label className="grow">à <input type="time" step={60} value={end} onChange={(ev) => setEnd(ev.target.value)} /></label>
           </div>
           {state === 'busy' && <small className="danger">{line(LINES.busy)}</small>}
           {state === 'pending' && <small className="muted">{line(LINES.pending)}</small>}
@@ -227,7 +227,7 @@ export default function Dispo({ id }: { id: string }) {
             ))}</div>
             <p className="legend"><i className="free" /> {legend.free} <i className="maybe" /> {legend.maybe} <i className="pending" /> {legend.pending}</p>
           </>
-        ) : <p className="dispo-empty">😴 {line(LINES.busy)}</p>
+        ) : <p className="dispo-empty">😴 {line(LINES.fullDay(nick))}</p>
       })()}
       <p className="muted">{line(LINES.intro)}{updated && ` Mis à jour le ${new Date(updated).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`}</p>
       {date && formNode}
