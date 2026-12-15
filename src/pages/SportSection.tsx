@@ -3,10 +3,19 @@ import { useStore } from '../store'
 import { agendaItems } from '../agenda'
 import { Empty, ItemRow } from '../components'
 import { dayLabel } from '../dates'
+import Lineup from './Lineup'
 
 export default function SportSection({ section }: { section: 'foot' | 'esport' | 'moto' }) {
   const { sports, sportsUpdatedAt } = useStore()
   const [tag, setTag] = useState('all')
+  const [open, setOpen] = useState<string | null>(null)
+  const row = (i: (typeof items)[number]) =>
+    section === 'foot' ? (
+      <div key={i.id}>
+        <ItemRow item={{ ...i, detail: `${i.detail ?? ''} · ${open === i.id ? '▾' : '▸'} compos` }} onClick={() => setOpen(open === i.id ? null : i.id)} />
+        {open === i.id && <Lineup start={i.start} />}
+      </div>
+    ) : <ItemRow key={i.id} item={i} />
   const mine = sports.filter((s) => s.section === section)
   const tags = [...new Set(mine.map((s) => s.tag).filter(Boolean))] as string[]
   const shown = mine.filter((s) => tag === 'all' || s.tag === tag)
@@ -27,9 +36,9 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
         </div>
       )}
       <h2 className="day">À venir</h2>
-      {upcoming.length ? <ul className="list">{upcoming.map((i) => <ItemRow key={i.id} item={i} />)}</ul> : <Empty>Aucun événement à venir.</Empty>}
+      {upcoming.length ? <ul className="list">{upcoming.map(row)}</ul> : <Empty>Aucun événement à venir.</Empty>}
       <h2 className="day">Résultats</h2>
-      {past.length ? <ul className="list">{past.map((i) => <ItemRow key={i.id} item={i} />)}</ul> : <Empty>Pas encore de résultats.</Empty>}
+      {past.length ? <ul className="list">{past.map(row)}</ul> : <Empty>Pas encore de résultats.</Empty>}
       {sportsUpdatedAt && <p className="muted">Mis à jour : {dayLabel(new Date(sportsUpdatedAt))}</p>}
     </>
   )
