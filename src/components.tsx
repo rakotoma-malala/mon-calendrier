@@ -3,10 +3,10 @@ import type { AgendaItem } from './agenda'
 import { sectionById } from './sections'
 import { timeLabel } from './dates'
 
-export function ItemRow({ item }: { item: AgendaItem }) {
+export function ItemRow({ item, onClick }: { item: AgendaItem; onClick?: () => void }) {
   const s = sectionById(item.section)
   return (
-    <li className="item" style={{ '--c': s.color } as React.CSSProperties}>
+    <li className="item" onClick={onClick} style={{ '--c': s.color } as React.CSSProperties}>
       <span className="item-time">{item.allDay ? (item.section === 'budget' ? '€' : 'Jour') : timeLabel(item.start)}</span>
       <span className="item-body">
         <span className="item-title">

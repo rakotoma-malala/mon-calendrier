@@ -18,6 +18,25 @@ export default function Sorties() {
   const [start, setStart] = useState(local)
   const [end, setEnd] = useState('')
   const [note, setNote] = useState('')
+  const [editing, setEditing] = useState<string | null>(null)
+
+  const reset = () => { setEditing(null); setTitle(''); setNote(''); setEnd('') }
+  const edit = (id: string) => {
+    const e = data.events.find((x) => x.id === id)
+    if (!e) return
+    setEditing(id)
+    setTitle(e.title)
+    setNote(e.note ?? '')
+    setAllDay(!!e.allDay)
+    setStart(local(new Date(e.start)))
+    setEnd(e.end ? local(new Date(e.end)) : '')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  const remove = () => {
+    if (!editing || !confirm('Supprimer cet événement ?')) return
+    update((d) => ({ ...d, events: d.events.filter((e) => e.id !== editing) }))
+    reset()
+  }
 
   const startDate = start.slice(0, 10)
   const add = () => {
@@ -33,10 +52,9 @@ export default function Sorties() {
           end: end && end > start ? new Date(end).toISOString() : undefined,
         }
     if (note.trim()) ev.note = note.trim()
-    update((d) => ({ ...d, events: [...d.events, ev] }))
-    setTitle('')
-    setNote('')
-    setEnd('')
+    if (editing) ev.id = editing
+    update((d) => ({ ...d, events: editing ? d.events.map((e) => (e.id === editing ? ev : e)) : [...d.events, ev] }))
+    reset()
   }
   const items = agendaItems(data.events.filter((e) => e.section === 'sorties'), [])
   const now = new Date().toISOString()
@@ -44,6 +62,7 @@ export default function Sorties() {
 
   return (
     <>
+      {editing && <p className="muted">✏️ Modification de l'événement</p>}
       <form className="card form" onSubmit={(e) => (e.preventDefault(), add())}>
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex. Resto avec Léa, week-end à Lyon…" />
         <label className="check">
@@ -66,15 +85,23 @@ export default function Sorties() {
           )}
         </label>
         <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (facultatif)" />
-        <button>Ajouter</button>
+        {editing ? (
+          <div className="row">
+            <button>Enregistrer</button>
+            <button type="button" onClick={reset}>Annuler</button>
+            <button type="button" className="danger" onClick={remove}>Supprimer</button>
+          </div>
+        ) : (
+          <button>Ajouter</button>
+        )}
       </form>
       <h2 className="day">À venir</h2>
       {items.some((i) => !over(i)) ? (
-        <ul className="list">{items.filter((i) => !over(i)).map((i) => <ItemRow key={i.id} item={i} />)}</ul>
+        <ul className="list">{items.filter((i) => !over(i)).map((i) => <ItemRow key={i.id} item={i} onClick={() => edit(i.id)} />)}</ul>
       ) : <Empty>Rien de prévu.</Empty>}
       <h2 className="day">Déjà faites</h2>
       {items.some(over) ? (
-        <ul className="list">{items.filter(over).reverse().map((i) => <ItemRow key={i.id} item={i} />)}</ul>
+        <ul className="list">{items.filter(over).reverse().map((i) => <ItemRow key={i.id} item={i} onClick={() => edit(i.id)} />)}</ul>
       ) : <Empty>Rien pour l'instant.</Empty>}
     </>
   )
