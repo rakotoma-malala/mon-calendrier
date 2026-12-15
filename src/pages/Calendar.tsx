@@ -5,11 +5,13 @@ import { SECTIONS, sectionById } from '../sections'
 import { dayKey, dayLabel, keyToDate, monthLabel, mondayOf, addDays, today } from '../dates'
 import { Empty, Header, ItemRow } from '../components'
 import type { SectionId } from '../types'
+import { EventForm } from './Sorties'
 
 export default function Calendar() {
   const { data, sports } = useStore()
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1))
   const [selected, setSelected] = useState(today())
+  const [editing, setEditing] = useState<string | null>(null)
   const [filter, setFilter] = useState<SectionId | 'all'>('all')
 
   const until = dayKey(new Date(new Date().getFullYear() + 1, new Date().getMonth() + 1, 0))
@@ -49,8 +51,9 @@ export default function Calendar() {
         })}
       </div>
       <h2 className="day">{dayLabel(keyToDate(selected))}</h2>
+      {editing && <EventForm editing={editing} onDone={setEditing} />}
       {itemsOnDay(items, selected).length ? (
-        <ul className="list">{itemsOnDay(items, selected).map((it) => <ItemRow key={it.id} item={it} />)}</ul>
+        <ul className="list">{itemsOnDay(items, selected).map((it) => <ItemRow key={it.id} item={it} onClick={data.events.some((e) => e.id === it.id) ? () => setEditing(it.id) : undefined} />)}</ul>
       ) : (
         <Empty>Rien ce jour‑là.</Empty>
       )}

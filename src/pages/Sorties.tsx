@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { uid, useStore } from '../store'
 import { agendaItems } from '../agenda'
 import { Empty, ItemRow } from '../components'
@@ -11,27 +11,25 @@ const local = (d = new Date()) => {
 }
 const plusHours = (v: string, h: number) => local(new Date(new Date(v).getTime() + h * 3600e3))
 
-export default function Sorties() {
+/** Formulaire d'un événement perso : ajout, ou modification si `editing` est l'id d'un événement */
+export function EventForm({ editing, onDone }: { editing: string | null; onDone: (id: null) => void }) {
   const { data, update } = useStore()
   const [title, setTitle] = useState('')
   const [allDay, setAllDay] = useState(false)
   const [start, setStart] = useState(local)
   const [end, setEnd] = useState('')
   const [note, setNote] = useState('')
-  const [editing, setEditing] = useState<string | null>(null)
 
-  const reset = () => { setEditing(null); setTitle(''); setNote(''); setEnd('') }
-  const edit = (id: string) => {
-    const e = data.events.find((x) => x.id === id)
+  const reset = () => { setTitle(''); setNote(''); setEnd(''); onDone(null) }
+  useEffect(() => {
+    const e = data.events.find((x) => x.id === editing)
     if (!e) return
-    setEditing(id)
     setTitle(e.title)
     setNote(e.note ?? '')
     setAllDay(!!e.allDay)
     setStart(local(new Date(e.start)))
     setEnd(e.end ? local(new Date(e.end)) : '')
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
+  }, [editing])
   const remove = () => {
     if (!editing || !confirm('Supprimer cet événement ?')) return
     update((d) => ({ ...d, events: d.events.filter((e) => e.id !== editing) }))
@@ -56,10 +54,6 @@ export default function Sorties() {
     update((d) => ({ ...d, events: editing ? d.events.map((e) => (e.id === editing ? ev : e)) : [...d.events, ev] }))
     reset()
   }
-  const items = agendaItems(data.events.filter((e) => e.section === 'sorties'), [])
-  const now = new Date().toISOString()
-  const over = (i: { start: string; end?: string }) => (i.end ?? i.start) < now
-
   return (
     <>
       {editing && <p className="muted">✏️ Modification de l'événement</p>}
@@ -95,6 +89,21 @@ export default function Sorties() {
           <button>Ajouter</button>
         )}
       </form>
+    </>
+  )
+}
+
+export default function Sorties() {
+  const { data } = useStore()
+  const [editing, setEditing] = useState<string | null>(null)
+  const edit = (id: string) => { setEditing(id); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  const items = agendaItems(data.events.filter((e) => e.section === 'sorties'), [])
+  const now = new Date().toISOString()
+  const over = (i: { start: string; end?: string }) => (i.end ?? i.start) < now
+
+  return (
+    <>
+      <EventForm editing={editing} onDone={setEditing} />
       <h2 className="day">À venir</h2>
       {items.some((i) => !over(i)) ? (
         <ul className="list">{items.filter((i) => !over(i)).map((i) => <ItemRow key={i.id} item={i} onClick={() => edit(i.id)} />)}</ul>
