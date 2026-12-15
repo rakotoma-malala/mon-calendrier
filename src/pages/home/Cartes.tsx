@@ -57,7 +57,7 @@ export default function Cartes() {
             const p = data.perfumes.find((x) => x.id === data.perfumeLog[today()])
             body = p
               ? <span className="tile-main">{p.name}<small>{p.brand}</small></span>
-              : <span className="tile-main muted">Pas encore choisi</span>
+              : <span className="tile-main muted">{data.perfumeLog[today()] === 'aucun' ? 'Aucun aujourd’hui' : 'Pas encore choisi'}</span>
           } else if (s.id === 'budget') {
             // Même calcul que la page Budget : réel à ce jour (les lignes futures sont du prévu)
             const m = monthSummary(today().slice(0, 7), data.transactions ?? [], data.recurrings ?? [], today())

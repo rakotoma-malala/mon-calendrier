@@ -232,12 +232,15 @@ export default function Parfums() {
         <>
           {todayP ? (
             <ul className="list"><Card p={todayP} onEdit={() => setEditing(todayP)} /></ul>
+          ) : todayId === 'aucun' ? (
+            <p className="empty">Pas de parfum aujourd’hui.</p>
           ) : (
             <p className="empty">{collection.length ? 'Choisis le parfum que tu portes aujourd’hui :' : 'Ajoute d’abord tes parfums dans « Ma collection ».'}</p>
           )}
-          {!todayP && tip && <p className="muted">💡 Suggestion du jour : <b>{tip.name}</b> (de saison, et pas porté depuis un moment)</p>}
+          {!todayId && tip && <p className="muted">💡 Suggestion du jour : <b>{tip.name}</b> (de saison, et pas porté depuis un moment)</p>}
           {collection.length > 0 && (
             <div className="chips wrap">
+              <button className={todayId === 'aucun' ? 'on' : ''} onClick={() => wear('aucun')}>🚫 Aucun</button>
               {collection.map((p) => <button key={p.id} className={p.id === todayId ? 'on' : ''} onClick={() => wear(p.id)}>{p.name}</button>)}
             </div>
           )}
@@ -245,7 +248,7 @@ export default function Parfums() {
             <>
               <h2 className="day">Derniers jours</h2>
               <ul className="tasks">
-                {history.map(([d, id]) => <li key={d}><span className="grow">{dayLabel(keyToDate(d))}</span>{data.perfumes.find((p) => p.id === id)?.name ?? '—'}</li>)}
+                {history.map(([d, id]) => <li key={d}><span className="grow">{dayLabel(keyToDate(d))}</span>{id === 'aucun' ? 'Aucun' : data.perfumes.find((p) => p.id === id)?.name ?? '—'}</li>)}
               </ul>
             </>
           )}

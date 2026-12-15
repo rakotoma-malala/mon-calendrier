@@ -35,6 +35,9 @@ export interface WorkTask {
   date: string // AAAA-MM-JJ
   text: string
   done: boolean // false = prévue
+  note?: string
+  start?: string // HH:MM
+  end?: string // HH:MM
 }
 
 export type MediaKind = 'serie' | 'film' | 'livre'
@@ -98,7 +101,7 @@ export interface AppData {
   genshin: GenshinState
   perfumes: Perfume[]
   /** Parfum du jour : AAAA-MM-JJ → id du parfum */
-  perfumeLog: Record<string, string>
+  perfumeLog: Record<string, string> // 'aucun' = pas de parfum
   legos: Lego[]
   transactions: Transaction[]
   recurrings: Recurring[]
