@@ -7,6 +7,7 @@ import { keyToDate, today } from '../../dates'
 import type { AgendaItem } from '../../agenda'
 import { at, dayName, time } from './shared'
 import { CineGroup, isCinema } from './CineGroup'
+import { TTToggle } from './TTToggle'
 
 export default function Fil() {
   const { data } = useStore()
@@ -37,6 +38,7 @@ export default function Fil() {
           <span className="fil-detail">{tasks.find((t) => !t.done)?.text ?? (tasks.length ? 'Tout est fait ✓' : 'Rien de noté aujourd’hui')}</span>
         </span>
       </div>
+      <TTToggle dayKey={today()} />
       {!days.length && <p className="empty">Rien de prévu cette semaine.</p>}
       {days.map(({ key, day }) => (
         <section key={key}>

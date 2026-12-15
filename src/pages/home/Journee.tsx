@@ -7,6 +7,7 @@ import { sectionById } from '../../sections'
 import { dayKey, today } from '../../dates'
 import { at, time } from './shared'
 import { CineGroup, isCinema } from './CineGroup'
+import { TTToggle } from './TTToggle'
 
 import { JOURNEE, layoutDay } from '../../dayLayout'
 
@@ -66,6 +67,7 @@ export default function Journee() {
       {sel === 0 && open && (
         <ul className="jr-list">{tasks.map((t) => <li key={t.id}><TaskTitle id={t.id} title={t.text} /></li>)}</ul>
       )}
+      <TTToggle dayKey={dayKey(day)} />
       <CineGroup className="jr-list" items={cine} render={(it) => <div key={it.id} className="cine-item"><strong>{it.title}</strong> <small className="muted">{it.detail}</small></div>} />
       {banner.length > 0 && (
         <ul className="jr-list">{banner.map((it) => <li key={it.id}><strong><TaskTitle id={it.id} title={it.title} emoji={sectionById(it.section).emoji} /></strong> <small className="muted">{it.detail}</small></li>)}</ul>

@@ -249,3 +249,4 @@ html, body { overscroll-behavior-y: none; }
 }
 .cine-toggle { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: none; border-radius: 0; padding: 8px 0; color: var(--muted); font-size: 14px; }
 .cine-item { padding: 4px 0; font-size: 14px; }
+.tt-toggle { margin: 6px 0 10px; }
