@@ -126,7 +126,7 @@ export function MotoStats() {
       {v.startsWith('mgp') && s.motogp && <h2 className="day">Saison {s.motogp.season}</h2>}
       {v === 'f1p' && <Ranking rows={s.f1?.drivers} sub={(r) => `· ${r.team}${r.wins ? ` · ${r.wins} victoire${r.wins > 1 ? 's' : ''}` : ''}`} />}
       {v === 'f1c' && <Ranking rows={s.f1?.teams} sub={(r) => (r.wins ? `· ${r.wins} victoire${r.wins > 1 ? 's' : ''}` : '')} />}
-      {v === 'mgp' && <Ranking rows={s.motogp?.riders} sub={(r) => [r.team, r.bike].filter(Boolean).join(' · ') && `· ${[r.team, r.bike].filter(Boolean).join(' · ')}`} />}
+      {v === 'mgp' && <Ranking rows={s.motogp?.riders} sub={(r) => `· ${[r.team, r.bike].filter(Boolean).join(' · ')}${r.wins ? ` · ${r.wins} victoire${r.wins > 1 ? 's' : ''}` : ''}`} />}
       {v === 'mgpt' && <Ranking rows={s.motogp?.teams} />}
       {v === 'mgpc' && <Ranking rows={s.motogp?.constructors} />}
       <Updated s={s} />

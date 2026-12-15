@@ -38,8 +38,8 @@ async function motogp() {
     for (const t of ['rider', 'team', 'constructor']) {
       try {
         const j = await get(`${v2}?season=${season.id}&category=${cat.id}&type=${t}`)
-        const list = Array.isArray(j) ? j : j.classification ?? Object.values(j).find(Array.isArray) ?? []
-        dbg(`motogp ${season.year} ${t}`, JSON.stringify(j).slice(0, 1400))
+        const list = j.classification?.[t] ?? []
+        dbg(`motogp ${season.year} ${t}`, list[0])
         types[t] = list
       } catch (e) { dbg(`motogp ${t}`, e.message) }
     }
@@ -47,9 +47,9 @@ async function motogp() {
     const name = (x) => x.rider?.full_name ?? x.rider?.name ?? x.name ?? x.full_name
     return {
       season: season.year,
-      riders: types.rider.map((x, i) => ({ pos: x.position ?? i + 1, name: name(x), team: x.team?.name, bike: x.constructor?.name, pts: x.points ?? x.total_points })),
-      teams: (types.team ?? []).map((x, i) => ({ pos: x.position ?? i + 1, name: x.team?.name ?? x.name, pts: x.points ?? x.total_points })),
-      constructors: (types.constructor ?? []).map((x, i) => ({ pos: x.position ?? i + 1, name: x.constructor?.name ?? x.name, pts: x.points ?? x.total_points })),
+      riders: types.rider.map((x, i) => ({ pos: x.position ?? i + 1, name: name(x), team: x.team_name, bike: x.constructor?.name, pts: x.points, wins: x.race_wins })),
+      teams: (types.team ?? []).map((x, i) => ({ pos: x.position ?? i + 1, name: typeof x.team === 'string' ? x.team : x.team?.name, pts: x.points })),
+      constructors: (types.constructor ?? []).map((x, i) => ({ pos: x.position ?? i + 1, name: x.constructor?.name, pts: x.points })),
     }
   }
   throw new Error('classement MotoGP introuvable')

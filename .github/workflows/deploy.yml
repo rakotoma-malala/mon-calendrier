@@ -38,8 +38,6 @@ jobs:
       - run: node scripts/fetch-lego.mjs # catalogue de tous les sets Lego (Rebrickable)
       - run: node scripts/fetch-medias.mjs # catalogue films et séries (Wikidata, titres FR)
       - run: node scripts/fetch-stats.mjs # classements F1/MotoGP/foot, forme PSG, actus
-        env:
-          STATS_DEBUG: "1" # temporaire
       - run: npm run build
         env:
           BASE: /${{ github.event.repository.name }}/

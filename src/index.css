@@ -182,7 +182,7 @@ label.grow input { flex: 1; }
 .maps .loss { opacity: .75; }
 .maps .total { border-top: 1px solid var(--line); padding-top: 6px; }
 .seg { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); margin-bottom: 12px; overflow-x: auto; }
-.seg button { flex: 1; border: none; background: none; border-radius: 8px; padding: 7px 8px; font-size: 13px; white-space: nowrap; }
+.seg button { flex: 1; border: none; background: none; border-radius: 8px; padding: 7px 4px; font-size: 12.5px; white-space: nowrap; }
 .seg .on { background: var(--fg); color: var(--bg); }
 .rank { list-style: none; padding: 0; margin: 0 0 12px; }
 .rank li { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-bottom: 1px solid var(--line); }

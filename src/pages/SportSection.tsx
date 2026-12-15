@@ -46,7 +46,7 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
   const past = items.filter((i) => i.start < now).reverse()
 
   const views: [typeof view, string][] = section === 'foot'
-    ? [['matchs', 'Matchs'], ['classements', 'Classements'], ['coupes', 'Coupes'], ['psg', 'Forme & stats'], ['actus', 'Actus']]
+    ? [['matchs', 'Matchs'], ['classements', 'Classements'], ['coupes', 'Coupes'], ['psg', 'Forme'], ['actus', 'Actus']]
     : section === 'moto' ? [['matchs', 'Courses'], ['classements', 'Classements']] : []
   const tabs = views.length > 0 && (
     <div className="seg">
