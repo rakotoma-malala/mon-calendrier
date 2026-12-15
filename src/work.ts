@@ -12,8 +12,7 @@ export type { DayStatus, WorkMeeting, WorkSettings }
 export const defaultWork: WorkSettings = {
   start: '09:00', end: '18:00', days: {}, meetings: [],
   cp: { base: 12.48, baseDate: '2026-11-30', perMonth: 2.08 },
-  // 11 mois acquis fin novembre (11 × 0,75 = 8,25) − 4 déjà pris
-  rtt: { base: 4.25, baseDate: '2026-11-30', perMonth: 0.75 },
+  rtt: { perMonth: 0.75, taken: 4, baseDate: '2026-12-15' },
 }
 
 /** Dimanche de Pâques (algorithme de Meeus) */
@@ -100,13 +99,22 @@ const monthsBetween = (a: string, b: string) => (+b.slice(0, 4) - +a.slice(0, 4)
 export function leaveBalances(w: WorkSettings, todayKey: string) {
   const count = (kind: 'conge' | 'rtt', after: string, until: string) =>
     Object.entries(w.days).filter(([k, v]) => v === kind && k > after && k <= until && isWorkday(k)).length
-  const one = (kind: 'conge' | 'rtt', c: { base: number; baseDate: string; perMonth: number }) => {
+  const one = (kind: 'conge', c: { base: number; baseDate: string; perMonth: number }) => {
     const earned = round2(c.base + c.perMonth * Math.max(0, monthsBetween(c.baseDate, todayKey)))
     const pris = count(kind, c.baseDate, todayKey)
     const poses = count(kind, todayKey, '9999-12-31')
     return { solde: round2(earned - pris), prevu: round2(earned - pris - poses), poses }
   }
-  return { cp: one('conge', w.cp), rtt: one('rtt', w.rtt) }
+  // RTT : de janvier à décembre, perdus au 1er janvier
+  const year = todayKey.slice(0, 4)
+  const earned = round2(w.rtt.perMonth * +todayKey.slice(5, 7))
+  const base = w.rtt.baseDate.startsWith(year) ? w.rtt : { taken: 0, baseDate: '' }
+  const pris = base.taken + count('rtt', base.baseDate > `${year}` ? base.baseDate : `${year}-00`, todayKey)
+  const poses = count('rtt', todayKey, `${year}-12-31`)
+  return {
+    cp: one('conge', w.cp),
+    rtt: { year, solde: round2(earned - pris), prevu: round2(earned - pris - poses), poses, max: round2(w.rtt.perMonth * 12) },
+  }
 }
 
 /** Dispo pour un moment perso : « au travail », « télétravail : possiblement libre », « congé : libre »… (null si rien à signaler) */
