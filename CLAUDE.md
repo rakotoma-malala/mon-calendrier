@@ -9,3 +9,4 @@
 - Liquipedia : 1 requête / 30 s et seulement au déploiement planifié du matin ; jamais depuis un push ou un test manuel (blocage 429).
 - Avant de pousser : `npm run check`. Après : `scripts/wait-deploy.sh`, et n'annoncer « en ligne » que s'il sort en succès.
 - Statut d'un jour de travail : écrire uniquement via `withStatus` (`src/work.ts`). Sorties ciné : `AgendaDay.cinema` (marquées dans `buildAgenda`). Boutons d'ajout tâche/perso/congés : `src/QuickAdd.tsx`.
+- Page partagée : créneaux proposés (blocs de 4 h) uniquement via `openBlocks` / `blockHours` (`src/share.ts`, testés) ; tout ce que le téléphone du visiteur retient via `visitorMemory` (`src/visitorMemory.ts`, aucune clé localStorage ailleurs) ; easter eggs, gestes et mascotte dans `useDispoFun` (`src/pages/useDispoFun.tsx`), textes et règles dans `src/fun.ts`.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildAgenda } from './agenda'
-import { busySlots, slotState } from './share'
+import { blockHours, busySlots, openBlocks, slotState } from './share'
 import { defaultWork, workItems } from './work'
 
 describe('partage occupé / libre', () => {
@@ -48,5 +48,32 @@ describe('dispo portée par l’élément', () => {
       { id: 'b', section: 'sorties' as const, title: 'Resto', start: at },
     ]
     expect(busySlots(items, new Date('2026-12-15T08:00')).map((s) => s.k)).toEqual(['busy'])
+  })
+})
+
+describe('créneaux proposés (blocs de 4 h)', () => {
+  const key = '2026-12-18'
+  const at = (h: string) => new Date(`${key}T${h}`).toISOString()
+  const before = new Date('2026-12-17T12:00')
+  it('journée libre : 6 blocs complets, le dernier finit à 23:59', () => {
+    const b = openBlocks([], key, before)
+    expect(b.map((x) => x.h)).toEqual([0, 4, 8, 12, 16, 20])
+    expect(b.every((x) => x.full && x.k === 'free')).toBe(true)
+    expect(b[5]).toMatchObject({ start: '20:00', end: '23:59', label: '→ 00h' })
+    expect(blockHours(b)).toBe(24)
+  })
+  it('bloc à moitié occupé : la plus grande plage libre ; bloc plein : absent', () => {
+    const b = openBlocks([{ s: at('09:00'), e: at('18:00'), k: 'busy' }, { s: at('19:00'), e: at('20:00'), k: 'pending' }], key, before)
+    expect(b.map((x) => x.h)).toEqual([0, 4, 8, 16, 20])
+    expect(b.find((x) => x.h === 8)).toMatchObject({ start: '08:00', end: '09:00', full: false })
+    expect(b.find((x) => x.h === 16)).toMatchObject({ start: '18:00', end: '20:00', k: 'pending' })
+  })
+  it('aujourd’hui : rien dans le passé, début arrondi au quart d’heure', () => {
+    const b = openBlocks([], key, new Date(`${key}T13:07`))
+    expect(b[0]).toMatchObject({ h: 12, start: '13:15', end: '16:00' })
+  })
+  it('moins de 30 min de libre : pas proposé', () => {
+    const b = openBlocks([{ s: at('08:20'), e: at('12:00'), k: 'busy' }], key, before)
+    expect(b.find((x) => x.h === 8)).toBeUndefined()
   })
 })

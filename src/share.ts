@@ -1,5 +1,5 @@
 import type { AgendaItem } from './agenda'
-import { addDays, dayKey } from './dates'
+import { addDays, dayKey, keyToDate } from './dates'
 
 // ---------------------------------------------------------------------------
 // Partage : créneaux occupés envoyés à Supabase (sans aucun texte) et demandes de rendez-vous.
@@ -68,3 +68,46 @@ export function slotState(slots: Slot[], s: Date, e: Date): 'busy' | 'pending' |
   const hit = slots.filter((x) => new Date(x.s) < e && new Date(x.e) > s)
   return hit.some((x) => x.k === 'busy') ? 'busy' : hit.some((x) => x.k === 'pending') ? 'pending' : hit.length ? 'maybe' : 'free'
 }
+
+// --- Créneaux proposés sur la page partagée --------------------------------------------------
+
+/** Morceaux d'un jour (0–24 h) : [début, fin, type] en minutes */
+export function daySegments(slots: Slot[], key: string) {
+  const d0 = keyToDate(key).getTime()
+  const d1 = addDays(keyToDate(key), 1).getTime()
+  return slots
+    .map((x) => [Math.max(new Date(x.s).getTime(), d0), Math.min(new Date(x.e).getTime(), d1), x.k] as const)
+    .filter(([a, b]) => b > a)
+    .map(([a, b, k]) => ({ a: (a - d0) / 60000, b: (b - d0) / 60000, k }))
+}
+
+export const pad = (n: number) => String(n).padStart(2, '0')
+export const hhmm = (m: number) => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`
+/**
+ * Blocs de 4 h (0h, 4h, 8h, 12h, 16h, 20h). Pour chacun : la plus longue plage non occupée encore à venir
+ * (arrondie au quart d'heure), son état le plus prudent, et si elle couvre tout le bloc.
+ */
+export function openBlocks(slots: Slot[], key: string, now = new Date()) {
+  const seg = daySegments(slots, key)
+  const d0 = keyToDate(key).getTime()
+  const nowM = Math.ceil((now.getTime() - d0) / 60000 / 15) * 15
+  const rank = { pending: 2, maybe: 1 } as const
+  return [0, 4, 8, 12, 16, 20].flatMap((h) => {
+    const a0 = h * 60, b0 = a0 + 240
+    let spans: [number, number][] = [[Math.max(a0, nowM), b0]]
+    for (const x of seg.filter((x) => x.k === 'busy')) {
+      spans = spans.flatMap(([a, b]) => (x.b <= a || x.a >= b ? [[a, b]] : [[a, Math.min(b, x.a)], [Math.max(a, x.b), b]]) as [number, number][])
+    }
+    spans = spans.map(([a, b]) => [Math.ceil(a / 15) * 15, Math.floor(b / 15) * 15] as [number, number]).filter(([a, b]) => b - a >= 30)
+    if (!spans.length) return []
+    const [a, b] = spans.sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]))[0]
+    const worst = seg.filter((x) => x.k !== 'busy' && x.a < b && x.b > a).map((x) => x.k as 'pending' | 'maybe').sort((x, y) => rank[y] - rank[x])[0] as 'pending' | 'maybe' | undefined
+    const k = worst ?? 'free'
+    const full = a === a0 && b === b0
+    // Fin de journée : 23:59 dans le champ heure (24:00 n'existe pas), « 24:00 » dans le libellé
+    return [{ h, a, b, k, full, start: hhmm(a), end: b >= 1440 ? '23:59' : hhmm(b), label: full ? `→ ${pad((h + 4) % 24)}h` : `${hhmm(a)}–${b >= 1440 ? '24:00' : hhmm(b)}` }]
+  })
+}
+/** Heures proposables au total (pastille du bandeau, humeur de la mascotte) */
+export const blockHours = (blocks: ReturnType<typeof openBlocks>) => blocks.reduce((n, x) => n + (x.b - x.a) / 60, 0)
+
