@@ -1,3 +1,4 @@
+import { PrototypeDispo, variant, VariantBar } from './Dispo.prototype'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { addDays, dayKey, keyToDate, mondayOf } from '../dates'
 import { secret, SHARE_DAYS, slotState, type Slot } from '../share'
@@ -26,7 +27,7 @@ function Rain({ emoji }: { emoji: string }) {
 }
 
 /** Morceaux d'un jour (0–24 h) : [début, fin, type] en minutes */
-function daySegments(slots: Slot[], key: string) {
+export function daySegments(slots: Slot[], key: string) {
   const d0 = keyToDate(key).getTime()
   const d1 = addDays(keyToDate(key), 1).getTime()
   return slots
@@ -138,6 +139,38 @@ export default function Dispo({ id }: { id: string }) {
     }
   }
 
+  const formNode = (
+        <form className="card stack" onSubmit={(ev) => (ev.preventDefault(), void send())}>
+          <strong>{line(LINES.form(nick))} · {fmtDay.format(keyToDate(date ?? today))}</strong>
+          <div className="row">
+            <label className="grow">De <input type="time" step={900} value={start} onChange={(ev) => setStart(ev.target.value)} /></label>
+            <label className="grow">à <input type="time" step={900} value={end} onChange={(ev) => setEnd(ev.target.value)} /></label>
+          </div>
+          {state === 'busy' && <small className="danger">{line(LINES.busy)}</small>}
+          {state === 'pending' && <small className="muted">{line(LINES.pending)}</small>}
+          {state === 'maybe' && <small className="muted">{line(LINES.maybe)}</small>}
+          {!valid && <small className="muted">{LINES.invalid[0]}</small>}
+          <label>C'est qui ? <input required maxLength={60} value={name} onChange={(ev) => setName(ev.target.value)} placeholder="Ton prénom, ton blaze…" /></label>
+          <span>On fait quoi ? <small className="muted">(facultatif)</small></span>
+          <div className="chips wrap">
+            {ACTIVITIES.map((a) => {
+              const m = activityMotif(a)
+              return <button type="button" key={a.label} className={!other && motif === m ? 'on' : ''} onClick={() => { setOther(false); setMotif(motif === m ? '' : m) }}>{m}</button>
+            })}
+            <button type="button" className={other ? 'on' : ''} onClick={() => { setOther(!other); setMotif('') }}>✏️ Autre</button>
+          </div>
+          {other && <input maxLength={80} value={motif} onChange={(ev) => setMotif(ev.target.value)} placeholder="Dis-moi tout" autoFocus />}
+          <textarea maxLength={500} value={message} onChange={(ev) => setMessage(ev.target.value)} placeholder="Un petit mot ? (facultatif)" />
+          {race && <small className="muted">{race}</small>}
+          {(egg ?? joke) && <small className="tease">{egg ?? joke}</small>}
+          <button disabled={!valid || state === 'busy' || !name.trim()}>{line(LINES.send)}</button>
+        </form>
+  )
+  const proto = variant()
+  if (proto !== 'a') return (
+    <PrototypeDispo variant={proto} ctx={{ nick, face, title: gp ? `🏁 Grille de départ de ${nick}` : line(LINES.title(nick)), greet: greeting(new Date(), nick, name.trim(), accepted), badge: myBadge, note, answer, todayRace, intro: line(LINES.intro), slots, days, today, last, week, setWeek, monday, date, pick: (k: string, st?: string, en?: string) => { setDate(k); setSent(undefined); if (st) setStart(st); if (en) setEnd(en) }, legend, race: (k: string) => raceNote(sports, k, nick), sent, mine, status: STATUS_FUN, tapTitle, rain: rain && <Rain key={rain.n} emoji={rain.emoji} />, gp, touch: { onTouchStart, onTouchEnd } }} form={formNode} />
+  )
+
   return (
     <main className={`dispo${gp ? ' gp' : ''}`} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       {rain && <Rain key={rain.n} emoji={rain.emoji} />}
@@ -167,33 +200,8 @@ export default function Dispo({ id }: { id: string }) {
         )
       })}
 
-      {date && (
-        <form className="card stack" onSubmit={(ev) => (ev.preventDefault(), void send())}>
-          <strong>{line(LINES.form(nick))} · {fmtDay.format(keyToDate(date))}</strong>
-          <div className="row">
-            <label className="grow">De <input type="time" step={900} value={start} onChange={(ev) => setStart(ev.target.value)} /></label>
-            <label className="grow">à <input type="time" step={900} value={end} onChange={(ev) => setEnd(ev.target.value)} /></label>
-          </div>
-          {state === 'busy' && <small className="danger">{line(LINES.busy)}</small>}
-          {state === 'pending' && <small className="muted">{line(LINES.pending)}</small>}
-          {state === 'maybe' && <small className="muted">{line(LINES.maybe)}</small>}
-          {!valid && <small className="muted">{LINES.invalid[0]}</small>}
-          <label>C'est qui ? <input required maxLength={60} value={name} onChange={(ev) => setName(ev.target.value)} placeholder="Ton prénom, ton blaze…" /></label>
-          <span>On fait quoi ? <small className="muted">(facultatif)</small></span>
-          <div className="chips wrap">
-            {ACTIVITIES.map((a) => {
-              const m = activityMotif(a)
-              return <button type="button" key={a.label} className={!other && motif === m ? 'on' : ''} onClick={() => { setOther(false); setMotif(motif === m ? '' : m) }}>{m}</button>
-            })}
-            <button type="button" className={other ? 'on' : ''} onClick={() => { setOther(!other); setMotif('') }}>✏️ Autre</button>
-          </div>
-          {other && <input maxLength={80} value={motif} onChange={(ev) => setMotif(ev.target.value)} placeholder="Dis-moi tout" autoFocus />}
-          <textarea maxLength={500} value={message} onChange={(ev) => setMessage(ev.target.value)} placeholder="Un petit mot ? (facultatif)" />
-          {race && <small className="muted">{race}</small>}
-          {(egg ?? joke) && <small className="tease">{egg ?? joke}</small>}
-          <button disabled={!valid || state === 'busy' || !name.trim()}>{line(LINES.send)}</button>
-        </form>
-      )}
+      {date && formNode}
+      <VariantBar current="a" />
       {sent && <p>{sent}</p>}
 
       {mine.length > 0 && (
