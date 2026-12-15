@@ -3,21 +3,10 @@ import { uid, useStore } from '../store'
 import { Empty } from '../components'
 import { dayLabel, keyToDate, monthLabel, today } from '../dates'
 import type { Recurring, Transaction, TxKind } from '../types'
-import { EXPENSE_CATEGORIES, INCOME_SOURCES, euros, materialize, monthly, upcomingOccurrences } from '../budget/logic'
+import { EXPENSE_CATEGORIES, INCOME_SOURCES, euros, materialize, monthSummary, monthly } from '../budget/logic'
 
 type Tab = 'mois' | 'recurrents'
 /** Regroupe les dépenses portant le même nom (sans tenir compte des majuscules/accents/espaces) */
-function groupByLabel(list: Transaction[]) {
-  const groups = new Map<string, { key: string; label: string; total: number; items: Transaction[] }>()
-  for (const t of [...list].sort((a, b) => b.date.localeCompare(a.date))) {
-    const key = t.label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
-    const g = groups.get(key) ?? { key, label: t.label, total: 0, items: [] }
-    g.total += t.amount
-    g.items.push(t)
-    groups.set(key, g)
-  }
-  return [...groups.values()].sort((a, b) => b.total - a.total)
-}
 const cats = (k: TxKind) => (k === 'depense' ? EXPENSE_CATEGORIES : INCOME_SOURCES)
 const FREQ = { mensuel: 'Tous les mois', hebdo: 'Toutes les semaines', annuel: 'Tous les ans', dates: 'Dates au choix (jours différents)' } as const
 const parseAmount = (s: string) => Math.abs(Number(s.replace(/\s/g, '').replace(',', '.'))) || 0
@@ -145,22 +134,9 @@ export default function Budget() {
   const newTx = (kind: TxKind): Transaction => ({ id: uid(), date: month === today().slice(0, 7) ? today() : `${month}-01`, kind, amount: 0, label: '', category: cats(kind)[0] })
   const newRec = (kind: TxKind): Recurring => ({ id: uid(), kind, label: '', amount: 0, category: cats(kind)[0], frequency: 'mensuel', start: today() })
 
-  const inMonth = txs.filter((t) => !t.ignored && t.date.startsWith(month))
   const now = today()
-  // Réel = déjà passé ; prévu = dépenses datées dans le futur + échéances récurrentes à venir
-  const sum = (k: TxKind) => inMonth.filter((t) => t.kind === k && t.date <= now).reduce((n, t) => n + t.amount, 0)
-  const revenus = sum('revenu'), depenses = sum('depense')
-  const lastDay = `${month}-31`
-  const upcoming = upcomingOccurrences(recs, txs, today(), lastDay).filter(({ date }) => date.startsWith(month) && date > today())
-  const planned = (k: TxKind) =>
-    inMonth.filter((t) => t.kind === k && t.date > now).reduce((n, t) => n + t.amount, 0) +
-    upcoming.filter(({ r }) => r.kind === k).reduce((n, { r }) => n + r.amount, 0)
-  const revPrevu = planned('revenu'), depPrevu = planned('depense')
-  const soldeFin = revenus + revPrevu - depenses - depPrevu
-  const plannedTx = inMonth.filter((t) => t.date > now)
-  const byCat = Object.entries(inMonth.filter((t) => t.kind === 'depense' && t.date <= now).reduce<Record<string, number>>((m, t) => ({ ...m, [t.category]: (m[t.category] ?? 0) + t.amount }), {})).sort((a, b) => b[1] - a[1])
-  const max = byCat[0]?.[1] ?? 1
-  const days = [...new Set(inMonth.filter((t) => t.date <= now).map((t) => t.date))].sort().reverse()
+  const { inMonth, upcoming, plannedTx, revenus, depenses, revPrevu, depPrevu, soldeFin, categories, days } = monthSummary(month, txs, recs, now)
+  const max = categories[0]?.total ?? 1
   const go = (n: number) => { const [y, m] = month.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); setMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`) }
 
   const recIn = recs.filter((r) => r.kind === 'revenu'), recOut = recs.filter((r) => r.kind === 'depense')
@@ -211,17 +187,17 @@ export default function Budget() {
             </>
           )}
 
-          {byCat.length > 0 && (
+          {categories.length > 0 && (
             <>
               <h2 className="day">Dépenses par catégorie</h2>
               <ul className="cats">
-                {byCat.map(([c, n]) => (
+                {categories.map(({ name: c, total: n, groups }) => (
                   <li key={c} className="tx" onClick={() => setOpenCat(openCat === c ? null : c)}>
                     <span className="grow">{c} <small className="muted">{openCat === c ? '▾' : '▸'}</small></span><b>{euros(n)}</b>
                     <span className="bar"><i style={{ width: `${(n / max) * 100}%` }} /></span>
                     {openCat === c && (
                       <ul className="tasks cat-detail" onClick={(e) => e.stopPropagation()}>
-                        {groupByLabel(inMonth.filter((t) => t.kind === 'depense' && t.date <= now && t.category === c)).map((g) => (
+                        {groups.map((g) => (
                           <li key={g.key} className="tx group" onClick={() => (g.items.length > 1 ? setOpenLabel(openLabel === g.key ? null : g.key) : setTx(g.items[0]))}>
                             <span className="grow">{g.items.some((t) => t.recurringId) ? '🔁 ' : ''}{g.label}
                               <small className="muted"> · {g.items.length > 1 ? `${g.items.length} fois ${openLabel === g.key ? '▾' : '▸'}` : dayLabel(keyToDate(g.items[0].date))}</small>

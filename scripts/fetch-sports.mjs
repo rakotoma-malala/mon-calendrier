@@ -3,6 +3,7 @@
 // si l'une échoue, les autres sont quand même publiées.
 import { writeFile } from 'node:fs/promises'
 import { loadPrevious } from './lib/previous.mjs'
+import { keepByPrefix, runSources } from './lib/sources.mjs'
 
 const out = new URL('../public/data/sports.json', import.meta.url)
 
@@ -13,6 +14,7 @@ async function json(url, headers = {}) {
 }
 
 /** F1 — API Jolpica (successeur gratuit d'Ergast) */
+/** @returns {Promise<import('../src/types.ts').SportEvent[]>} */
 async function f1() {
   const base = 'https://api.jolpi.ca/ergast/f1/current'
   const [{ MRData: s }, { MRData: r }] = await Promise.all([json(`${base}.json`), json(`${base}/results/1.json?limit=100`)])
@@ -21,7 +23,7 @@ async function f1() {
   )
   return s.RaceTable.Races.map((x) => ({
     id: `f1-${x.season}-${x.round}`,
-    section: 'moto',
+    section: /** @type {const} */ ('moto'),
     title: `GP ${x.raceName.replace(' Grand Prix', '')}`,
     start: `${x.date}T${x.time ?? '12:00:00Z'}`,
     competition: 'F1',
@@ -39,7 +41,7 @@ export function parseFootballData(j) {
     const ft = m.score?.fullTime ?? {}
     return {
       id: `fd-${m.id}`,
-      section: 'foot',
+      section: /** @type {const} */ ('foot'),
       title: `${m.homeTeam?.shortName ?? m.homeTeam?.name} – ${m.awayTeam?.shortName ?? m.awayTeam?.name}`,
       start: m.utcDate,
       competition: m.competition?.name ?? '',
@@ -51,7 +53,7 @@ export function parseFootballData(j) {
 export function parseTheSportsDb(list) {
   return (list ?? []).map((e) => ({
     id: `tsdb-${e.idEvent}`,
-    section: 'foot',
+    section: /** @type {const} */ ('foot'),
     title: `${e.strHomeTeam} – ${e.strAwayTeam}`,
     start: e.strTimestamp ? `${e.strTimestamp.replace(' ', 'T')}${/Z|[+-]\d\d:?\d\d$/.test(e.strTimestamp) ? '' : 'Z'}` : `${e.dateEvent}T${e.strTime ?? '20:00:00'}Z`,
     competition: e.strLeague ?? '',
@@ -98,7 +100,7 @@ export function parseFixtures(ics) {
     const title = e.summary.replace(/\s*\(\d+\s*[-–]\s*\d+\)/, '').replace(/^[^\p{L}]+/u, '').trim()
     return {
       id: `fx-${e.uid ?? e.start}`,
-      section: 'foot',
+      section: /** @type {const} */ ('foot'),
       title: title.replace(/\s+-\s+/, ' – '),
       start: e.start,
       competition: e.location ?? '',
@@ -107,6 +109,7 @@ export function parseFixtures(ics) {
   })
 }
 
+/** @returns {Promise<import('../src/types.ts').SportEvent[]>} */
 async function psg() {
   // Source principale : calendrier fixtur.es (lien donné par l'utilisateur).
   try {
@@ -156,7 +159,7 @@ export function parseLolSchedule(j) {
       const [a, b] = e.match.teams
       return {
         id: `lol-${e.match.id}`,
-        section: 'esport',
+        section: /** @type {const} */ ('esport'),
         title: `${a.name} – ${b.name}`,
         start: e.startTime,
         competition: [e.league?.name, e.blockName].filter(Boolean).join(' · '),
@@ -166,6 +169,7 @@ export function parseLolSchedule(j) {
     })
 }
 
+/** @returns {Promise<import('../src/types.ts').SportEvent[]>} */
 async function karmineLol() {
   const url = 'https://esports-api.lolesports.com/persisted/gw/getSchedule?hl=fr-FR'
   const first = await json(url, { 'x-api-key': LOLESPORTS_KEY })
@@ -221,7 +225,7 @@ export function parseLiquipedia(html, { wiki, tag, team, name }) {
     const done = ts * 1000 < Date.now() - 3 * 3600e3
     out.push({
       id,
-      section: 'esport',
+      section: /** @type {const} */ ('esport'),
       title: `${ours} – ${other}`,
       start,
       competition: (tournament ?? '').replace(/_/g, ' ').replace(/\//g, ' · '),
@@ -236,6 +240,7 @@ export function parseLiquipedia(html, { wiki, tag, team, name }) {
   return out
 }
 
+/** @returns {Promise<import('../src/types.ts').SportEvent[]>} */
 async function liquipedia() {
   // Liquipedia limite fortement les requêtes : seulement à la mise à jour du matin (pas à chaque modification de l'app).
   const all = []
@@ -354,7 +359,7 @@ export function parseMotoGp(list) {
       const place = (e.name.match(/GRAND PRIX OF (?:THE )?(.+)$/i)?.[1] ?? e.name).trim()
       return {
         id: `motogp-${e.id}`,
-        section: 'moto',
+        section: /** @type {const} */ ('moto'),
         title: `GP ${titleCase(place)}`,
         // La liste ne donne pas l'heure de la course : on la place le dimanche (dernier jour) à 14:00, heure de Paris.
         start: `${String(e.date_end).slice(0, 10)}T13:00:00Z`,
@@ -364,6 +369,7 @@ export function parseMotoGp(list) {
     })
 }
 
+/** @returns {Promise<import('../src/types.ts').SportEvent[]>} */
 async function motogp() {
   const year = new Date().getUTCFullYear()
   const base = 'https://api.motogp.pulselive.com/motogp/v1'
@@ -375,7 +381,7 @@ async function motogp() {
 export function parseTmdb(j) {
   return (j.results ?? []).filter((f) => f.release_date).slice(0, 15).map((f) => ({
     id: `tmdb-${f.id}`,
-    section: 'medias',
+    section: /** @type {const} */ ('medias'),
     title: `🎬 ${f.title}`,
     start: `${f.release_date}T09:00:00Z`,
     competition: 'Sortie cinéma',
@@ -393,7 +399,7 @@ export function parseAllocine(html, wednesday) {
   const titles = [...html.matchAll(/class="[^"]*meta-title-link[^"]*"[^>]*>([^<]+)</g)].map((m) => decode(m[1]))
   return [...new Set(titles)].slice(0, 25).map((t, i) => ({
     id: `allocine-${wednesday}-${t.toLowerCase().replace(/[^\p{L}\d]+/gu, '-')}`,
-    section: 'medias',
+    section: /** @type {const} */ ('medias'),
     title: `🎬 ${t}`,
     start: `${wednesday}T09:00:00Z`,
     competition: i < 10 ? 'Sortie cinéma · populaire' : 'Sortie cinéma',
@@ -401,6 +407,7 @@ export function parseAllocine(html, wednesday) {
   }))
 }
 
+/** @returns {Promise<import('../src/types.ts').SportEvent[]>} */
 async function cinema() {
   const now = new Date()
   const wedDate = new Date(now); wedDate.setUTCDate(now.getUTCDate() - ((now.getUTCDay() + 4) % 7))
@@ -436,28 +443,21 @@ async function cinema() {
 }
 
 // À brancher plus tard (à vérifier) :
-const sources = { f1, psg, karmineLol, liquipedia, motogp, cinema }
-// Préfixe des ids de chaque source : si une source échoue, on garde ses anciens événements.
-const PREFIX = { f1: ['f1-'], psg: ['fx-', 'fd-', 'tsdb-'], karmineLol: ['lol-'], liquipedia: ['lq-'], motogp: ['motogp-'], cinema: ['allocine-', 'tmdb-'] }
-
+// Chaque Source et les préfixes de ses ids (vérifiés à la lecture, utilisés pour garder ses anciens événements)
+export const SOURCES = [
+  { name: 'f1', read: f1, prefixes: ['f1-'] },
+  { name: 'psg', read: psg, prefixes: ['fx-', 'fd-', 'tsdb-'] },
+  { name: 'karmineLol', read: karmineLol, prefixes: ['lol-'] },
+  { name: 'liquipedia', read: liquipedia, prefixes: ['lq-'] },
+  { name: 'motogp', read: motogp, prefixes: ['motogp-'] },
+  { name: 'cinema', read: cinema, prefixes: ['allocine-', 'tmdb-'] },
+]
 
 if (process.argv[1]?.endsWith('fetch-sports.mjs')) await run()
 
 async function run() {
-// Version déjà en ligne (sinon le fichier local) : si une source échoue, on garde ses anciens événements.
 const prev = (await loadPrevious('sports.json', {})).events ?? []
-const events = []
-for (const [name, fn] of Object.entries(sources)) {
-  try {
-    const list = await fn()
-    events.push(...list)
-    console.log(`✓ ${name}: ${list.length}`)
-  } catch (e) {
-    const kept = prev.filter((ev) => PREFIX[name]?.some((p) => ev.id.startsWith(p)))
-    events.push(...kept)
-    console.warn(`✗ ${name}: ${e.message} (${kept.length} anciens gardés)`)
-  }
-}
-
+/** @type {import('../src/types.ts').SportEvent[]} */
+const events = Object.values(await runSources(SOURCES, keepByPrefix(prev))).flat()
 await writeFile(out, JSON.stringify({ updatedAt: new Date().toISOString(), events }, null, 2))
 }

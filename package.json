@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "check": "oxlint && tsc -b && vitest run"
+    "check": "oxlint && tsc -b && tsc -p tsconfig.scripts.json && vitest run"
   },
   "dependencies": {
     "react": "^19.3.1",

@@ -1,6 +1,6 @@
 import type { Recurring, SectionId, SportEvent, Transaction, UserEvent } from './types'
 import { euros, upcomingOccurrences } from './budget/logic'
-import { dayKey } from './dates'
+import { addDays, dayKey, keyToDate } from './dates'
 
 /** Élément affiché dans le calendrier : événement perso ou match/course */
 export interface AgendaItem {
@@ -24,24 +24,76 @@ export function rangeLabel(e: { start: string; end?: string; allDay?: boolean })
   return sameDay ? `${fmtT(e.start)} → ${fmtT(e.end)}` : `→ ${fmtD(e.end)} ${fmtT(e.end)}`
 }
 
-export function agendaItems(events: UserEvent[], sports: SportEvent[]): AgendaItem[] {
-  return [
+// ---------------------------------------------------------------------------
+// Agenda : tout ce qui se passe, jour par jour. Seul endroit qui décide si un élément
+// « tombe » un jour donné (événements sur plusieurs jours, budget, journée entière).
+// ---------------------------------------------------------------------------
+
+export interface AgendaSources {
+  events?: UserEvent[]
+  sports?: SportEvent[]
+  /** Budget : notés + échéances récurrentes jusqu'à `until` (AAAA-MM-JJ) */
+  budget?: { transactions: Transaction[]; recurrings: Recurring[]; today: string; until: string }
+}
+
+export interface AgendaDay {
+  /** Toute la journée, ou commencé un jour précédent : à afficher en bandeau */
+  allDay: AgendaItem[]
+  /** Avec une heure, commence ce jour-là */
+  timed: AgendaItem[]
+  all: AgendaItem[]
+}
+
+export interface Agenda {
+  items: AgendaItem[]
+  day(key: string): AgendaDay
+  /** Pas encore terminé (fin, sinon début, après `now`) */
+  upcoming(now?: Date): AgendaItem[]
+  isOver(item: AgendaItem, now?: Date): boolean
+  /** Les `n` jours à partir de `from`, seulement ceux qui ont quelque chose */
+  days(from: string, n: number): { key: string; day: AgendaDay }[]
+}
+
+const dayOfIso = (iso: string) => dayKey(new Date(iso))
+
+function touches(i: AgendaItem, key: string) {
+  const a = dayOfIso(i.start)
+  const b = i.end ? dayOfIso(i.end) : a
+  return a <= key && key <= (b < a ? a : b)
+}
+
+export function buildAgenda({ events = [], sports = [], budget }: AgendaSources): Agenda {
+  const items: AgendaItem[] = [
     ...events.map((e) => ({
       id: e.id, section: e.section, title: e.title, start: e.start, end: e.end, allDay: e.allDay,
       detail: [rangeLabel(e), e.note].filter(Boolean).join(' · ') || undefined,
     })),
     ...sports.map((s) => ({
-      id: s.id,
-      section: s.section,
-      title: s.title,
-      start: s.start,
+      id: s.id, section: s.section, title: s.title, start: s.start,
       detail: [s.tag, s.competition, s.result].filter(Boolean).join(' · '),
     })),
+    ...(budget ? budgetItems(budget.transactions, budget.recurrings, budget.today, budget.until) : []),
   ].sort((a, b) => a.start.localeCompare(b.start))
+
+  const day = (key: string): AgendaDay => {
+    const all = items.filter((i) => touches(i, key))
+    const allDay = all.filter((i) => i.allDay || dayOfIso(i.start) !== key)
+    return { allDay, timed: all.filter((i) => !allDay.includes(i)), all }
+  }
+  const isOver = (i: AgendaItem, now = new Date()) => new Date(i.end ?? i.start) < now
+  return {
+    items,
+    day,
+    isOver,
+    upcoming: (now = new Date()) => items.filter((i) => !isOver(i, now)),
+    days: (from, n) => Array.from({ length: n }, (_, k) => dayKey(addDays(keyToDate(from), k)))
+      .map((key) => ({ key, day: day(key) }))
+      .filter((d) => d.day.all.length),
+  }
 }
 
-/** Budget dans le calendrier : dépenses/revenus notés + échéances récurrentes à venir */
-export function budgetItems(txs: Transaction[], recs: Recurring[], todayKey: string, until: string): AgendaItem[] {
+/** Budget dans l'agenda : dépenses/revenus notés + échéances récurrentes à venir */
+function budgetItems(txs: Transaction[], recs: Recurring[], todayKey: string, until: string): AgendaItem[] {
   const at = (d: string) => new Date(`${d}T12:00:00`).toISOString()
   const sign = (k: string) => (k === 'revenu' ? '+' : '−')
   return [
@@ -56,12 +108,3 @@ export function budgetItems(txs: Transaction[], recs: Recurring[], todayKey: str
     })),
   ]
 }
-
-/** Vrai si l'élément touche ce jour (les événements sur plusieurs jours apparaissent chaque jour) */
-export const onDay = (i: { start: string; end?: string }, key: string) => {
-  const a = dayKey(new Date(i.start))
-  const b = i.end ? dayKey(new Date(i.end)) : a
-  return a <= key && key <= (b < a ? a : b)
-}
-
-export const itemsOnDay = (items: AgendaItem[], key: string) => items.filter((i) => onDay(i, key))

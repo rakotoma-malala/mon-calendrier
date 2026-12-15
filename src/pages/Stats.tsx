@@ -1,23 +1,12 @@
 // Classements, arbres de coupe, forme du PSG et actus (public/data/stats.json, mis à jour chaque matin).
 import { useEffect, useState, type ReactNode } from 'react'
 import { Empty } from '../components'
+import type { CupRound, StatRow, StatTableRow, StatsFile } from '../types'
 
-type Row = { pos: number; name: string; team?: string; bike?: string; pts: number; wins?: number }
-type TableRow = { pos: number; team: string; abbr?: string; logo?: string; j: number; g: number; n: number; p: number; diff: number; pts: number; note?: string }
-type Tie = { a: string; b: string; sa: number | null; sb: number | null; winner: string | null; date: string; legs: number; pens?: string }
-type Round = { name: string; ties: Tie[] }
-type Game = { date: string; comp: string; opp: string; home: boolean; gf: number; ga: number; r: 'V' | 'N' | 'D' }
-interface Stats {
-  updatedAt?: string
-  f1?: { season: string; drivers: Row[]; teams: Row[] }
-  motogp?: { season: number; riders: Row[]; teams: Row[]; constructors: Row[] }
-  foot?: {
-    ligue1?: TableRow[]; ldc?: TableRow[]; ldcTree?: Round[]; cdf?: Round[]
-    psg?: { form: Game[]; stats: { joues: number; v: number; n: number; d: number; bp: number; bc: number; cleanSheets: number } }
-    buteurs?: { name: string; team?: string; v: number }[]
-  }
-  news?: { title: string; link: string; source: string; date: string }[]
-}
+type Row = StatRow
+type TableRow = StatTableRow
+type Round = CupRound
+type Stats = StatsFile
 
 let cache: Promise<Stats> | null = null
 function useStats() {

@@ -2,6 +2,7 @@
 // Sortie : public/data/stats.json. Une section qui échoue garde sa version déjà en ligne.
 import { writeFile } from 'node:fs/promises'
 import { loadPrevious } from './lib/previous.mjs'
+import { runSources } from './lib/sources.mjs'
 
 const out = new URL('../public/data/stats.json', import.meta.url)
 const UA = { 'User-Agent': 'mon-calendrier (appli perso, 1 lecture par jour)' }
@@ -13,19 +14,30 @@ async function get(url, text = false) {
 }
 const dbg = (label, v) => DEBUG && console.log(`  [debug ${label}] ${JSON.stringify(v).slice(0, 1500)}`)
 
+/* Contrat avec l'app (src/types.ts) : chaque ligne produite passe par l'une de ces fonctions, vérifiées par
+   `tsc -p tsconfig.scripts.json` — un champ renommé ou oublié casse la vérification, pas l'écran. */
+/** @typedef {import('../src/types.ts').StatRow} StatRow */
+/** @typedef {import('../src/types.ts').StatTableRow} StatTableRow */
+/** @typedef {import('../src/types.ts').CupTie} CupTie */
+/** @param {StatRow} r */ const row = (r) => r
+/** @param {StatTableRow} r */ const tableRow = (r) => r
+/** @param {CupTie} t */ const tie = (t) => t
+
 /* ---------- F1 ---------- */
+/** @returns {Promise<import('../src/types.ts').StatsFile['f1']>} */
 async function f1() {
   const base = 'https://api.jolpi.ca/ergast/f1/current'
   const [d, c] = await Promise.all([get(`${base}/driverStandings.json`), get(`${base}/constructorStandings.json`)])
   const ds = d.MRData.StandingsTable.StandingsLists[0], cs = c.MRData.StandingsTable.StandingsLists[0]
   return {
     season: ds?.season, round: ds?.round,
-    drivers: (ds?.DriverStandings ?? []).map((x) => ({ pos: +x.position, name: `${x.Driver.givenName} ${x.Driver.familyName}`, team: x.Constructors?.[0]?.name, pts: +x.points, wins: +x.wins })),
-    teams: (cs?.ConstructorStandings ?? []).map((x) => ({ pos: +x.position, name: x.Constructor.name, pts: +x.points, wins: +x.wins })),
+    drivers: (ds?.DriverStandings ?? []).map((x) => row({ pos: +x.position, name: `${x.Driver.givenName} ${x.Driver.familyName}`, team: x.Constructors?.[0]?.name, pts: +x.points, wins: +x.wins })),
+    teams: (cs?.ConstructorStandings ?? []).map((x) => row({ pos: +x.position, name: x.Constructor.name, pts: +x.points, wins: +x.wins })),
   }
 }
 
 /* ---------- MotoGP ---------- */
+/** @returns {Promise<import('../src/types.ts').StatsFile['motogp']>} */
 async function motogp() {
   const base = 'https://api.motogp.pulselive.com/motogp/v1/results'
   const v2 = 'https://api.motogp.pulselive.com/motogp/v2/results/world-standings'
@@ -35,22 +47,24 @@ async function motogp() {
     const cats = await get(`${base}/categories?seasonUuid=${season.id}`)
     const cat = cats.find((c) => /^motogp/i.test(c.name))
     if (!cat) continue
-    const types = {}
+    // Map et pas objet : `obj.constructor` tomberait sur Object.prototype.constructor si l'API ne répond pas
+    /** @type {Map<string, any[]>} */
+    const types = new Map()
     for (const t of ['rider', 'team', 'constructor']) {
       try {
         const j = await get(`${v2}?season=${season.id}&category=${cat.id}&type=${t}`)
         const list = j.classification?.[t] ?? []
         dbg(`motogp ${season.year} ${t}`, list[0])
-        types[t] = list
+        types.set(t, list)
       } catch (e) { dbg(`motogp ${t}`, e.message) }
     }
-    if (!types.rider?.length) continue
+    if (!types.get('rider')?.length) continue
     const name = (x) => x.rider?.full_name ?? x.rider?.name ?? x.name ?? x.full_name
     return {
       season: season.year,
-      riders: types.rider.map((x, i) => ({ pos: x.position ?? i + 1, name: name(x), team: x.team_name, bike: x.constructor?.name, pts: x.points, wins: x.race_wins })),
-      teams: (types.team ?? []).map((x, i) => ({ pos: x.position ?? i + 1, name: typeof x.team === 'string' ? x.team : x.team?.name, pts: x.points })),
-      constructors: (types.constructor ?? []).map((x, i) => ({ pos: x.position ?? i + 1, name: x.constructor?.name, pts: x.points })),
+      riders: types.get('rider').map((x, i) => row({ pos: x.position ?? i + 1, name: name(x), team: x.team_name, bike: x.constructor?.name, pts: x.points, wins: x.race_wins })),
+      teams: (types.get('team') ?? []).map((x, i) => row({ pos: x.position ?? i + 1, name: typeof x.team === 'string' ? x.team : x.team?.name, pts: x.points })),
+      constructors: (types.get('constructor') ?? []).map((x, i) => row({ pos: x.position ?? i + 1, name: x.constructor?.name, pts: x.points })),
     }
   }
   throw new Error('classement MotoGP introuvable')
@@ -65,11 +79,11 @@ async function table(league) {
   const entries = groups.flatMap((g) => g.standings?.entries ?? [])
   return entries.map((e) => {
     const s = Object.fromEntries((e.stats ?? []).map((x) => [x.name ?? x.type, x.value]))
-    return {
+    return tableRow({
       pos: s.rank ?? 0, team: e.team?.shortDisplayName ?? e.team?.displayName, abbr: e.team?.abbreviation, logo: e.team?.logos?.[0]?.href,
       j: s.gamesPlayed, g: s.wins, n: s.ties, p: s.losses, bp: s.pointsFor, bc: s.pointsAgainst, diff: s.pointDifferential, pts: s.points,
       note: e.note?.description,
-    }
+    })
   }).sort((a, b) => a.pos - b.pos)
 }
 
@@ -132,11 +146,12 @@ export function pairUp(list) {
     const adv = last.note.match(/^(?:2nd Leg - )?(.+?) (?:advance|win)/)?.[1]
     const winner = adv ? [t.a, t.b].find((x) => adv.includes(x) || x.includes(adv)) ?? adv : last.done && t.legs.length === 1 ? (last.hw ? last.home : last.aw ? last.away : null) : null
     const pens = last.note.match(/(\d+-\d+) on penalties/)?.[1]
-    return { a: t.a, b: t.b, sa: played.length ? goals(t.a) : null, sb: played.length ? goals(t.b) : null, winner, date: t.legs[0].date, legs: t.legs.length, pens }
+    return tie({ a: t.a, b: t.b, sa: played.length ? goals(t.a) : null, sb: played.length ? goals(t.b) : null, winner, date: t.legs[0].date, legs: t.legs.length, pens })
   })
 }
 export const roundLabel = (m) => ROUNDS[m.round] ?? null
 
+/** @returns {Promise<import('../src/types.ts').StatsFile['foot']>} */
 async function foot() {
   const now = new Date()
   const y = now.getUTCMonth() >= 6 ? now.getUTCFullYear() : now.getUTCFullYear() - 1 // saison qui commence en juillet
@@ -179,6 +194,7 @@ async function foot() {
 }
 
 /* ---------- Actus PSG (Google Actualités, en français) ---------- */
+/** @returns {Promise<import('../src/types.ts').StatsFile['news']>} */
 async function news() {
   const xml = await get('https://news.google.com/rss/search?q=PSG+when:3d&hl=fr&gl=FR&ceid=FR:fr', true)
   const dec = (t) => t.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim()
@@ -191,21 +207,16 @@ async function news() {
 }
 
 /* ---------- Assemblage ---------- */
+export const SECTIONS = [{ name: 'f1', read: f1 }, { name: 'motogp', read: motogp }, { name: 'foot', read: foot }, { name: 'news', read: news }]
+
 if (process.argv[1]?.endsWith('fetch-stats.mjs')) await run()
 
 async function run() {
 const prev = await loadPrevious('stats.json', {})
-const data = { updatedAt: new Date().toISOString() }
-for (const [k, fn] of Object.entries({ f1, motogp, foot, news })) {
-  try {
-    data[k] = await fn()
-    if (k === 'foot') for (const kk of Object.keys(prev.foot ?? {})) data.foot[kk] ??= prev.foot[kk]
-    console.log(`✓ ${k}`)
-  } catch (e) {
-    data[k] = prev[k]
-    console.warn(`✗ ${k} : ${e.message} (ancienne version gardée)`)
-  }
-}
+/** @type {import('../src/types.ts').StatsFile} */
+const data = { updatedAt: new Date().toISOString(), ...(await runSources(SECTIONS, (s) => prev[s.name])) }
+// Foot : chaque partie (classement, arbre…) peut échouer seule → on complète avec l'ancienne
+for (const kk of Object.keys(prev.foot ?? {})) if (data.foot) data.foot[kk] ??= prev.foot[kk]
 const short = (v) => JSON.stringify(v)?.slice(0, 300)
 console.log(`  F1 : ${data.f1?.drivers?.length} pilotes, ${data.f1?.teams?.length} écuries · 1er ${short(data.f1?.drivers?.[0])}`)
 console.log(`  MotoGP ${data.motogp?.season} : ${data.motogp?.riders?.length} pilotes, ${data.motogp?.teams?.length} équipes, ${data.motogp?.constructors?.length} constructeurs · ${short([data.motogp?.riders?.[0], data.motogp?.teams?.[0], data.motogp?.constructors?.[0]])}`)

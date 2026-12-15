@@ -54,3 +54,26 @@ describe('Liquipedia : page d’équipe', () => {
     expect(m._tour).toBe('Call_of_Duty_League/Season_8/Stage_1/Minor_1')
   })
 })
+
+describe('exécuteur de Sources', async () => {
+  const { runSources, keepByPrefix } = await import('./lib/sources.mjs')
+  const prev = [{ id: 'f1-1' }, { id: 'lq-a' }, { id: 'lq-b' }]
+
+  it('une source qui échoue garde ses anciens événements, les autres sont remplacées', async () => {
+    const out = await runSources([
+      { name: 'f1', prefixes: ['f1-'], read: async () => [{ id: 'f1-2' }] },
+      { name: 'liquipedia', prefixes: ['lq-'], read: async () => { throw new Error('429') } },
+    ], keepByPrefix(prev))
+    expect(out).toEqual({ f1: [{ id: 'f1-2' }], liquipedia: [{ id: 'lq-a' }, { id: 'lq-b' }] })
+  })
+
+  it('un id hors des préfixes déclarés compte comme un échec (sinon ses anciens événements seraient perdus)', async () => {
+    const out = await runSources([{ name: 'f1', prefixes: ['f1-'], read: async () => [{ id: 'formula-3' }] }], keepByPrefix(prev))
+    expect(out.f1).toEqual([{ id: 'f1-1' }])
+  })
+
+  it('les vraies Sources déclarent chacune leurs préfixes', async () => {
+    const { SOURCES } = await import('./fetch-sports.mjs')
+    for (const s of SOURCES) expect(s.prefixes?.length, s.name).toBeGreaterThan(0)
+  })
+})

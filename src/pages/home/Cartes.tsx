@@ -1,10 +1,11 @@
 // Vue « Cartes » : un événement à la une, puis une tuile par section.
 import { useEffect, useState } from 'react'
 import { useStore } from '../../store'
-import { agendaItems } from '../../agenda'
+import { useAgenda } from '../../useAgenda'
 import { SECTIONS, sectionById } from '../../sections'
 import { today } from '../../dates'
-import { at, dayName, isPast, sameDay, time } from './shared'
+import { monthSummary } from '../../budget/logic'
+import { at, dayName, sameDay, time } from './shared'
 
 function countdown(d: Date) {
   const m = Math.max(0, Math.round((d.getTime() - Date.now()) / 60000))
@@ -16,11 +17,14 @@ const when = (d: Date) =>
   sameDay(d, new Date()) ? `Aujourd’hui ${time(d)}` : `${d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })} · ${time(d)}`
 
 export default function Cartes() {
-  const { data, sports } = useStore()
+  const { data } = useStore()
+  const agenda = useAgenda()
   const [, tick] = useState(0)
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 30000); return () => clearInterval(t) }, [])
-  const upcoming = agendaItems(data.events, sports).filter((i) => !isPast(at(i)))
-  const next = upcoming[0]
+  // « À la une » et tuiles : les événements, pas les lignes du budget (qui a sa propre tuile)
+  const upcoming = agenda.upcoming().filter((i) => i.section !== 'budget')
+  // À la une : le prochain qui n'a pas encore commencé (un week-end en cours reste dans les tuiles)
+  const next = upcoming.find((i) => at(i).getTime() >= Date.now())
   const tasks = data.tasks.filter((t) => t.date === today())
   const done = tasks.filter((t) => t.done).length
   const reading = data.medias.filter((m) => m.status === 'en-cours')
@@ -55,11 +59,10 @@ export default function Cartes() {
               ? <span className="tile-main">{p.name}<small>{p.brand}</small></span>
               : <span className="tile-main muted">Pas encore choisi</span>
           } else if (s.id === 'budget') {
-            const m = today().slice(0, 7)
-            const tx = (data.transactions ?? []).filter((t) => !t.ignored && t.date.startsWith(m))
-            const solde = tx.reduce((n, t) => n + (t.kind === 'revenu' ? t.amount : -t.amount), 0)
-            const dep = tx.filter((t) => t.kind === 'depense').reduce((n, t) => n + t.amount, 0)
-            body = tx.length
+            // Même calcul que la page Budget : réel à ce jour (les lignes futures sont du prévu)
+            const m = monthSummary(today().slice(0, 7), data.transactions ?? [], data.recurrings ?? [], today())
+            const solde = m.revenus - m.depenses, dep = m.depenses
+            body = m.done.length
               ? <span className="tile-main">{solde.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })}<small>{dep.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })} dépensés ce mois</small></span>
               : <span className="tile-main muted">Rien ce mois</span>
           } else if (s.id === 'lego') {

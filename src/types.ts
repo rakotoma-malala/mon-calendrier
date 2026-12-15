@@ -150,3 +150,23 @@ export interface Recurring {
   end?: string
   note?: string
 }
+
+// --- Classements et stats (stats.json) ---
+export type StatRow = { pos: number; name: string; team?: string; bike?: string; pts: number; wins?: number }
+export type StatTableRow = { pos: number; team: string; abbr?: string; logo?: string; j: number; g: number; n: number; p: number; bp?: number; bc?: number; diff: number; pts: number; note?: string }
+export type CupTie = { a: string; b: string; sa: number | null; sb: number | null; winner: string | null; date: string; legs: number; pens?: string }
+export type CupRound = { name: string; ties: CupTie[] }
+export type PsgGame = { date: string; comp: string; opp: string; home: boolean; gf: number; ga: number; r: 'V' | 'N' | 'D' }
+/** public/data/stats.json, produit par scripts/fetch-stats.mjs */
+export interface StatsFile {
+  updatedAt?: string
+  f1?: { season: string; round?: string; drivers: StatRow[]; teams: StatRow[] }
+  motogp?: { season: number; riders: StatRow[]; teams: StatRow[]; constructors: StatRow[] }
+  foot?: {
+    ligue1?: StatTableRow[]; ldc?: StatTableRow[]; ldcTree?: CupRound[]; cdf?: CupRound[]
+    psg?: { form: PsgGame[]; stats: { joues: number; v: number; n: number; d: number; bp: number; bc: number; cleanSheets: number } }
+    buteurs?: { name: string; team?: string; v: number }[]
+  }
+  news?: { title: string; link: string; source: string; date: string }[]
+}
+

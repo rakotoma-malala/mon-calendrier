@@ -1,26 +1,24 @@
 // Vue « Journée » : bandeau de jours + frise horaire, l'heure comme espace.
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useStore } from '../../store'
-import { agendaItems, onDay } from '../../agenda'
+import { useAgenda } from '../../useAgenda'
 import { sectionById } from '../../sections'
 import { dayKey, today } from '../../dates'
-import { at, sameDay, time } from './shared'
+import { at, time } from './shared'
 
 const START = 8, END = 24, HOUR = 56, BLOCK = 48 // px
 let prevBottom = -Infinity
 
 export default function Journee() {
-  const { data, sports } = useStore()
-  const all = agendaItems(data.events, sports).map((i) => ({ ...i, start: at(i) }))
+  const { data } = useStore()
+  const agenda = useAgenda()
   const tasks = data.tasks.filter((t) => t.date === today())
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return d })
   const [sel, setSel] = useState(0)
   const [open, setOpen] = useState(false)
   const day = days[sel]
-  const touching = all.filter((i) => onDay({ start: i.start.toISOString(), end: i.end }, dayKey(day)))
-  // Toute la journée, ou commencé un autre jour : en bandeau au‑dessus de la frise
-  const banner = touching.filter((i) => i.allDay || !sameDay(i.start, day))
-  const items = touching.filter((i) => !banner.includes(i))
+  const { allDay: banner, timed } = agenda.day(dayKey(day))
+  const items = timed.map((i) => ({ ...i, start: at(i) }))
   const now = new Date()
   const nowY = (now.getHours() + now.getMinutes() / 60 - START) * HOUR
   const done = tasks.filter((t) => t.done).length
@@ -39,7 +37,7 @@ export default function Journee() {
     <div className="jr">
       <div className="jr-strip">
         {days.map((d, i) => {
-          const dots = [...new Set(all.filter((it) => onDay({ start: it.start.toISOString(), end: it.end }, dayKey(d))).map((it) => it.section))]
+          const dots = [...new Set(agenda.day(dayKey(d)).all.map((it) => it.section))]
           return (
             <button key={i} className={`jr-day${i === sel ? ' on' : ''}`} onClick={() => setSel(i)}>
               <small>{d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</small>

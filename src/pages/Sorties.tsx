@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { uid, useStore } from '../store'
-import { agendaItems } from '../agenda'
+import { buildAgenda } from '../agenda'
 import { Empty, ItemRow } from '../components'
 import type { UserEvent } from '../types'
 
@@ -97,9 +97,9 @@ export default function Sorties() {
   const { data } = useStore()
   const [editing, setEditing] = useState<string | null>(null)
   const edit = (id: string) => { setEditing(id); window.scrollTo({ top: 0, behavior: 'smooth' }) }
-  const items = agendaItems(data.events.filter((e) => e.section === 'sorties'), [])
-  const now = new Date().toISOString()
-  const over = (i: { start: string; end?: string }) => (i.end ?? i.start) < now
+  const agenda = buildAgenda({ events: data.events.filter((e) => e.section === 'sorties') })
+  const items = agenda.items
+  const over = (i: (typeof items)[number]) => agenda.isOver(i)
 
   return (
     <>

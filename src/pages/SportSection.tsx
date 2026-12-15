@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store'
-import { agendaItems } from '../agenda'
+import { buildAgenda } from '../agenda'
 import { Empty, ItemRow } from '../components'
 import { dayLabel } from '../dates'
 import Lineup from './Lineup'
@@ -41,7 +41,7 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
   const tags = [...new Set(mine.map((s) => s.tag).filter(Boolean))] as string[]
   const shown = mine.filter((s) => tag === 'all' || s.tag === tag)
   const now = new Date().toISOString()
-  const items = agendaItems([], shown)
+  const items = buildAgenda({ sports: shown }).items
   const upcoming = items.filter((i) => i.start >= now)
   const past = items.filter((i) => i.start < now).reverse()
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { occurrences } from './budget/logic'
-import { onDay } from './agenda'
-import type { Recurring } from './types'
+import { monthSummary, occurrences } from './budget/logic'
+import { buildAgenda } from './agenda'
+import type { Recurring, Transaction } from './types'
 
 const rec = (p: Partial<Recurring>): Recurring => ({ id: 'r', kind: 'depense', label: 'x', amount: 10, category: 'c', frequency: 'mensuel', start: '2026-01-31', ...p })
 
@@ -26,12 +26,58 @@ describe('budget : échéances', () => {
   })
 })
 
-describe('agenda : événements sur plusieurs jours', () => {
-  const ev = { start: new Date('2026-12-19T00:00').toISOString(), end: new Date('2026-12-21T23:59').toISOString() }
-  it('apparaît chaque jour du début à la fin, pas avant ni après', () => {
-    expect(['2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22'].map((k) => onDay(ev, k))).toEqual([false, true, true, true, false])
+describe('agenda', () => {
+  const weekend = { id: 'w', section: 'sorties' as const, title: 'Week-end Lyon', allDay: true,
+    start: new Date('2026-12-19T00:00').toISOString(), end: new Date('2026-12-21T23:59').toISOString() }
+  const cine = { id: 'c', section: 'sorties' as const, title: 'Ciné', start: new Date('2026-12-20T14:00').toISOString(), end: new Date('2026-12-20T17:30').toISOString() }
+  const agenda = buildAgenda({
+    events: [weekend, cine],
+    budget: { transactions: [], recurrings: [rec({ start: '2026-12-20', label: 'Loyer' })], today: '2026-12-15', until: '2027-01-31' },
   })
-  it('sans fin : seulement le jour du début', () => {
-    expect(onDay({ start: ev.start }, '2026-12-20')).toBe(false)
+
+  it('un événement sur plusieurs jours apparaît chaque jour, en journée entière', () => {
+    expect(['2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22'].map((k) => agenda.day(k).allDay.some((i) => i.id === 'w')))
+      .toEqual([false, true, true, true, false])
+  })
+
+  it('un jour regroupe journée entière (événements + budget) et horaires', () => {
+    const d = agenda.day('2026-12-20')
+    expect(d.timed.map((i) => i.title)).toEqual(['Ciné'])
+    expect(d.allDay.map((i) => i.section).sort()).toEqual(['budget', 'sorties'])
+  })
+
+  it('la semaine (Fil) inclut un week-end commencé avant le premier jour', () => {
+    expect(agenda.days('2026-12-20', 2).map((d) => d.key)).toEqual(['2026-12-20', '2026-12-21'])
+  })
+
+  it('terminé = après la fin, pas après le début', () => {
+    const now = new Date('2026-12-20T12:00')
+    expect(agenda.isOver(agenda.items.find((i) => i.id === 'w')!, now)).toBe(false)
+    expect(agenda.upcoming(now).map((i) => i.id)).toContain('c')
+  })
+})
+
+describe('budget : résumé du mois', () => {
+  const tx = (id: string, date: string, label: string, amount: number, p: Partial<Transaction> = {}): Transaction =>
+    ({ id, date, kind: 'depense', amount, label, category: '🛒 Courses', ...p })
+  const txs = [
+    tx('a', '2026-12-02', 'Carrefour', 30), tx('b', '2026-12-08', 'carrefour ', 22.5), tx('c', '2026-12-10', 'Lidl', 15),
+    tx('s', '2026-12-01', 'Salaire', 2000, { kind: 'revenu', category: '💼 Salaire' }),
+    tx('f', '2026-12-24', 'Cadeaux', 100, { category: '🎁 Cadeaux' }), // daté dans le futur → prévu
+    tx('i', '2026-12-05', 'Annulé', 999, { ignored: true }),
+    tx('n', '2027-01-03', 'Hors mois', 50),
+  ]
+  const recs = [rec({ id: 'loyer', label: 'Loyer', amount: 800, start: '2026-01-20', category: '🏠 Logement' })]
+  const m = monthSummary('2026-12', txs, recs, '2026-12-15')
+
+  it('réel jusqu’à aujourd’hui, prévu = futur daté + échéances à venir, solde de fin de mois', () => {
+    expect([m.revenus, m.depenses]).toEqual([2000, 67.5])
+    expect(m.depPrevu).toBe(100 + 800)
+    expect(m.soldeFin).toBe(2000 - 67.5 - 900)
+  })
+
+  it('catégories réelles avec les lignes de même nom regroupées', () => {
+    expect(m.categories.map((c) => [c.name, c.total])).toEqual([['🛒 Courses', 67.5]])
+    expect(m.categories[0].groups.map((g) => [g.label, g.items.length, g.total])).toEqual([['carrefour ', 2, 52.5], ['Lidl', 1, 15]])
   })
 })

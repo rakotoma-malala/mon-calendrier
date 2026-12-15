@@ -59,3 +59,45 @@ export function upcomingOccurrences(recurrings: Recurring[], txs: Transaction[],
   const have = new Set(txs.filter((t) => t.recurringId).map((t) => `${t.recurringId}|${t.dueDate ?? t.date}`))
   return recurrings.flatMap((r) => occurrences(r, until).filter((d) => d >= from && !have.has(`${r.id}|${d}`)).map((date) => ({ r, date })))
 }
+
+export interface LabelGroup { key: string; label: string; total: number; items: Transaction[] }
+
+/** Regroupe les lignes de même nom (sans tenir compte des majuscules/accents/espaces), plus gros total d'abord */
+export function groupByLabel(list: Transaction[]): LabelGroup[] {
+  const groups = new Map<string, LabelGroup>()
+  for (const t of [...list].sort((a, b) => b.date.localeCompare(a.date))) {
+    const key = t.label.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
+    const g = groups.get(key) ?? { key, label: t.label, total: 0, items: [] }
+    g.total += t.amount
+    g.items.push(t)
+    groups.set(key, g)
+  }
+  return [...groups.values()].sort((a, b) => b.total - a.total)
+}
+
+/**
+ * Le mois `month` (AAAA-MM) vu le jour `today` : réel (déjà passé) et prévu (lignes datées dans le futur
+ * + échéances récurrentes pas encore créées), solde de fin de mois, dépenses réelles par catégorie.
+ */
+export function monthSummary(month: string, txs: Transaction[], recs: Recurring[], today: string) {
+  const inMonth = txs.filter((t) => !t.ignored && t.date.startsWith(month))
+  const done = inMonth.filter((t) => t.date <= today)
+  const plannedTx = inMonth.filter((t) => t.date > today)
+  const upcoming = upcomingOccurrences(recs, txs, today, `${month}-31`).filter(({ date }) => date.startsWith(month) && date > today)
+  const total = (list: Transaction[], k: Transaction['kind']) => list.filter((t) => t.kind === k).reduce((n, t) => n + t.amount, 0)
+  const planned = (k: Transaction['kind']) => total(plannedTx, k) + upcoming.filter(({ r }) => r.kind === k).reduce((n, { r }) => n + r.amount, 0)
+  const revenus = total(done, 'revenu'), depenses = total(done, 'depense')
+  const revPrevu = planned('revenu'), depPrevu = planned('depense')
+  const spent = done.filter((t) => t.kind === 'depense')
+  const categories = [...new Set(spent.map((t) => t.category))]
+    .map((name) => { const list = spent.filter((t) => t.category === name); return { name, total: total(list, 'depense'), groups: groupByLabel(list) } })
+    .sort((a, b) => b.total - a.total)
+  return {
+    inMonth, done, plannedTx, upcoming,
+    revenus, depenses, revPrevu, depPrevu,
+    soldeFin: revenus + revPrevu - depenses - depPrevu,
+    categories,
+    /** Jours (du plus récent) qui ont des lignes réelles */
+    days: [...new Set(done.map((t) => t.date))].sort().reverse(),
+  }
+}
