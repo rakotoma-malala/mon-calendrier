@@ -239,13 +239,18 @@ async function liquipedia() {
       if (j.error) throw new Error(j.error.info)
       const html = j.parse?.text?.['*'] ?? ''
       const list = parseLiquipedia(html, src)
-      if (process.env.LQ_DEBUG) {
-        // Diagnostic temporaire : liens et classes autour du dernier match joué, pour lire le détail des maps
+      if (process.env.LQ_DEBUG && (src.page === 'Gentle_Mates' && src.wiki === 'valorant' || src.wiki === 'callofduty')) {
+        // Diagnostic temporaire : contenu d'une page de match / d'un tournoi pour lire le détail des maps
         const k = html.lastIndexOf('data-timestamp=')
         const blk = html.slice(Math.max(0, k - 2500), k + 2500)
-        console.log(`  [debug ${src.wiki}] hrefs : ${[...new Set([...blk.matchAll(/href="([^"]+)"/g)].map((x) => x[1]))].slice(0, 40).join(' | ')}`)
-        console.log(`  [debug ${src.wiki}] classes : ${[...new Set([...blk.matchAll(/class="([^"]+)"/g)].map((x) => x[1]))].slice(0, 40).join(' | ')}`)
-        console.log(`  [debug ${src.wiki}] has popup: ${/brkts-popup|match-popup|mapveto|map-name/i.test(html)}`)
+        const target = src.wiki === 'valorant' ? blk.match(/href="\/valorant\/(Match:[^"]+)"/)?.[1] : blk.match(/href="\/callofduty\/(Call_of_Duty_League[^"#]+)/)?.[1]
+        await new Promise((r) => setTimeout(r, 31000))
+        const jj = await json(`https://liquipedia.net/${src.wiki}/api.php?action=parse&format=json&prop=text&redirects=1&page=${encodeURIComponent(target)}`, { 'User-Agent': 'mon-calendrier/1.0 (calendrier perso, 1 lecture par jour)', 'Accept-Encoding': 'gzip' })
+        const h = jj.parse?.text?.['*'] ?? ''
+        const i = Math.max(0, h.search(/Gentle Mates/))
+        console.log(`  [debug2 ${src.wiki}] ${target} len=${h.length}`)
+        console.log(`  [debug2 classes] ${[...new Set([...h.matchAll(/class="([^"]+)"/g)].map((x) => x[1]))].filter((c) => /map|game|popup|score|brkts|match/i.test(c)).slice(0, 60).join(' | ')}`)
+        console.log(`  [debug2 html] ${JSON.stringify(h.slice(i, i + 6000))}`)
       }
       const stamps = (html.match(/data-timestamp=/g) ?? []).length
       console.log(`  liquipedia ${src.wiki}/${src.page} : ${list.length} matchs (${stamps} horodatages dans la page)`)
