@@ -1,4 +1,3 @@
-import { PrototypeDispo, variant, VariantBar } from './Dispo.prototype'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { addDays, dayKey, keyToDate, mondayOf } from '../dates'
 import { secret, SHARE_DAYS, slotState, type Slot } from '../share'
@@ -11,6 +10,21 @@ import { ACTIVITIES, activityMotif, DEFAULT_NICK, KONAMI_LENGTH, konamiStep, LIN
 
 const VISITOR = 'paddock:visiteur'
 const visitor = () => localStorage.getItem(VISITOR) ?? (localStorage.setItem(VISITOR, secret()), localStorage.getItem(VISITOR)!)
+const fmtDow = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' })
+const pad = (n: number) => String(n).padStart(2, '0')
+/** Heures pleines de 8h à 23h encore à venir, avec leur état (libre, peut-être, déjà demandé, occupé) */
+function openHours(slots: Slot[], key: string) {
+  const seg = daySegments(slots, key)
+  const now = new Date()
+  const rank = { busy: 3, pending: 2, maybe: 1 } as const
+  return Array.from({ length: 16 }, (_, i) => 8 + i)
+    .filter((h) => new Date(`${key}T${pad(h)}:00`) > now)
+    .map((h) => {
+      const over = seg.filter((x) => x.a < (h + 1) * 60 && x.b > h * 60).map((x) => x.k)
+      const k = over.sort((a, b) => rank[b] - rank[a])[0] ?? 'free'
+      return { h, k }
+    })
+}
 const fmtDay = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 const hm = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 const SEEN = 'paddock:vus'
@@ -27,7 +41,7 @@ function Rain({ emoji }: { emoji: string }) {
 }
 
 /** Morceaux d'un jour (0–24 h) : [début, fin, type] en minutes */
-export function daySegments(slots: Slot[], key: string) {
+function daySegments(slots: Slot[], key: string) {
   const d0 = keyToDate(key).getTime()
   const d1 = addDays(keyToDate(key), 1).getTime()
   return slots
@@ -40,7 +54,6 @@ export default function Dispo({ id }: { id: string }) {
   const [slots, setSlots] = useState<Slot[] | null>(null)
   const [updated, setUpdated] = useState<string>()
   const [error, setError] = useState<string>()
-  const [week, setWeek] = useState(0)
   const [mine, setMine] = useState<VisitorRequest[]>([])
   const [date, setDate] = useState<string>()
   const [start, setStart] = useState('12:00')
@@ -108,9 +121,10 @@ export default function Dispo({ id }: { id: string }) {
   if (!slots) return <main><h1>{DEFAULT_NICK}</h1><p className="muted">{line(LINES.loading)}</p></main>
 
   const today = dayKey(new Date())
-  const last = dayKey(addDays(new Date(), SHARE_DAYS))
-  const monday = addDays(mondayOf(new Date()), week * 7)
-  const days = Array.from({ length: 7 }, (_, i) => dayKey(addDays(monday, i)))
+  // Bandeau : aujourd'hui → fin de la période partagée
+  const days = Array.from({ length: SHARE_DAYS + 1 }, (_, i) => dayKey(addDays(new Date(), i)))
+  const sel = date ?? today
+  const choose = (k: string, st?: string, en?: string) => { setDate(k); setSent(undefined); if (st) setStart(st); if (en) setEnd(en) }
   const s = date ? new Date(`${date}T${start}`) : null
   const e = date ? new Date(`${date}T${end}`) : null
   const valid = s && e && e > s && s > new Date()
@@ -121,7 +135,7 @@ export default function Dispo({ id }: { id: string }) {
   const legend = gp ? LEGEND_GP : LEGEND
   const egg = date ? dateEgg(date, name, nick) : null
   const race = date ? raceNote(sports, date, nick) : null
-  const weekFree = days.every((k) => k < today || k > last || !daySegments(slots, k).length)
+  const weekFree = days.slice(0, 7).every((k) => !daySegments(slots, k).length)
   const face = MASCOT[mood ?? (state === 'busy' ? 'busy' : state === 'pending' ? 'pending' : weekFree ? 'free' : 'idle')]
   const myBadge = badge(accepted)
   const todayRace = raceNote(sports, today, nick)
@@ -166,42 +180,43 @@ export default function Dispo({ id }: { id: string }) {
           <button disabled={!valid || state === 'busy' || !name.trim()}>{line(LINES.send)}</button>
         </form>
   )
-  const proto = variant()
-  if (proto !== 'a') return (
-    <PrototypeDispo variant={proto} ctx={{ nick, face, title: gp ? `🏁 Grille de départ de ${nick}` : line(LINES.title(nick)), greet: greeting(new Date(), nick, name.trim(), accepted), badge: myBadge, note, answer, todayRace, intro: line(LINES.intro), slots, days, today, last, week, setWeek, monday, date, pick: (k: string, st?: string, en?: string) => { setDate(k); setSent(undefined); if (st) setStart(st); if (en) setEnd(en) }, legend, race: (k: string) => raceNote(sports, k, nick), sent, mine, status: STATUS_FUN, tapTitle, rain: rain && <Rain key={rain.n} emoji={rain.emoji} />, gp, touch: { onTouchStart, onTouchEnd } }} form={formNode} />
-  )
-
   return (
     <main className={`dispo${gp ? ' gp' : ''}`} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       {rain && <Rain key={rain.n} emoji={rain.emoji} />}
-      <h1 onClick={tapTitle}><span className="mascot">{face}</span> {gp ? `🏁 Grille de départ de ${nick}` : line(LINES.title(nick))}</h1>
-      <p className="greet">{greeting(new Date(), nick, name.trim(), accepted)}{myBadge && <span className="badge">{myBadge}</span>}</p>
-      {note && <p className="card owner-note">💬 « {note} » <small className="muted">· {nick}</small></p>}
+      <section className="dispo-hero" onClick={tapTitle}>
+        <div className="dispo-face">{face}</div>
+        <h1>{gp ? `🏁 Grille de départ de ${nick}` : line(LINES.title(nick))}</h1>
+        <p className="greet">{greeting(new Date(), nick, name.trim(), accepted)}{myBadge && <span className="badge">{myBadge}</span>}</p>
+        {note && <p className="dispo-quote">« {note} »</p>}
+      </section>
       {answer && <p className="card">{answer}</p>}
       {todayRace && <p className="muted">Aujourd'hui · {todayRace}</p>}
-      <p className="muted">{line(LINES.intro)}{updated && ` Mis à jour le ${new Date(updated).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`}</p>
-      <p className="legend"><i className="free" /> {legend.free} <i className="maybe" /> {legend.maybe} <i className="busy" /> {legend.busy} <i className="pending" /> {legend.pending}</p>
-      <div className="row">
-        <button disabled={week === 0} onClick={() => setWeek(week - 1)}>‹</button>
-        <strong className="grow center">Semaine du {monday.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</strong>
-        <button disabled={week >= 4} onClick={() => setWeek(week + 1)}>›</button>
+      <div className="dispo-strip">
+        {days.map((k) => {
+          const d = keyToDate(k)
+          const n = openHours(slots, k).filter((x) => x.k !== 'busy').length
+          return (
+            <button key={k} className={k === sel ? 'on' : ''} onClick={() => choose(k)}>
+              <small>{fmtDow.format(d)}</small><b>{d.getDate()}</b>
+              <i className={`dispo-dot n${n > 8 ? 3 : n > 3 ? 2 : n ? 1 : 0}`} />
+              {(raceNote(sports, k, nick) || dateEgg(k, '', nick)?.startsWith('🎂')) && <em>{dateEgg(k, '', nick)?.startsWith('🎂') ? '🎂' : '🏁'}</em>}
+            </button>
+          )
+        })}
       </div>
-      <div className="hours"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span></div>
-      {days.map((k) => {
-        const off = k < today || k > last
-        return (
-          <button key={k} className={`dispo-day${date === k ? ' sel' : ''}`} disabled={off} onClick={() => (setDate(k), setSent(undefined))}>
-            <span className="dispo-label">{fmtDay.format(keyToDate(k))}{!off && raceNote(sports, k, nick) && ' 🏁'}{dateEgg(k, '', nick)?.startsWith('🎂') && ' 🎂'}</span>
-            <span className="dispo-bar">
-              {!off && daySegments(slots, k).map((x, i) => <i key={i} className={x.k} style={{ left: `${(x.a / 1440) * 100}%`, width: `${((x.b - x.a) / 1440) * 100}%` }} />)}
-            </span>
-            {!off && <small className="muted">{daySegments(slots, k).map((x) => `${legend[x.k]} ${hm(new Date(keyToDate(k).getTime() + x.a * 60000))}–${x.b >= 1440 ? '24:00' : hm(new Date(keyToDate(k).getTime() + x.b * 60000))}`).join(' · ') || LINES.freeDay[(days.indexOf(k) + Math.floor(t.seed * 4)) % LINES.freeDay.length]}</small>}
-          </button>
-        )
-      })}
-
+      <h2 className="dispo-dayname">{fmtDay.format(keyToDate(sel))}</h2>
+      {raceNote(sports, sel, nick) && <p className="muted">{raceNote(sports, sel, nick)}</p>}
+      {(() => {
+        const hours = openHours(slots, sel).filter((x) => x.k !== 'busy')
+        return hours.length ? (
+          <>
+            <div className="dispo-pills">{hours.map((x) => <button key={x.h} className={`${x.k}${date === sel && start === `${pad(x.h)}:00` ? ' on' : ''}`} onClick={() => choose(sel, `${pad(x.h)}:00`, `${pad(x.h + 1)}:00`)}>{pad(x.h)}h</button>)}</div>
+            <p className="legend"><i className="free" /> {legend.free} <i className="maybe" /> {legend.maybe} <i className="pending" /> {legend.pending}</p>
+          </>
+        ) : <p className="dispo-empty">😴 {line(LINES.busy)}</p>
+      })()}
+      <p className="muted">{line(LINES.intro)}{updated && ` Mis à jour le ${new Date(updated).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`}</p>
       {date && formNode}
-      <VariantBar current="a" />
       {sent && <p>{sent}</p>}
 
       {mine.length > 0 && (
