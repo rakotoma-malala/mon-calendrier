@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
-import { uid, useStore } from '../store'
+import { useState } from 'react'
+import { useBudget } from '../budget/budget'
+import { uid } from '../store'
 import { Empty } from '../components'
 import { dayLabel, keyToDate, monthLabel, today } from '../dates'
 import type { Recurring, Transaction, TxKind } from '../types'
 import { TxForm, cats, newTx as makeTx, parseAmount } from '../forms/TxForm'
-import { euros, materialize, monthSummary, monthly } from '../budget/logic'
+import { euros, monthSummary, monthly } from '../budget/logic'
 
 type Tab = 'mois' | 'recurrents'
 /** Regroupe les dépenses portant le même nom (sans tenir compte des majuscules/accents/espaces) */
@@ -69,35 +70,20 @@ function RecForm({ initial, onSave, onCancel, onDelete }: { initial: Recurring; 
 }
 
 export default function Budget() {
-  const { data, update } = useStore()
   const [tab, setTab] = useState<Tab>('mois')
   const [month, setMonth] = useState(() => today().slice(0, 7))
   const [tx, setTx] = useState<Transaction | null>(null)
   const [rec, setRec] = useState<Recurring | null>(null)
   const [openCat, setOpenCat] = useState<string | null>(null)
   const [openLabel, setOpenLabel] = useState<string | null>(null)
-  const txs = data.transactions ?? []
-  const recs = data.recurrings ?? []
+  const budget = useBudget()
+  const txs = budget.transactions
+  const recs = budget.recurrings
 
-  // Les récurrences arrivées à échéance deviennent de vraies lignes (une fois chacune).
-  useEffect(() => {
-    const added = materialize(recs, txs, today(), uid)
-    if (added.length) update((d) => ({ ...d, transactions: [...d.transactions, ...added] }))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recs])
-
-  const saveTx = (t: Transaction) => { update((d) => ({ ...d, transactions: d.transactions.some((x) => x.id === t.id) ? d.transactions.map((x) => (x.id === t.id ? t : x)) : [...d.transactions, t] })); setTx(null) }
-  const deleteTx = (t: Transaction) => {
-    // Une échéance récurrente supprimée est gardée « ignorée » pour ne pas revenir.
-    update((d) => ({ ...d, transactions: t.recurringId ? d.transactions.map((x) => (x.id === t.id ? { ...x, ignored: true } : x)) : d.transactions.filter((x) => x.id !== t.id) }))
-    setTx(null)
-  }
-  const saveRec = (r: Recurring) => { update((d) => ({ ...d, recurrings: d.recurrings.some((x) => x.id === r.id) ? d.recurrings.map((x) => (x.id === r.id ? r : x)) : [...d.recurrings, r] })); setRec(null) }
-  const deleteRec = (r: Recurring) => {
-    // On arrête la récurrence à aujourd'hui : l'historique passé reste.
-    update((d) => ({ ...d, recurrings: d.recurrings.filter((x) => x.id !== r.id), transactions: d.transactions.map((x) => (x.recurringId === r.id ? { ...x, recurringId: undefined } : x)) }))
-    setRec(null)
-  }
+  const saveTx = (t: Transaction) => { budget.saveTx(t); setTx(null) }
+  const deleteTx = (t: Transaction) => { budget.deleteTx(t.id); setTx(null) }
+  const saveRec = (r: Recurring) => { budget.saveRec(r); setRec(null) }
+  const deleteRec = (r: Recurring) => { budget.deleteRec(r.id); setRec(null) }
 
   if (tx) return <TxForm initial={tx} onSave={saveTx} onCancel={() => setTx(null)} onDelete={txs.some((x) => x.id === tx.id) ? () => deleteTx(tx) : undefined} />
   if (rec) return <RecForm initial={rec} onSave={saveRec} onCancel={() => setRec(null)} onDelete={recs.some((x) => x.id === rec.id) ? () => deleteRec(rec) : undefined} />

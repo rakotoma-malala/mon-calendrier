@@ -6,6 +6,7 @@ import { ErrorBoundary } from './ErrorBoundary'
 import { StoreProvider } from './store'
 import { ItemEditorProvider } from './ItemEditor'
 import { ShareProvider } from './ShareProvider'
+import { BudgetUpkeep } from './budget/budget'
 import Dispo from './pages/Dispo'
 import { registerSW } from 'virtual:pwa-register'
 
@@ -32,6 +33,7 @@ createRoot(document.getElementById('root')!).render(
       </ErrorBoundary>
     ) : (
       <StoreProvider>
+        <BudgetUpkeep />
         <ShareProvider>
           <ItemEditorProvider>
             <ErrorBoundary>

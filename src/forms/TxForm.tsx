@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { uid, useStore } from '../store'
 import type { Transaction, TxKind } from '../types'
+import { useBudget } from '../budget/budget'
 import { EXPENSE_CATEGORIES, guessCategory, INCOME_SOURCES } from '../budget/logic'
 
 export const cats = (k: TxKind) => (k === 'depense' ? EXPENSE_CATEGORIES : INCOME_SOURCES)
@@ -43,6 +44,6 @@ export function TxForm({ initial, onSave, onCancel, onDelete }: { initial: Trans
 
 /** Ajouter une dépense (ou un revenu) depuis n'importe où */
 export function QuickTx({ date, onDone }: { date: string; onDone: () => void }) {
-  const { update } = useStore()
-  return <TxForm initial={newTx('depense', date)} onCancel={onDone} onSave={(t) => { update((d) => ({ ...d, transactions: [...d.transactions, t] })); onDone() }} />
+  const { saveTx } = useBudget()
+  return <TxForm initial={newTx('depense', date)} onCancel={onDone} onSave={(t) => { saveTx(t); onDone() }} />
 }
