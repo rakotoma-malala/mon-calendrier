@@ -1,4 +1,4 @@
-import type { Recurring, Transaction } from '../types'
+import type { Recurring, Transaction, TxKind } from '../types'
 
 export const EXPENSE_CATEGORIES = [
   '🏠 Logement', '🧾 Factures', '🛒 Courses', '🍽️ Restaurants', '🚗 Transport', '📱 Abonnements',
@@ -100,4 +100,46 @@ export function monthSummary(month: string, txs: Transaction[], recs: Recurring[
     /** Jours (du plus récent) qui ont des lignes réelles */
     days: [...new Set(done.map((t) => t.date))].sort().reverse(),
   }
+}
+
+const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
+
+/** Mots-clés → catégorie de dépense (la première qui correspond gagne) */
+const EXPENSE_HINTS: [RegExp, string][] = [
+  [/loyer|charges? copro|assurance hab|apl/, '🏠 Logement'],
+  [/edf|engie|electricite|gaz|eau\b|internet|box|free|sfr|orange|bouygues|forfait|impot|taxe/, '🧾 Factures'],
+  [/netflix|spotify|deezer|disney|prime video|canal|dazn|apple (music|tv|one)|icloud|youtube premium|abonnement|game pass|ps plus|crunchyroll/, '📱 Abonnements'],
+  [/carrefour|leclerc|auchan|lidl|aldi|monoprix|franprix|intermarche|casino|picard|courses|super ?u|naturalia|biocoop/, '🛒 Courses'],
+  [/kebab|tacos|sushi|pizza|burger|mcdo|mc ?donald|kfc|resto|restaurant|brasserie|uber ?eats|deliveroo|boulangerie|cafe|starbucks|dejeuner|diner|brunch|bubble tea|poke/, '🍽️ Restaurants'],
+  [/uber(?! ?eats)|taxi|bolt|navigo|ratp|sncf|train|essence|carburant|parking|peage|metro|bus|velib|lime/, '🚗 Transport'],
+  [/avion|vol |airbnb|hotel|booking|voyage|vacances|valise/, '✈️ Voyages'],
+  [/parfum|sephora|nocibe|eau de|extrait|kurkdjian|ex nihilo|byredo|diptyque|louis vuitton|lv |goldfield/, '🌸 Parfums'],
+  [/lego/, '🧱 Lego'],
+  [/steam|playstation|ps5|nintendo|switch|xbox|jeu video|epic games|riot|valorant|genshin|fnac/, '🕹️ Jeux vidéo'],
+  [/pharmacie|medecin|docteur|dentiste|mutuelle|ophtalmo|kine|sante|doliprane/, '💊 Santé'],
+  [/cadeau|anniv|noel/, '🎁 Cadeaux'],
+  [/livret|epargne|pea|assurance vie/, '💰 Épargne'],
+  [/cine|cinema|ugc|pathe|mk2|bar\b|verre|biere|soiree|concert|boite|bowling|karting|match|place |billet|ticket|apero/, '🎉 Sorties'],
+  [/zara|h ?& ?m|uniqlo|nike|adidas|vetement|chaussure|amazon|shein|zalando|vinted|shopping/, '🛍️ Shopping'],
+]
+const INCOME_HINTS: [RegExp, string][] = [
+  [/salaire|paie|paye/, '💼 Salaire'],
+  [/prime|bonus|interessement|participation/, '⭐ Prime'],
+  [/freelance|facture|mission|client/, '🧑‍💻 Freelance'],
+  [/rembours|lydia|pay ?pal|wero/, '🔁 Remboursement'],
+  [/cadeau|anniv|noel/, '🎁 Cadeau'],
+  [/dividende|interet|placement|crypto|bourse/, '📈 Placements'],
+]
+
+/**
+ * Catégorie devinée d'après le nom : d'abord ce que tu as déjà choisi pour le même nom, sinon des mots-clés.
+ * null si rien ne correspond.
+ */
+export function guessCategory(label: string, kind: TxKind, history: Pick<Transaction, 'label' | 'kind' | 'category'>[]): string | null {
+  const l = plain(label)
+  if (l.length < 2) return null
+  const past = [...history].reverse().find((t) => t.kind === kind && plain(t.label) === l)
+  if (past) return past.category
+  for (const [re, c] of kind === 'depense' ? EXPENSE_HINTS : INCOME_HINTS) if (re.test(l)) return c
+  return null
 }

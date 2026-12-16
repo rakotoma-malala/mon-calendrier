@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { monthSummary, occurrences } from './budget/logic'
+import { guessCategory, monthSummary, occurrences } from './budget/logic'
 import { buildAgenda } from './agenda'
 import type { Recurring, Transaction } from './types'
 
@@ -92,5 +92,20 @@ describe('agenda : sorties ciné', () => {
     expect(d.cinema.map((i) => i.title)).toEqual(['Film'])
     expect(d.timed.map((i) => i.title)).toEqual(['PSG'])
     expect(d.all).toHaveLength(2)
+  })
+})
+
+describe('budget : catégorie devinée', () => {
+  it('mots-clés, accents et majuscules ignorés', () => {
+    expect(guessCategory('Kebab', 'depense', [])).toBe('🍽️ Restaurants')
+    expect(guessCategory('Courses Carrefour', 'depense', [])).toBe('🛒 Courses')
+    expect(guessCategory('Navigo décembre', 'depense', [])).toBe('🚗 Transport')
+    expect(guessCategory('Uber Eats', 'depense', [])).toBe('🍽️ Restaurants')
+    expect(guessCategory('Salaire décembre', 'revenu', [])).toBe('💼 Salaire')
+    expect(guessCategory('truc', 'depense', [])).toBeNull()
+  })
+  it('ton dernier choix pour le même nom passe avant les mots-clés', () => {
+    const h = [{ label: 'kebab', kind: 'depense' as const, category: '🎉 Sorties' }]
+    expect(guessCategory('Kébab ', 'depense', h)).toBe('🎉 Sorties')
   })
 })

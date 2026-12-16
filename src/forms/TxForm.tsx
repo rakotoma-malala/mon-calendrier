@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { uid, useStore } from '../store'
 import type { Transaction, TxKind } from '../types'
-import { EXPENSE_CATEGORIES, INCOME_SOURCES } from '../budget/logic'
+import { EXPENSE_CATEGORIES, guessCategory, INCOME_SOURCES } from '../budget/logic'
 
 export const cats = (k: TxKind) => (k === 'depense' ? EXPENSE_CATEGORIES : INCOME_SOURCES)
 export const parseAmount = (s: string) => Math.abs(Number(s.replace(/\s/g, '').replace(',', '.'))) || 0
@@ -12,16 +12,20 @@ export function TxForm({ initial, onSave, onCancel, onDelete }: { initial: Trans
   const [t, setT] = useState(initial)
   const [amount, setAmount] = useState(initial.amount ? String(initial.amount).replace('.', ',') : '')
   const set = (p: Partial<Transaction>) => setT((x) => ({ ...x, ...p }))
+  // Catégorie devinée d'après le nom, tant que tu ne l'as pas choisie toi-même
+  const { data } = useStore()
+  const [picked, setPicked] = useState(!!initial.label)
+  const setLabel = (label: string) => setT((x) => ({ ...x, label, ...(picked ? {} : { category: guessCategory(label, x.kind, data.transactions) ?? cats(x.kind)[0] }) }))
   return (
     <form className="card form" onSubmit={(e) => { e.preventDefault(); const a = parseAmount(amount); if (a && t.label.trim()) onSave({ ...t, amount: a, label: t.label.trim() }) }}>
       <div className="seg">
         {(['depense', 'revenu'] as const).map((k) => (
-          <button type="button" key={k} className={t.kind === k ? 'on' : ''} onClick={() => set({ kind: k, category: cats(k)[0] })}>{k === 'depense' ? '➖ Dépense' : '➕ Revenu'}</button>
+          <button type="button" key={k} className={t.kind === k ? 'on' : ''} onClick={() => set({ kind: k, category: (picked ? null : guessCategory(t.label, k, data.transactions)) ?? cats(k)[0] })}>{k === 'depense' ? '➖ Dépense' : '➕ Revenu'}</button>
         ))}
       </div>
       <input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Montant (€)" inputMode="decimal" autoFocus />
-      <input value={t.label} onChange={(e) => set({ label: e.target.value })} placeholder={t.kind === 'depense' ? 'À quoi ça correspond (ex. Courses Carrefour)' : 'Ex. Salaire décembre'} />
-      <select value={t.category} onChange={(e) => set({ category: e.target.value })}>
+      <input value={t.label} onChange={(e) => setLabel(e.target.value)} placeholder={t.kind === 'depense' ? 'À quoi ça correspond (ex. Courses Carrefour)' : 'Ex. Salaire décembre'} />
+      <select value={t.category} onChange={(e) => { setPicked(true); set({ category: e.target.value }) }}>
         {cats(t.kind).map((c) => <option key={c}>{c}</option>)}
       </select>
       <input type="date" value={t.date} onChange={(e) => set({ date: e.target.value })} />
