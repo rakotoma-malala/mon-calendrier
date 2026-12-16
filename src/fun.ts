@@ -194,3 +194,9 @@ export function habit(lastStart: string | undefined, start: Date | undefined): s
 export const MASKS = ['😎', '🤠', '🥸', '👽', '🤖', '🤡', '🥳']
 export const UNICORN = '🦄'
 export const rollMask = (i: number, rnd = Math.random) => (rnd() < 0.02 ? UNICORN : MASKS[i % MASKS.length])
+
+/** Petit mot du propriétaire : plusieurs phrases séparées par « / », une différente à chaque visite (dans l'ordre) */
+export function noteOfVisit(note: string | undefined, visit: number) {
+  const list = (note ?? '').split('/').map((s) => s.trim()).filter(Boolean)
+  return list.length ? list[(Math.max(1, visit) - 1) % list.length] : undefined
+}

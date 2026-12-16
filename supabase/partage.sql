@@ -64,7 +64,7 @@ create or replace function public.set_note(p_share text, p_owner text, p_note te
 language plpgsql security definer set search_path = public as $$
 begin
   if not _owner_ok(p_share, p_owner) then raise exception 'non autorisé'; end if;
-  update shares set note = nullif(left(trim(p_note), 100), '') where id = p_share;
+  update shares set note = nullif(left(trim(p_note), 500), '') where id = p_share;
 end $$;
 
 -- Téléphone : changer de lien (l'ancien ne marche plus, les demandes suivent)

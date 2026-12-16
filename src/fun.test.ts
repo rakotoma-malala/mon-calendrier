@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ACTIVITIES, activityMotif, konamiStep, KONAMI_LENGTH, requestHeadline, swipe, tease, type Move, raceNote, badge, dateEgg, newAnswers, wordEgg, timeEgg, liveMatch, habit, rollMask, UNICORN } from './fun'
+import { noteOfVisit, ACTIVITIES, activityMotif, konamiStep, KONAMI_LENGTH, requestHeadline, swipe, tease, type Move, raceNote, badge, dateEgg, newAnswers, wordEgg, timeEgg, liveMatch, habit, rollMask, UNICORN } from './fun'
 
 describe('page partagée fun', () => {
   it('code tactile : la bonne séquence gagne, une erreur repart de zéro', () => {
@@ -69,5 +69,17 @@ describe('easter eggs saison 2', () => {
     expect(habit('2026-12-10T19:00:00', new Date('2026-12-18T20:00:00'))).toBeNull()
     expect(rollMask(0, () => 0.01)).toBe(UNICORN)
     expect(rollMask(0, () => 0.5)).toBe('😎')
+  })
+})
+
+describe('petit mot qui tourne', () => {
+  it('une phrase différente à chaque visite, puis on recommence', () => {
+    const n = 'Dispo pour un verre / Ministre des Siestes /  / En pole position '
+    expect([1, 2, 3, 4].map((v) => noteOfVisit(n, v))).toEqual(['Dispo pour un verre', 'Ministre des Siestes', 'En pole position', 'Dispo pour un verre'])
+  })
+  it('une seule phrase ou rien', () => {
+    expect(noteOfVisit('Salut', 7)).toBe('Salut')
+    expect(noteOfVisit(' / ', 1)).toBeUndefined()
+    expect(noteOfVisit(undefined, 1)).toBeUndefined()
   })
 })

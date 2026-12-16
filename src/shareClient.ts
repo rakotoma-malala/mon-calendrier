@@ -75,7 +75,7 @@ export function memoryBackend(now = () => new Date()): ShareBackend {
       if (r) Object.assign(r, { start_at: new Date(start).toISOString(), end_at: new Date(end).toISOString(), moved: true })
     },
     async setNote(o, note) {
-      owned(o).note = note.trim().slice(0, 100) || undefined
+      owned(o).note = note.trim().slice(0, 500) || undefined
     },
     async setNickname(o, nick) {
       owned(o).nickname = nick.trim().slice(0, 30) || undefined

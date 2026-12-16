@@ -4,7 +4,7 @@ import { addDays, dayKey, keyToDate, mondayOf } from '../dates'
 import { blockHours, daySegments, openBlocks, pad, SHARE_DAYS, slotState, type Slot } from '../share'
 import { backend, type VisitorRequest } from '../shareClient'
 import { visitorMemory } from '../visitorMemory'
-import { habit, liveMatch, timeEgg } from '../fun'
+import { habit, liveMatch, noteOfVisit, timeEgg } from '../fun'
 import { badge, dateEgg, greeting, raceNote, type FollowedEvent, type Mood } from '../fun'
 import { ACTIVITIES, activityMotif, DEFAULT_NICK, LINES, pick, STATUS_FUN, tease } from '../fun'
 
@@ -146,7 +146,7 @@ export default function Dispo({ id }: { id: string }) {
         {fun.mascot(baseMood)}
         <h1>{gp ? `🏁 Grille de départ de ${nick}` : line(LINES.title(nick))}</h1>
         <p className="greet">{greeting(new Date(), nick, name.trim(), accepted)}{myBadge && <span className="badge">{myBadge}</span>}{visits >= 100 && <span className="badge">💯 Fan n°1</span>}</p>
-        {note && <p className="dispo-quote">« {note} »</p>}
+        {noteOfVisit(note, visits) && <p className="dispo-quote">« {noteOfVisit(note, visits)} »</p>}
       </section>
       {answer && <p className="card">{answer}</p>}
       {topEgg && <p className="card">{topEgg}</p>}
