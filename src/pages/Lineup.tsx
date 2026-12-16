@@ -1,11 +1,12 @@
 // Compositions d'un match du PSG, lues à la demande sur l'API publique d'ESPN (sans clé),
 // directement depuis le téléphone : elles sont publiées environ 1 h avant le coup d'envoi.
 import { useEffect, useState } from 'react'
+import { pitchLines, shortName } from '../lineupLayout'
 
 const API = 'https://site.api.espn.com/apis/site/v2/sports/soccer'
 const PSG_ESPN = 160
 
-interface Player { name: string; num?: string; pos?: string; starter: boolean }
+interface Player { name: string; num?: string; pos?: string; place?: number; starter: boolean }
 interface Team { name: string; formation?: string; players: Player[] }
 
 async function get(url: string) {
@@ -32,7 +33,7 @@ async function lineups(id: string): Promise<Team[]> {
     name: r.team?.displayName ?? '',
     formation: r.formation,
     players: (r.roster ?? []).map((p: any) => ({
-      name: p.athlete?.displayName ?? '?', num: p.jersey, pos: p.position?.abbreviation, starter: !!p.starter,
+      name: p.athlete?.displayName ?? '?', num: p.jersey, pos: p.position?.abbreviation, place: p.formationPlace ? +p.formationPlace : undefined, starter: !!p.starter,
     })),
   })).filter((t: Team) => t.players.length)
 }
@@ -65,17 +66,27 @@ export default function Lineup({ start }: { start: string }) {
 
   if (state.loading) return <p className="muted lineup">Recherche des compos…</p>
   if (!state.teams) return <p className="muted lineup">{state.msg}</p>
+  const [top, bottom] = state.teams
+  const chip = (p: Player) => <span key={p.name} className="pp"><b>{p.num}</b><small>{shortName(p.name)}</small></span>
+  // Équipe du haut : attaque vers le bas, donc sa gauche est à droite de l'écran
+  const half = (t: Team, up: boolean) => {
+    const lines = pitchLines(t.players.filter((p) => p.starter), t.formation)
+    const rows = up ? lines.map((l) => [...l].reverse()) : [...lines].reverse()
+    return <div className="pitch-half">{rows.map((l, i) => <div key={i} className="pitch-line">{l.map(chip)}</div>)}</div>
+  }
+  const subs = (t: Team) => t.players.some((p) => !p.starter) && (
+    <p className="pitch-subs"><b>{t.name}</b> · remplaçants : {t.players.filter((p) => !p.starter).map((p) => `${p.num ?? ''} ${shortName(p.name)}`.trim()).join(', ')}</p>
+  )
   return (
     <div className="lineup">
-      {state.teams.map((t) => (
-        <div key={t.name}>
-          <strong>{t.name}{t.formation ? ` · ${t.formation}` : ''}</strong>
-          <ol>{t.players.filter((p) => p.starter).map((p) => <li key={p.name}><span className="muted">{p.num}</span> {p.name} <small className="muted">{p.pos}</small></li>)}</ol>
-          {t.players.some((p) => !p.starter) && (
-            <small className="muted">Remplaçants : {t.players.filter((p) => !p.starter).map((p) => p.name).join(', ')}</small>
-          )}
-        </div>
-      ))}
+      <div className="pitch-head"><b>{top.name}</b><span>{top.formation}</span></div>
+      <div className="pitch">
+        {half(top, true)}
+        {bottom && half(bottom, false)}
+      </div>
+      {bottom && <div className="pitch-head"><b>{bottom.name}</b><span>{bottom.formation}</span></div>}
+      {subs(top)}
+      {bottom && subs(bottom)}
     </div>
   )
 }
