@@ -42,10 +42,10 @@ export default function Home() {
         </div>
       </header>
       <RequestsBanner />
-      {VIEWS.find((v) => v.id === view)!.el}
-      <div className="row">
+      <div className="quick">
         <QuickAdd create={editor.create} wide />
       </div>
+      {VIEWS.find((v) => v.id === view)!.el}
     </>
   )
 }

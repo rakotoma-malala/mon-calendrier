@@ -83,7 +83,7 @@ export default function Journee() {
           return (
             <div key={it.id} className="jr-block" style={{ top, height, left: `calc(8px + (100% - 8px) * ${col} / ${cols})`, width: `calc((100% - 8px) / ${cols} - ${cols > 1 ? 4 : 0}px)`, '--c': s.color } as React.CSSProperties}>
               <strong><TaskTitle id={it.id} title={it.title} emoji={s.emoji} /></strong>
-              <small>{[time(it.start), it.detail].filter(Boolean).join(' · ')}</small>
+              <small>{it.end && it.detail ? it.detail : [time(it.start), it.detail].filter(Boolean).join(' · ')}</small>
             </div>
           )
         })}

@@ -23,7 +23,7 @@ export default function Fil() {
         <span className="fil-dot" style={{ background: s.color }} />
         <span className="fil-body">
           <span><TaskTitle id={it.id} title={it.title} /></span>
-          {it.detail && <span className="fil-detail">{s.emoji} {it.detail}</span>}
+          {it.detail && <span className="fil-detail">{it.detail}</span>}
         </span>
       </div>
     )
@@ -34,17 +34,20 @@ export default function Fil() {
       <div className="fil-row fil-work">
         <span className="fil-time">💼</span>
         <span className="fil-body">
-          <span>Travail · {done}/{tasks.length} tâches</span>
-          <span className="fil-detail">{tasks.find((t) => !t.done)?.text ?? (tasks.length ? 'Tout est fait ✓' : 'Rien de noté aujourd’hui')}</span>
+          <span>{tasks.length ? `Travail · ${done}/${tasks.length} tâches` : 'Travail'}</span>
+          <span className="fil-detail">{tasks.find((t) => !t.done)?.text ?? (tasks.length ? 'Tout est fait ✓' : 'Aucune tâche aujourd’hui')}</span>
         </span>
       </div>
       <TTToggle dayKey={today()} />
       {!days.length && <p className="empty">Rien de prévu cette semaine.</p>}
       {days.map(({ key, day }) => (
         <section key={key}>
-          <h2 className="fil-day">{key === today() ? 'Aujourd’hui' : dayName(keyToDate(key))}</h2>
+          <h2 className="fil-day">
+            <span className="fil-date">{key === today() ? 'Aujourd’hui' : dayName(keyToDate(key))}</span>
+            {day.presence.map((p) => <span key={p.id} className="fil-presence">{p.title}{p.end ? ` · ${time(at(p))}–${time(new Date(p.end))}` : ''}</span>)}
+          </h2>
           {day.allDay.map((it) => row(it, it.section === 'budget' ? '€' : 'Jour'))}
-          {day.timed.map((it) => row(it, time(at(it))))}
+          {day.events.map((it) => row(it, time(at(it))))}
           <CineGroup items={day.cinema} render={(it) => row(it, it.allDay ? 'Jour' : time(at(it)))} />
         </section>
       ))}

@@ -45,7 +45,7 @@ export default function Calendar() {
         {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => <span key={i} className="dow">{d}</span>)}
         {cells.map((d) => {
           const k = dayKey(d)
-          const dots = [...new Set(on(k).map((i) => i.section))]
+          const dots = [...new Set(on(k).filter((i) => !i.presence).map((i) => i.section))]
           return (
             <button
               key={k}
@@ -58,8 +58,8 @@ export default function Calendar() {
           )
         })}
       </div>
+      <h2 className="day">{dayLabel(keyToDate(selected))}</h2>
       <div className="row">
-        <h2 className="day grow">{dayLabel(keyToDate(selected))}</h2>
         <QuickAdd create={editor.create} date={selected} />
       </div>
       {on(selected).length ? (
