@@ -8,9 +8,14 @@ describe('mise en page de la Journée', () => {
     const { bands } = layoutDay([{ start: d('09:00'), end: d('18:00') }], [])
     expect(bands[0]).toMatchObject({ top: 1 * JOURNEE.hour, height: 9 * JOURNEE.hour })
   })
-  it('deux éléments rapprochés sont empilés, pas superposés', () => {
-    const { blocks } = layoutDay([], [{ start: d('14:15') }, { start: d('14:00') }])
-    expect(blocks.map((b) => b.top)).toEqual([6 * JOURNEE.hour, 6 * JOURNEE.hour + JOURNEE.block + 4])
+  it('un rendez-vous occupe toute sa durée', () => {
+    const { blocks } = layoutDay([], [{ start: d('14:00'), end: d('17:30') }])
+    expect(blocks[0]).toMatchObject({ top: 6 * JOURNEE.hour, height: 3.5 * JOURNEE.hour, col: 0, cols: 1 })
+  })
+  it('deux éléments qui se chevauchent sont côte à côte, pas superposés', () => {
+    const { blocks } = layoutDay([], [{ start: d('14:15') }, { start: d('14:00'), end: d('16:00') }, { start: d('17:00') }])
+    expect(blocks.map((b) => [b.col, b.cols])).toEqual([[0, 2], [1, 2], [0, 1]])
+    expect(blocks[1].top).toBe(6.25 * JOURNEE.hour)
   })
   it('un élément avant 8h est ramené en haut ; une fin à minuit va jusqu’en bas', () => {
     const { blocks, bands, height } = layoutDay([{ start: d('20:00'), end: new Date('2026-12-17T00:00') }], [{ start: d('06:30') }])

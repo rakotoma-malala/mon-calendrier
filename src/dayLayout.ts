@@ -18,11 +18,25 @@ export function layoutDay<T extends Timed>(presence: T[], events: T[], o: Layout
     const top = y(a)
     return { item, top, height: Math.max(o.hour / 2, y(b) - top) }
   })
-  let bottom = -Infinity
-  const blocks = [...events].sort((p, q) => p.start.getTime() - q.start.getTime()).map((item) => {
-    const top = Math.max(y(hourOf(item.start)), bottom + (o.gap ?? 4))
-    bottom = top + o.block
-    return { item, top }
+  // Chaque élément occupe sa vraie durée (au moins `block` pour rester lisible) ;
+  // ceux qui se chevauchent se partagent la largeur, en colonnes.
+  const endHour = (item: T) => (!item.end ? undefined : item.end.getDate() !== item.start.getDate() || hourOf(item.end) === 0 ? o.end : hourOf(item.end))
+  const placed = [...events].sort((p, q) => p.start.getTime() - q.start.getTime()).map((item) => {
+    const top = y(hourOf(item.start))
+    const e = endHour(item)
+    const height = Math.max(o.block, e === undefined ? 0 : y(e) - top)
+    return { item, top, height, col: 0, cols: 1 }
   })
+  let group: typeof placed = [], groupEnd = -Infinity
+  const close = () => { const n = Math.max(0, ...group.map((g) => g.col)) + 1; group.forEach((g) => { g.cols = n }) }
+  for (const p of placed) {
+    if (p.top >= groupEnd) { close(); group = []; groupEnd = -Infinity }
+    const busy = new Set(group.filter((g) => g.top + g.height > p.top).map((g) => g.col))
+    while (busy.has(p.col)) p.col++
+    group.push(p)
+    groupEnd = Math.max(groupEnd, p.top + p.height)
+  }
+  close()
+  const blocks = placed
   return { bands, blocks, height: (o.end - o.start) * o.hour }
 }
