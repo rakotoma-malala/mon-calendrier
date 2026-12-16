@@ -93,8 +93,39 @@ describe('exécuteur de Sources', async () => {
     expect(out.f1).toEqual([{ id: 'f1-1' }])
   })
 
+  it('une source « seulement le matin » garde ses anciens événements hors du déploiement planifié, sans être lue', async () => {
+    let lu = 0
+    const src = [{ name: 'liquipedia', prefixes: ['lq-'], morningOnly: true, read: async () => { lu++; return [{ id: 'lq-z' }] } }]
+    expect(await runSources(src, keepByPrefix(prev), 'push')).toEqual({ liquipedia: [{ id: 'lq-a' }, { id: 'lq-b' }] })
+    expect(lu).toBe(0)
+    expect(await runSources(src, keepByPrefix(prev), 'schedule')).toEqual({ liquipedia: [{ id: 'lq-z' }] })
+  })
+
   it('les vraies Sources déclarent chacune leurs préfixes', async () => {
     const { SOURCES } = await import('./fetch-sports.mjs')
     for (const s of SOURCES) expect(s.prefixes?.length, s.name).toBeGreaterThan(0)
+  })
+})
+
+describe('calendrier ESPN du PSG partagé', async () => {
+  const { psgGames } = await import('./lib/espnPsg.mjs')
+  const ev = (completed) => [{ id: '9', date: '2026-12-17T16:00Z', league: { name: 'Coupe Intercontinentale' }, competitions: [{ status: { type: { completed } }, competitors: [
+    { homeAway: 'home', team: { id: '160', displayName: 'Paris Saint-Germain', shortDisplayName: 'PSG' }, score: { value: 2, displayValue: '2' } },
+    { homeAway: 'away', team: { id: '1', displayName: 'Flamengo', shortDisplayName: 'Flamengo' }, score: { value: 1, displayValue: '1' } },
+  ] }] }]
+  it('match terminé : scores côté PSG et domicile/extérieur', () => {
+    expect(psgGames(ev(true))[0]).toMatchObject({ id: '9', opp: 'Flamengo', atHome: true, gf: 2, ga: 1, homeScore: 2, awayScore: 1, done: true })
+  })
+  it('match à venir : pas de score', () => {
+    expect(psgGames(ev(false))[0]).toMatchObject({ done: false, gf: undefined, homeScore: undefined })
+  })
+})
+
+describe('sorties ciné marquées par la source', async () => {
+  const { parseAllocine } = await import('./fetch-sports.mjs')
+  const { CINEMA_TAG } = await import('../src/types.ts')
+  it('chaque sortie porte l\'étiquette ciné lue par l\'agenda', () => {
+    const out = parseAllocine('<a class="meta-title-link" href="#">Avatar</a>', '2026-12-16')
+    expect(out[0].tag).toBe(CINEMA_TAG)
   })
 })

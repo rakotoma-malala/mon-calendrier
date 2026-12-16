@@ -1,5 +1,6 @@
 // Classements et stats : F1 (Jolpica), MotoGP (Pulselive), foot (ESPN), actus PSG (Google Actualités).
 // Sortie : public/data/stats.json. Une section qui échoue garde sa version déjà en ligne.
+import { psgGames, psgScheduleUrl } from './lib/espnPsg.mjs'
 import { writeFile } from 'node:fs/promises'
 import { loadPrevious } from './lib/previous.mjs'
 import { runSources } from './lib/sources.mjs'
@@ -163,14 +164,10 @@ async function foot() {
   await step('ldcTree', async () => bracket((await scoreboard('uefa.champions', new Date(Date.UTC(y + 1, 0, 15)), to)), roundLabel))
   await step('cdf', async () => bracket(await scoreboard('fra.coupe_de_france', new Date(Date.UTC(y, 10, 1)), to), (m) => (/seventh|eighth/.test(m.round) ? null : roundLabel(m))))
   await step('psg', async () => {
-    const [past, next] = await Promise.all([get(`${ESPN}/site/v2/sports/soccer/all/teams/160/schedule`), get(`${ESPN}/site/v2/sports/soccer/all/teams/160/schedule?fixture=true`).catch(() => ({}))])
-    dbg('psg schedule', past.events?.[0]?.competitions?.[0]?.competitors?.[0])
-    const games = (past.events ?? []).map((e) => {
-      const c = e.competitions?.[0] ?? {}
-      const us = c.competitors?.find((x) => x.team?.id === '160'), them = c.competitors?.find((x) => x.team?.id !== '160')
-      const sc = (x) => Number(x?.score?.value ?? x?.score?.displayValue ?? x?.score)
-      return { date: e.date, comp: e.league?.name ?? e.season?.displayName ?? '', opp: them?.team?.shortDisplayName ?? them?.team?.displayName, home: us?.homeAway === 'home', gf: sc(us), ga: sc(them), done: c.status?.type?.completed ?? e.competitions?.[0]?.status?.type?.completed }
-    }).filter((g) => g.done && !Number.isNaN(g.gf)).sort((a, b) => b.date.localeCompare(a.date))
+    const [past, next] = await Promise.all([get(psgScheduleUrl(false)), get(psgScheduleUrl(true)).catch(() => ({}))])
+    const games = psgGames(past.events).filter((g) => g.done && g.gf !== undefined && !Number.isNaN(g.gf))
+      .map((g) => ({ date: g.date, comp: g.comp, opp: g.opp, home: g.atHome, gf: g.gf, ga: g.ga, done: true }))
+      .sort((a, b) => b.date.localeCompare(a.date))
     const r = (g) => (g.gf > g.ga ? 'V' : g.gf < g.ga ? 'D' : 'N')
     const n = games.length
     return {

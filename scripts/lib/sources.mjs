@@ -1,15 +1,21 @@
 // Exécuteur de Sources : chaque Source lit ses données ; si elle échoue, on garde sa dernière version.
 // Une Source = { name, read(): Promise<T>, prefixes?: string[] } — avec `prefixes`, chaque événement
 // lu doit avoir un id qui commence par l'un d'eux (c'est ce qui permet de retrouver ses anciens événements).
+// `morningOnly` : la source n'est lue qu'au déploiement planifié du matin ; sinon sa dernière version est gardée.
 
 /**
- * @param {{ name: string, read: () => Promise<any>, prefixes?: string[] }[]} sources
+ * @param {{ name: string, read: () => Promise<any>, prefixes?: string[], morningOnly?: boolean }[]} sources
  * @param {(source: { name: string, prefixes?: string[] }) => any} keep  version à garder si la source échoue
  * @returns {Promise<Record<string, any>>}
  */
-export async function runSources(sources, keep) {
+export async function runSources(sources, keep, event = process.env.GITHUB_EVENT_NAME) {
   const out = {}
   for (const s of sources) {
+    if (s.morningOnly && event !== 'schedule') {
+      out[s.name] = keep(s)
+      console.log(`· ${s.name}: seulement au déploiement du matin${Array.isArray(out[s.name]) ? ` (${out[s.name].length} anciens gardés)` : ''}`)
+      continue
+    }
     try {
       /** @type {any} */
       const value = await s.read()

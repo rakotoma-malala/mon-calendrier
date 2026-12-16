@@ -1,4 +1,5 @@
 import type { WorkTask, Recurring, SectionId, SportEvent, Transaction, UserEvent } from './types'
+import { CINEMA_TAG } from './types'
 import { euros, upcomingOccurrences } from './budget/logic'
 import { addDays, dayKey, keyToDate } from './dates'
 
@@ -86,7 +87,7 @@ export function buildAgenda({ events = [], sports = [], tasks = [], extra = [], 
     })),
     ...sports.map((s) => ({
       id: s.id, section: s.section, title: s.title, start: s.start,
-      cinema: s.id.startsWith('allocine-') || s.id.startsWith('tmdb-') || undefined,
+      cinema: s.tag === CINEMA_TAG || undefined,
       detail: [s.tag, s.competition, s.result].filter(Boolean).join(' · '),
     })),
     ...tasks.map((t) => ({

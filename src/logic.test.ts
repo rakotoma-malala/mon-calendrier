@@ -85,7 +85,7 @@ describe('budget : résumé du mois', () => {
 describe('agenda : sorties ciné', () => {
   it('les range à part du reste de la journée', () => {
     const a = buildAgenda({ sports: [
-      { id: 'allocine-2026-12-16-film', section: 'cinema', title: 'Film', start: '2026-12-16T10:00' },
+      { id: 'allocine-2026-12-16-film', section: 'cinema', title: 'Film', tag: 'Cinéma', start: '2026-12-16T10:00' },
       { id: 'psg-1', section: 'foot', title: 'PSG', start: '2026-12-16T21:00' },
     ] as never })
     const d = a.day('2026-12-16')

@@ -20,6 +20,9 @@ export interface UserEvent {
   rdv?: string
 }
 
+/** Étiquette posée par la source ciné : c'est elle (et rien d'autre) qui range une ligne dans « Sorties ciné » */
+export const CINEMA_TAG = 'Cinéma'
+
 /** Match, course ou sortie ciné récupéré automatiquement (public/data/sports.json) */
 export interface SportEvent {
   id: string
@@ -27,7 +30,7 @@ export interface SportEvent {
   title: string
   start: string // ISO
   competition: string
-  tag?: string // ex. jeu esport : "LoL", "Valorant"
+  tag?: string // ex. jeu esport : "LoL", "Valorant" ; CINEMA_TAG = sortie ciné (posé par la source)
   result?: string // ex. "3–1" ou "P1 Verstappen"
   maps?: [string, number, number][] // esport : [map, score de l'équipe suivie, score adverse]
 }

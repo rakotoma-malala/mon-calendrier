@@ -1,6 +1,7 @@
 // Récupère les calendriers sportifs et écrit public/data/sports.json.
 // Lancé chaque jour par .github/workflows/deploy.yml. Chaque source est isolée :
 // si l'une échoue, les autres sont quand même publiées.
+import { psgGames, psgScheduleUrl } from './lib/espnPsg.mjs'
 import { writeFile } from 'node:fs/promises'
 import { loadPrevious } from './lib/previous.mjs'
 import { keepByPrefix, runSources } from './lib/sources.mjs'
@@ -112,20 +113,14 @@ export function parseFixtures(ics) {
 /** Calendrier ESPN du PSG (toutes compétitions) → matchs, pour compléter fixtur.es */
 export function parseEspnSchedule(events) {
   const short = (n) => (/paris saint-germain/i.test(n) ? 'PSG' : n)
-  return (events ?? []).map((e) => {
-    const c = e.competitions?.[0]
-    const home = c?.competitors?.find((x) => x.homeAway === 'home'), away = c?.competitors?.find((x) => x.homeAway === 'away')
-    const sc = (x) => x?.score?.displayValue ?? (typeof x?.score === 'string' ? x.score : undefined)
-    const done = c?.status?.type?.completed
-    return {
-      id: `espn-psg-${e.id}`,
-      section: /** @type {const} */ ('foot'),
-      title: `${short(home?.team?.displayName ?? '?')} – ${short(away?.team?.displayName ?? '?')}`,
-      start: new Date(e.date).toISOString(),
-      competition: e.league?.name ?? '',
-      result: done && sc(home) !== undefined ? `${sc(home)}–${sc(away)}` : undefined,
-    }
-  })
+  return psgGames(events).map((g) => ({
+    id: `espn-psg-${g.id}`,
+    section: /** @type {const} */ ('foot'),
+    title: `${short(g.homeName)} – ${short(g.awayName)}`,
+    start: g.date,
+    competition: g.comp,
+    result: g.homeScore !== undefined && g.awayScore !== undefined ? `${g.homeScore}–${g.awayScore}` : undefined,
+  }))
 }
 
 /** Ajoute les matchs absents de la liste (aucun match à moins de 3 h d'écart) */
@@ -135,7 +130,7 @@ export function addMissing(list, extra) {
 }
 
 async function psgEspn() {
-  const j = await json('https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/160/schedule?fixture=true')
+  const j = await json(psgScheduleUrl(true))
   return parseEspnSchedule(j.events)
 }
 
@@ -286,9 +281,6 @@ export function parseLiquipedia(html, { wiki, tag, team, name }) {
 
 /** @returns {Promise<import('../src/types.ts').SportEvent[]>} */
 async function liquipedia() {
-  // Liquipedia limite fortement les requêtes : seulement à la mise à jour du matin (pas à chaque modification de l'app).
-  // Lancement manuel ou local : on n'appelle pas Liquipedia, les matchs déjà connus sont gardés (échec de la source).
-  if (process.env.GITHUB_EVENT_NAME !== 'schedule') throw new Error('pas au déploiement planifié du matin, anciens matchs gardés')
   const all = []
   for (const [i, src] of LIQUIPEDIA_PAGES.entries()) {
     if (i > 0) await new Promise((r) => setTimeout(r, 31000)) // 1 requête / 30 s
@@ -506,7 +498,7 @@ export const SOURCES = [
   { name: 'f1', read: f1, prefixes: ['f1-'] },
   { name: 'psg', read: psg, prefixes: ['fx-', 'fd-', 'tsdb-', 'espn-psg-'] },
   { name: 'karmineLol', read: karmineLol, prefixes: ['lol-'] },
-  { name: 'liquipedia', read: liquipedia, prefixes: ['lq-'] },
+  { name: 'liquipedia', read: liquipedia, prefixes: ['lq-'], morningOnly: true }, // limite de requêtes stricte
   { name: 'motogp', read: motogp, prefixes: ['motogp-'] },
   { name: 'cinema', read: cinema, prefixes: ['allocine-', 'tmdb-'] },
 ]
