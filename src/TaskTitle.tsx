@@ -9,7 +9,7 @@ export function TaskTitle({ id, title, emoji }: { id: string; title: string; emo
   const label = t ? title.replace(/^[✅⬜] /u, '') : <>{emoji ? `${emoji} ` : ''}{title}</>
   return (
     <>
-      {t && <><button className="link task-box" onClick={(e) => (e.stopPropagation(), tasks.toggle(id))}>{t.done ? '✅' : '⬜'}</button>{' '}</>}
+      {t && <><button className="link task-box" aria-label={t.done ? 'Marquer à faire' : 'Marquer comme faite'} aria-pressed={t.done} onClick={(e) => (e.stopPropagation(), tasks.toggle(id))}><span key={String(t.done)} className={t.done ? 'check-pop' : undefined}>{t.done ? '✅' : '⬜'}</span></button>{' '}</>}
       {editor.editable(id) ? <span onClick={(e) => (e.stopPropagation(), editor.open(id))}>{label}</span> : label}
     </>
   )

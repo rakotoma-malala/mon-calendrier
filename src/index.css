@@ -3,6 +3,8 @@
   font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   color: var(--fg); background: var(--bg);
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #111114; --fg: #ededef; --muted: #a1a1aa; --card: #1c1c20; --line: #2e2e33; }
@@ -222,7 +224,7 @@ label.grow input { flex: 1; }
 .jr-band small { display: block; text-align: right; color: var(--muted); font-size: 12px; }
 /* ---------- Finitions façon iOS (réponse immédiate, matières, typo, mouvement réduit) ---------- */
 /* Réponse au toucher : dès l'appui, pas au relâchement */
-button, .item, .dispo-day { -webkit-user-select: none; user-select: none; transition: transform 100ms ease-out, background-color 100ms ease-out; }
+button, .item, .dispo-day { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: transform 120ms var(--ease-out), background-color 120ms var(--ease-out); }
 button:active:not(:disabled), .item:active { transform: scale(0.97); }
 .tabbar button:active, .link:active { transform: none; opacity: .6; }
 html, body { overscroll-behavior-y: none; }
@@ -303,3 +305,12 @@ h1::first-letter, h2.day::first-letter, .home-date::first-letter, .fil-date::fir
 .quick b { font-size: 18px; line-height: 1; font-weight: 400; }
 .add-wide { width: 100%; margin-bottom: 12px; padding: 12px; }
 .fil-date { display: inline-block; }
+
+/* Finitions : sélection et focus clavier aux couleurs de l'app */
+::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a { touch-action: manipulation; }
+/* Tâche cochée : la coche « tombe » dans la case (retour immédiat, sans bloquer le toucher) */
+.check-pop { display: inline-block; animation: check-pop 260ms var(--ease-out); }
+@keyframes check-pop { 0% { transform: scale(.4); opacity: .4; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .check-pop { animation: none; } }
