@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useDispoFun } from './useDispoFun'
 import { addDays, dayKey, keyToDate, mondayOf } from '../dates'
 import { blockHours, daySegments, openBlocks, pad, SHARE_DAYS, slotState, type Slot } from '../share'
@@ -20,6 +20,7 @@ const LEGEND = { free: 'libre', maybe: 'peut-être', busy: 'occupé', pending: '
 const LEGEND_GP = { free: 'piste libre', maybe: 'drapeau jaune', busy: 'au stand', pending: 'en qualif' }
 
 export default function Dispo({ id }: { id: string }) {
+  const formRef = useRef<HTMLFormElement>(null)
   const [slots, setSlots] = useState<Slot[] | null>(null)
   const [updated, setUpdated] = useState<string>()
   const [error, setError] = useState<string>()
@@ -73,7 +74,11 @@ export default function Dispo({ id }: { id: string }) {
   // Bandeau : aujourd'hui → fin de la période partagée
   const days = Array.from({ length: SHARE_DAYS + 1 }, (_, i) => dayKey(addDays(new Date(), i)))
   const sel = date ?? today
-  const choose = (k: string, st?: string, en?: string) => { setDate(k); setSent(undefined); if (st) setStart(st); if (en) setEnd(en) }
+  const choose = (k: string, st?: string, en?: string) => {
+    setDate(k); setSent(undefined); if (st) setStart(st); if (en) setEnd(en)
+    // Un créneau choisi : on amène le formulaire sous le doigt (sans animation si « réduire les animations »)
+    if (st) requestAnimationFrame(() => formRef.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }))
+  }
   const s = date ? new Date(`${date}T${start}`) : null
   const e = date ? new Date(`${date}T${end}`) : null
   const valid = s && e && e > s && s > new Date()
@@ -108,17 +113,17 @@ export default function Dispo({ id }: { id: string }) {
   }
 
   const formNode = (
-        <form className="card stack" onSubmit={(ev) => (ev.preventDefault(), void send())}>
+        <form ref={formRef} className="card stack dispo-form" onSubmit={(ev) => (ev.preventDefault(), void send())}>
           <strong>{line(LINES.form(nick))} · {fmtDay.format(keyToDate(date ?? today))}</strong>
           <div className="row">
-            <label className="grow">De <input type="time" step={60} value={start} onChange={(ev) => setStart(ev.target.value)} /></label>
-            <label className="grow">à <input type="time" step={60} value={end} onChange={(ev) => setEnd(ev.target.value)} /></label>
+            <label className="grow">De <input type="time" step={60} aria-label="Début" value={start} onChange={(ev) => setStart(ev.target.value)} /></label>
+            <label className="grow">à <input type="time" step={60} aria-label="Fin" value={end} onChange={(ev) => setEnd(ev.target.value)} /></label>
           </div>
           {state === 'busy' && <small className="danger">{line(LINES.busy)}</small>}
           {state === 'pending' && <small className="muted">{line(LINES.pending)}</small>}
           {state === 'maybe' && <small className="muted">{line(LINES.maybe)}</small>}
           {!valid && <small className="muted">{LINES.invalid[0]}</small>}
-          <label>C'est qui ? <input required maxLength={60} value={name} onChange={(ev) => setName(ev.target.value)} placeholder="Ton prénom, ton blaze…" /></label>
+          <label>C'est qui ? <input required maxLength={60} autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" value={name} onChange={(ev) => setName(ev.target.value)} placeholder="Ton prénom, ton blaze…" /></label>
           <span>On fait quoi ? <small className="muted">(facultatif)</small></span>
           <div className="chips">
             {ACTIVITIES.map((a) => {
@@ -127,7 +132,7 @@ export default function Dispo({ id }: { id: string }) {
             })}
             <button type="button" className={other ? 'on' : ''} onClick={() => { setOther(!other); setMotif('') }}>✏️ Autre</button>
           </div>
-          {other && <input maxLength={80} value={motif} onChange={(ev) => setMotif(ev.target.value)} placeholder="Dis-moi tout" autoFocus />}
+          {other && <input maxLength={80} enterKeyHint="next" autoCapitalize="sentences" value={motif} onChange={(ev) => setMotif(ev.target.value)} placeholder="Dis-moi tout" autoFocus />}
           <textarea maxLength={500} value={message} onChange={(ev) => setMessage(ev.target.value)} placeholder="Un petit mot ? (facultatif)" />
           {race && <small className="muted">{race}</small>}
           {(egg ?? fun.wordMsg ?? habitNote ?? joke) && <small className="tease">{egg ?? fun.wordMsg ?? habitNote ?? joke}</small>}

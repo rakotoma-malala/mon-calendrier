@@ -264,8 +264,8 @@ html, body { overscroll-behavior-y: none; }
 .dispo-hero { text-align: center; padding: 28px 16px 20px; margin: -8px -8px 12px; border-radius: 0 0 28px 28px; background: linear-gradient(160deg, #ffe3ec, #e3f0ff 60%, #e6ffe9); color: #1c1c1e; }
 .dispo-hero h1 { font-size: 26px; margin-top: 6px; }
 .dispo-quote { font-style: italic; opacity: .7; margin: 6px 0 0; }
-.dispo-strip { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 8px; scrollbar-width: none; }
-.dispo-strip button { position: relative; min-width: 52px; display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border-radius: 14px; }
+.dispo-strip { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 8px; scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+.dispo-strip button { scroll-snap-align: start; position: relative; min-width: 52px; display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border-radius: 14px; }
 .dispo-strip button.on { background: var(--fg); color: var(--bg); }
 .dispo-strip small { font-size: 11px; text-transform: capitalize; opacity: .7; }
 .dispo-strip b { font-size: 18px; }
@@ -314,3 +314,8 @@ a { touch-action: manipulation; }
 .check-pop { display: inline-block; animation: check-pop 260ms var(--ease-out); }
 @keyframes check-pop { 0% { transform: scale(.4); opacity: .4; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .check-pop { animation: none; } }
+/* Page partagée : le formulaire arrive depuis le créneau touché ; le créneau choisi se « pose » */
+.dispo-form { animation: form-rise 280ms var(--ease-out); scroll-margin: 16px; }
+@keyframes form-rise { from { transform: translateY(8px); opacity: 0; } }
+.dispo-pills button.on { animation: check-pop 260ms var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .dispo-form, .dispo-pills button.on { animation: none; } }
