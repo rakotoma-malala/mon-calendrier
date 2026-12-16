@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { parsePopups } from './fetch-sports.mjs'
+import { parsePopups, playedMaps } from './fetch-sports.mjs'
 import { bracket, mapEvents, roundLabel } from './fetch-stats.mjs'
 
 const fixture = (f) => readFileSync(new URL(`./__fixtures__/${f}`, import.meta.url), 'utf8')
@@ -21,6 +21,14 @@ describe('Liquipedia : détail des maps', () => {
     expect(p.teams).toEqual(['Huntsmen', 'Paris Gentle Mates'])
     expect(p.score).toEqual([1, 3])
     expect(p.maps).toEqual([['Rooftops', 159, 250], ['Rooftops', 6, 5], ['Munition', 118, 300], ['Lotus', 195, 250]])
+  })
+})
+
+describe('Liquipedia : maps jouées seulement', () => {
+  it('coupe les stats des joueurs (Valorant) au nombre de maps du score', () => {
+    const maps = [['Haven', 13, 5], ['Abyss', 5, 13], ['Sunset', 12, 14], ['Split', 13, 8], ['Ascent', 8, 13], ['wens', 5, 17], ['Nami', 2, 16]]
+    expect(playedMaps(maps, [2, 3]).map((m) => m[0])).toEqual(['Haven', 'Abyss', 'Sunset', 'Split', 'Ascent'])
+    expect(playedMaps(maps.slice(0, 2), null)).toHaveLength(2)
   })
 })
 

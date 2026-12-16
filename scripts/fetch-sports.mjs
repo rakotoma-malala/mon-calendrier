@@ -269,6 +269,17 @@ async function liquipedia() {
   return all.map(({ _tour, _ts, _wiki, _team, ...e }) => e)
 }
 
+/**
+ * Garde les maps réellement jouées : autant que la somme du score de la série.
+ * (Valorant : après les maps, la fenêtre liste les joueurs et leurs stats, qui ressemblent à des maps.)
+ */
+export function playedMaps(maps, score) {
+  if (!score) return maps
+  const n = score[0] + score[1]
+  return n > 0 ? maps.slice(0, n) : maps
+}
+const scoreOf = (result) => result?.match(/^(\d+)–(\d+)$/)?.slice(1).map(Number) ?? null
+
 /** Fenêtres de match d'une page de tournoi → { timestamp: { left, score: [a, b], maps: [[map, a, b]] } } */
 export function parsePopups(html) {
   const out = {}
@@ -311,7 +322,8 @@ export function parsePopups(html) {
       nums = []
     }
     flush()
-    out[ts] = { teams, score: hs ? [+hs[1], +hs[2]] : null, maps: maps.filter((x) => x[1] !== undefined) }
+    const score = hs ? [+hs[1], +hs[2]] : null
+    out[ts] = { teams, score, maps: playedMaps(maps.filter((x) => x[1] !== undefined), score) }
   }
   return out
 }
@@ -322,7 +334,7 @@ async function addMaps(all) {
   for (const e of (await loadPrevious('sports.json', {})).events ?? []) if (e.maps?.length) cache[e.id] = e
   const need = []
   for (const e of all) {
-    if (cache[e.id]) { e.maps = cache[e.id].maps; e.result = cache[e.id].result ?? e.result; continue }
+    if (cache[e.id]) { e.maps = playedMaps(cache[e.id].maps, scoreOf(cache[e.id].result)); e.result = cache[e.id].result ?? e.result; continue }
     if (e._tour && e._ts * 1000 < Date.now() - 3 * 3600e3 && e._ts * 1000 > Date.now() - 90 * 86400e3) need.push(e)
   }
   const pages = [...new Set(need.map((e) => `${e._wiki}|${e._tour}`))].slice(0, 6)

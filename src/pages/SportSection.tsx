@@ -13,7 +13,10 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
   const [view, setView] = useState<'matchs' | 'classements' | 'coupes' | 'psg' | 'actus'>('matchs')
   const byId = new Map(sports.map((s) => [s.id, s]))
   const row = (i: (typeof items)[number]) => {
-    const maps = byId.get(i.id)?.maps
+    const ev = byId.get(i.id)
+    // Autant de maps que la somme du score (les vieilles données Valorant contenaient aussi les stats des joueurs)
+    const sc = ev?.result?.match(/^(\d+)–(\d+)$/)
+    const maps = sc ? ev?.maps?.slice(0, +sc[1] + +sc[2]) : ev?.maps
     if (section === 'esport' && maps?.length) return (
       <div key={i.id}>
         <ItemRow item={{ ...i, detail: `${i.detail ?? ''} · ${open === i.id ? '▾' : '▸'} ${maps.length} map${maps.length > 1 ? 's' : ''}` }} onClick={() => setOpen(open === i.id ? null : i.id)} />
