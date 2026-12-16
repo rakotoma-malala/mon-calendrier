@@ -3,41 +3,12 @@ import { uid, useStore } from '../store'
 import { Empty } from '../components'
 import { dayLabel, keyToDate, monthLabel, today } from '../dates'
 import type { Recurring, Transaction, TxKind } from '../types'
-import { EXPENSE_CATEGORIES, INCOME_SOURCES, euros, materialize, monthSummary, monthly } from '../budget/logic'
+import { TxForm, cats, newTx as makeTx, parseAmount } from '../forms/TxForm'
+import { euros, materialize, monthSummary, monthly } from '../budget/logic'
 
 type Tab = 'mois' | 'recurrents'
 /** Regroupe les dépenses portant le même nom (sans tenir compte des majuscules/accents/espaces) */
-const cats = (k: TxKind) => (k === 'depense' ? EXPENSE_CATEGORIES : INCOME_SOURCES)
 const FREQ = { mensuel: 'Tous les mois', hebdo: 'Toutes les semaines', annuel: 'Tous les ans', dates: 'Dates au choix (jours différents)' } as const
-const parseAmount = (s: string) => Math.abs(Number(s.replace(/\s/g, '').replace(',', '.'))) || 0
-
-function TxForm({ initial, onSave, onCancel, onDelete }: { initial: Transaction; onSave: (t: Transaction) => void; onCancel: () => void; onDelete?: () => void }) {
-  const [t, setT] = useState(initial)
-  const [amount, setAmount] = useState(initial.amount ? String(initial.amount).replace('.', ',') : '')
-  const set = (p: Partial<Transaction>) => setT((x) => ({ ...x, ...p }))
-  return (
-    <form className="card form" onSubmit={(e) => { e.preventDefault(); const a = parseAmount(amount); if (a && t.label.trim()) onSave({ ...t, amount: a, label: t.label.trim() }) }}>
-      <div className="seg">
-        {(['depense', 'revenu'] as const).map((k) => (
-          <button type="button" key={k} className={t.kind === k ? 'on' : ''} onClick={() => set({ kind: k, category: cats(k)[0] })}>{k === 'depense' ? '➖ Dépense' : '➕ Revenu'}</button>
-        ))}
-      </div>
-      <input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Montant (€)" inputMode="decimal" autoFocus />
-      <input value={t.label} onChange={(e) => set({ label: e.target.value })} placeholder={t.kind === 'depense' ? 'À quoi ça correspond (ex. Courses Carrefour)' : 'Ex. Salaire décembre'} />
-      <select value={t.category} onChange={(e) => set({ category: e.target.value })}>
-        {cats(t.kind).map((c) => <option key={c}>{c}</option>)}
-      </select>
-      <input type="date" value={t.date} onChange={(e) => set({ date: e.target.value })} />
-      <input value={t.note ?? ''} onChange={(e) => set({ note: e.target.value || undefined })} placeholder="Note (facultatif)" />
-      {t.recurringId && <p className="muted">🔁 Créée automatiquement par une dépense récurrente.</p>}
-      <div className="row">
-        <button>Enregistrer</button>
-        <button type="button" onClick={onCancel}>Annuler</button>
-        {onDelete && <button type="button" className="danger" onClick={() => confirm('Supprimer ?') && onDelete()}>Supprimer</button>}
-      </div>
-    </form>
-  )
-}
 
 function RecForm({ initial, onSave, onCancel, onDelete }: { initial: Recurring; onSave: (r: Recurring) => void; onCancel: () => void; onDelete?: () => void }) {
   const [r, setR] = useState(initial)
@@ -131,7 +102,7 @@ export default function Budget() {
   if (tx) return <TxForm initial={tx} onSave={saveTx} onCancel={() => setTx(null)} onDelete={txs.some((x) => x.id === tx.id) ? () => deleteTx(tx) : undefined} />
   if (rec) return <RecForm initial={rec} onSave={saveRec} onCancel={() => setRec(null)} onDelete={recs.some((x) => x.id === rec.id) ? () => deleteRec(rec) : undefined} />
 
-  const newTx = (kind: TxKind): Transaction => ({ id: uid(), date: month === today().slice(0, 7) ? today() : `${month}-01`, kind, amount: 0, label: '', category: cats(kind)[0] })
+  const newTx = (kind: TxKind) => makeTx(kind, month === today().slice(0, 7) ? today() : `${month}-01`)
   const newRec = (kind: TxKind): Recurring => ({ id: uid(), kind, label: '', amount: 0, category: cats(kind)[0], frequency: 'mensuel', start: today() })
 
   const now = today()

@@ -6,6 +6,7 @@ import { TaskForm } from './forms/TaskForm'
 import { LeaveRange } from './forms/LeaveRange'
 import { EventForm } from './forms/EventForm'
 import { MeetingForm } from './forms/MeetingForm'
+import { QuickTx } from './forms/TxForm'
 import { ShareSettings } from './RequestsBanner'
 import { parseMeetingItemId } from './work'
 
@@ -14,7 +15,7 @@ import { parseMeetingItemId } from './work'
 // d'agenda (tâche Travail, événement perso) et qui affiche la feuille.
 // ---------------------------------------------------------------------------
 
-export type NewKind = 'tache' | 'perso' | 'conges' | 'partage'
+export type NewKind = 'tache' | 'perso' | 'conges' | 'depense' | 'partage'
 type Open = { id: string } | { kind: NewKind; date: string } | null
 
 interface ItemEditor {
@@ -47,7 +48,7 @@ export function ItemEditorProvider({ children }: { children: ReactNode }) {
   }
   const close = () => setCur(null)
   const form = !cur ? null
-    : 'kind' in cur ? cur.kind === 'partage' ? <ShareSettings /> : cur.kind === 'conges' ? <LeaveRange date={date} onDone={close} /> : (cur.kind === 'perso' ? <EventForm editing={null} date={date} onDone={close} /> : <TaskForm pickDate date={date} setDate={setDate} onDone={close} />)
+    : 'kind' in cur ? cur.kind === 'partage' ? <ShareSettings /> : cur.kind === 'conges' ? <LeaveRange date={date} onDone={close} /> : cur.kind === 'depense' ? <QuickTx date={date} onDone={close} /> : (cur.kind === 'perso' ? <EventForm editing={null} date={date} onDone={close} /> : <TaskForm pickDate date={date} setDate={setDate} onDone={close} />)
     : task ? <TaskForm key={task.id} compact date={date} setDate={setDate} editing={task} onDone={close} />
     : isEvent(cur.id) ? <EventForm editing={cur.id} onDone={close} />
     : meeting(cur.id) ? <MeetingForm key={cur.id} meetingId={meeting(cur.id)!.id} date={meeting(cur.id)!.date} onDone={close} />
