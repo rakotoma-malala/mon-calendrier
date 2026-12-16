@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { parsePopups, playedMaps } from './fetch-sports.mjs'
+import { addMissing, parseEspnSchedule, parsePopups, playedMaps } from './fetch-sports.mjs'
 import { bracket, mapEvents, roundLabel } from './fetch-stats.mjs'
 
 const fixture = (f) => readFileSync(new URL(`./__fixtures__/${f}`, import.meta.url), 'utf8')
@@ -29,6 +29,19 @@ describe('Liquipedia : maps jouées seulement', () => {
     const maps = [['Haven', 13, 5], ['Abyss', 5, 13], ['Sunset', 12, 14], ['Split', 13, 8], ['Ascent', 8, 13], ['wens', 5, 17], ['Nami', 2, 16]]
     expect(playedMaps(maps, [2, 3]).map((m) => m[0])).toEqual(['Haven', 'Abyss', 'Sunset', 'Split', 'Ascent'])
     expect(playedMaps(maps.slice(0, 2), null)).toHaveLength(2)
+  })
+})
+
+describe('PSG : complément ESPN', () => {
+  const espn = parseEspnSchedule([{ id: '401931554', date: '2026-12-16T16:00Z', league: { name: 'FIFA Intercontinental Cup' },
+    competitions: [{ competitors: [{ homeAway: 'home', team: { displayName: 'Paris Saint-Germain' } }, { homeAway: 'away', team: { displayName: 'Mamelodi Sundowns' } }], status: { type: { completed: false } } }] }])
+  it('lit le match', () => {
+    expect(espn[0]).toMatchObject({ id: 'espn-psg-401931554', title: 'PSG – Mamelodi Sundowns', start: '2026-12-16T16:00:00.000Z', competition: 'FIFA Intercontinental Cup' })
+  })
+  it('n’ajoute que les matchs absents', () => {
+    const fx = [{ id: 'fx-1', section: 'foot', title: 'PSG – Lens', start: '2027-01-03T19:45:00Z', competition: 'L1' }]
+    expect(addMissing(fx, espn).map((e) => e.id)).toEqual(['fx-1', 'espn-psg-401931554'])
+    expect(addMissing([{ ...fx[0], start: '2026-12-16T16:00:00Z' }], espn)).toHaveLength(1)
   })
 })
 

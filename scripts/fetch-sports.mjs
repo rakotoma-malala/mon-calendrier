@@ -109,8 +109,52 @@ export function parseFixtures(ics) {
   })
 }
 
+/** Calendrier ESPN du PSG (toutes compétitions) → matchs, pour compléter fixtur.es */
+export function parseEspnSchedule(events) {
+  const short = (n) => (/paris saint-germain/i.test(n) ? 'PSG' : n)
+  return (events ?? []).map((e) => {
+    const c = e.competitions?.[0]
+    const home = c?.competitors?.find((x) => x.homeAway === 'home'), away = c?.competitors?.find((x) => x.homeAway === 'away')
+    const sc = (x) => x?.score?.displayValue ?? (typeof x?.score === 'string' ? x.score : undefined)
+    const done = c?.status?.type?.completed
+    return {
+      id: `espn-psg-${e.id}`,
+      section: /** @type {const} */ ('foot'),
+      title: `${short(home?.team?.displayName ?? '?')} – ${short(away?.team?.displayName ?? '?')}`,
+      start: new Date(e.date).toISOString(),
+      competition: e.league?.name ?? '',
+      result: done && sc(home) !== undefined ? `${sc(home)}–${sc(away)}` : undefined,
+    }
+  })
+}
+
+/** Ajoute les matchs absents de la liste (aucun match à moins de 3 h d'écart) */
+export function addMissing(list, extra) {
+  const near = (a, b) => Math.abs(new Date(a).getTime() - new Date(b).getTime()) < 3 * 3600e3
+  return [...list, ...extra.filter((x) => !list.some((y) => near(x.start, y.start)))]
+}
+
+async function psgEspn() {
+  const j = await json('https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/160/schedule?fixture=true')
+  return parseEspnSchedule(j.events)
+}
+
 /** @returns {Promise<import('../src/types.ts').SportEvent[]>} */
 async function psg() {
+  const main = await psgMain()
+  // Complément : certaines compétitions (Coupe intercontinentale…) manquent parfois à la source principale
+  try {
+    const extra = await psgEspn()
+    const all = addMissing(main, extra)
+    console.log(`  PSG : ${all.length - main.length} match(s) ajouté(s) depuis ESPN`)
+    return all
+  } catch (e) {
+    console.warn(`  PSG ESPN : ${e.message}`)
+    return main
+  }
+}
+
+async function psgMain() {
   // Source principale : calendrier fixtur.es (lien donné par l'utilisateur).
   try {
     const UA = { 'User-Agent': 'mon-calendrier (appli perso)' }
@@ -243,6 +287,8 @@ export function parseLiquipedia(html, { wiki, tag, team, name }) {
 /** @returns {Promise<import('../src/types.ts').SportEvent[]>} */
 async function liquipedia() {
   // Liquipedia limite fortement les requêtes : seulement à la mise à jour du matin (pas à chaque modification de l'app).
+  // Lancement manuel ou local : on n'appelle pas Liquipedia, les matchs déjà connus sont gardés (échec de la source).
+  if (process.env.GITHUB_EVENT_NAME !== 'schedule') throw new Error('pas au déploiement planifié du matin, anciens matchs gardés')
   const all = []
   for (const [i, src] of LIQUIPEDIA_PAGES.entries()) {
     if (i > 0) await new Promise((r) => setTimeout(r, 31000)) // 1 requête / 30 s
@@ -458,7 +504,7 @@ async function cinema() {
 // Chaque Source et les préfixes de ses ids (vérifiés à la lecture, utilisés pour garder ses anciens événements)
 export const SOURCES = [
   { name: 'f1', read: f1, prefixes: ['f1-'] },
-  { name: 'psg', read: psg, prefixes: ['fx-', 'fd-', 'tsdb-'] },
+  { name: 'psg', read: psg, prefixes: ['fx-', 'fd-', 'tsdb-', 'espn-psg-'] },
   { name: 'karmineLol', read: karmineLol, prefixes: ['lol-'] },
   { name: 'liquipedia', read: liquipedia, prefixes: ['lq-'] },
   { name: 'motogp', read: motogp, prefixes: ['motogp-'] },
