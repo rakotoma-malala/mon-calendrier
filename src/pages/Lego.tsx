@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useCollection } from '../collections'
 import { uid, useStore } from '../store'
 import { Empty } from '../components'
 import type { Lego as LegoSet, LegoStatus } from '../types'
@@ -76,19 +77,20 @@ function Editor({ initial, onSave, onCancel, onDelete }: { initial: LegoSet; onS
 }
 
 export default function Lego() {
-  const { data, update } = useStore()
+  const { data } = useStore()
+  const legoCol = useCollection('legos')
   const [editing, setEditing] = useState<LegoSet | null>(null)
   const [filter, setFilter] = useState<LegoStatus | 'tous'>('tous')
   const legos = data.legos ?? []
   const save = (l: LegoSet) => {
-    update((d) => ({ ...d, legos: d.legos.some((x) => x.id === l.id) ? d.legos.map((x) => (x.id === l.id ? l : x)) : [...d.legos, l] }))
+    legoCol.save(l)
     setEditing(null)
   }
-  const setStatus = (id: string, status: LegoStatus) => update((d) => ({ ...d, legos: d.legos.map((x) => (x.id === id ? { ...x, status } : x)) }))
+  const setStatus = (id: string, status: LegoStatus) => legoCol.patch(id, { status })
 
   if (editing) {
     return <Editor initial={editing} onSave={save} onCancel={() => setEditing(null)}
-      onDelete={legos.some((x) => x.id === editing.id) ? () => { update((d) => ({ ...d, legos: d.legos.filter((x) => x.id !== editing.id) })); setEditing(null) } : undefined} />
+      onDelete={legos.some((x) => x.id === editing.id) ? () => { legoCol.remove(editing.id); setEditing(null) } : undefined} />
   }
 
   const owned = legos.filter((l) => l.status !== 'wishlist')

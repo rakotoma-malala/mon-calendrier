@@ -1,4 +1,4 @@
-import { rpc, type RdvRequest, type Slot } from './share'
+import { rpc, SHARE_LIMITS, type RdvRequest, type Slot } from './share'
 
 // ---------------------------------------------------------------------------
 // Client de partage : seul endroit qui parle au serveur. Deux adapters :
@@ -75,10 +75,10 @@ export function memoryBackend(now = () => new Date()): ShareBackend {
       if (r) Object.assign(r, { start_at: new Date(start).toISOString(), end_at: new Date(end).toISOString(), moved: true })
     },
     async setNote(o, note) {
-      owned(o).note = note.trim().slice(0, 100) || undefined
+      owned(o).note = note.trim().slice(0, SHARE_LIMITS.note) || undefined
     },
     async setNickname(o, nick) {
-      owned(o).nickname = nick.trim().slice(0, 30) || undefined
+      owned(o).nickname = nick.trim().slice(0, SHARE_LIMITS.nickname) || undefined
     },
     async rotate(o, newId) {
       const s = owned(o)

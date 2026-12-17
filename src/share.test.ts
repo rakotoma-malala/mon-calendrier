@@ -77,3 +77,13 @@ describe('créneaux proposés (blocs de 4 h)', () => {
     expect(b.find((x) => x.h === 8)).toBeUndefined()
   })
 })
+
+describe('limites du surnom et du petit mot', () => {
+  it('le serveur (partage.sql) coupe aux mêmes longueurs que l’app', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { SHARE_LIMITS } = await import('./share')
+    const sql = readFileSync(new URL('../supabase/partage.sql', import.meta.url), 'utf8')
+    expect(sql).toContain(`left(trim(p_nick), ${SHARE_LIMITS.nickname})`)
+    expect(sql).toContain(`left(trim(p_note), ${SHARE_LIMITS.note})`)
+  })
+})

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useShare } from './ShareProvider'
-import { shareUrl } from './share'
+import { shareUrl, SHARE_LIMITS } from './share'
 import { requestHeadline } from './fun'
 
 const fmt = (iso: string) => new Date(iso).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -60,8 +60,8 @@ export function ShareSettings() {
   return (
     <div className="card stack">
       <span>🔗 Mon lien de partage</span>
-      <label>Surnom affiché <input maxLength={30} value={share.nickname} onChange={(e) => share.setNickname(e.target.value)} /></label>
-      <label>Petit mot en haut de la page <input maxLength={100} value={share.note} onChange={(e) => share.setNote(e.target.value)} placeholder="ex. Dispo pour un verre, toujours" /></label>
+      <label>Surnom affiché <input maxLength={SHARE_LIMITS.nickname} value={share.nickname} onChange={(e) => share.setNickname(e.target.value)} /></label>
+      <label>Petit mot en haut de la page <input maxLength={SHARE_LIMITS.note} value={share.note} onChange={(e) => share.setNote(e.target.value)} placeholder="ex. Dispo pour un verre, toujours" /></label>
       <input readOnly value={url} onFocus={(e) => e.target.select()} />
       <div className="row">
         <button className="grow" onClick={() => run(async () => {

@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react'
+import { useCollection } from '../collections'
 import { uid, useStore } from '../store'
 import { Empty } from '../components'
 import { dayLabel, keyToDate, today } from '../dates'
 import type { Perfume } from '../types'
 import { PerfumeOfDay } from '../forms/PerfumeOfDay'
+import { exactMatch, fillEmptyNotes, fromCatalog, norm, planImport, type CatalogEntry, type ImportEntry } from '../perfumes/reconcile'
 
 const SEASONS = ['Printemps', 'Été', 'Automne', 'Hiver']
 const MOMENTS = ['Journée', 'Soirée', 'Bureau', 'Rendez‑vous', 'Sport', 'Occasion spéciale']
 type Tab = 'jour' | 'collection' | 'wishlist' | 'finis'
-type CatalogEntry = Pick<Perfume, 'name' | 'brand' | 'perfumers' | 'description' | 'notes' | 'seasons' | 'moments'>
-const norm = (s: string) => s.normalize('NFD').replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
 // Recherche souple : chaque mot tapé doit apparaître dans « marque + nom » (pluriels et « and/& » tolérés).
 const words = (s: string) => s.toLowerCase().split(/[\s&]+/).map((w) => norm(w).replace(/s$/, '')).filter((w) => w.length > 1 && w !== 'and' && w !== 'et')
 const searchCatalog = (catalog: CatalogEntry[], text: string) => {
@@ -17,17 +17,6 @@ const searchCatalog = (catalog: CatalogEntry[], text: string) => {
   if (!ws.length) return []
   return catalog.filter((c) => { const hay = norm(`${c.brand} ${c.name}`); return ws.every((w) => hay.includes(w)) })
 }
-/** Fiche du catalogue correspondant exactement au nom (et à la marque si elle est remplie) */
-const exactMatch = (catalog: CatalogEntry[], p: { name: string; brand: string }) =>
-  catalog.find((c) => norm(c.name) === norm(p.name) && (!p.brand.trim() || norm(c.brand).includes(norm(p.brand)) || norm(p.brand).includes(norm(c.brand))))
-const fromCatalog = (x: Perfume, c: CatalogEntry): Perfume => ({
-  ...x,
-  perfumers: x.perfumers || c.perfumers || undefined,
-  description: x.description || c.description,
-  notes: { top: x.notes.top || c.notes.top, heart: x.notes.heart || c.notes.heart, base: x.notes.base || c.notes.base },
-  seasons: x.seasons.length ? x.seasons : [...c.seasons],
-  moments: x.moments.length ? x.moments : [...c.moments],
-})
 /** Rangement par taille : « échantillon » écrit → Échantillons ; sinon selon les mL */
 const SIZE_GROUPS = [
   ['grand', '🧴 Grand format (100 mL et +)'],
@@ -131,58 +120,33 @@ function Card({ p, onEdit, extra }: { p: Perfume; onEdit: () => void; extra?: Re
 
 export default function Parfums() {
   const { data, update } = useStore()
+  const perfumeCol = useCollection('perfumes')
   const [tab, setTab] = useState<Tab>('jour')
   const [editing, setEditing] = useState<Perfume | null>(null)
   const collection = data.perfumes.filter((p) => p.list === 'collection' && !p.finished)
   const finis = data.perfumes.filter((p) => p.finished)
   const save = (p: Perfume) => {
-    update((d) => ({ ...d, perfumes: d.perfumes.some((x) => x.id === p.id) ? d.perfumes.map((x) => (x.id === p.id ? p : x)) : [...d.perfumes, p] }))
+    perfumeCol.save(p)
     setEditing(null)
   }
-  const remove = (id: string) => { update((d) => ({ ...d, perfumes: d.perfumes.filter((x) => x.id !== id) })); setEditing(null) }
+  const remove = (id: string) => { perfumeCol.remove(id); setEditing(null) }
   const [catalog, setCatalog] = useState<CatalogEntry[]>([])
   useEffect(() => {
     fetch(`${import.meta.env.BASE_URL}data/parfums-catalogue.json`).then((r) => r.json()).then((j) => setCatalog((c) => [...c, ...(j.perfumes ?? [])])).catch(() => {})
   }, [])
-  const [toImport, setToImport] = useState<(Omit<Perfume, 'id' | 'addedAt'> & { aliases?: string[]; replaces?: { top: string } })[]>([])
+  const [toImport, setToImport] = useState<ImportEntry[]>([])
   useEffect(() => {
     fetch(`${import.meta.env.BASE_URL}data/parfums-import.json`).then((r) => r.json()).then((j) => { setToImport(j.perfumes ?? []); setCatalog((c) => [...(j.perfumes ?? []), ...c]) }).catch(() => {})
   }, [])
-  // Comparaison souple sur le nom seul (sans accents, majuscules ni ponctuation) : retrouve tes fiches même si la marque est écrite autrement.
-  const key = (p: { name: string; brand: string }) => p.name.normalize('NFD').replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
-  const keys = (p: (typeof toImport)[number]) => [key(p), ...(p.aliases ?? []).map((a) => key({ name: a, brand: p.brand }))]
-  const findOwn = (p: (typeof toImport)[number]) => data.perfumes.find((x) => keys(p).includes(key(x)))
   // Déjà importés une fois : si tu en supprimes un, il ne revient pas.
   const DONE = 'mon-calendrier:parfums-importes'
-  const done: string[] = JSON.parse(localStorage.getItem(DONE) ?? '[]')
-  const missing = toImport.filter((p) => !findOwn(p) && !done.includes(key(p)))
-  // Fiches déjà là mais incomplètes : on ne remplit que les champs vides, jamais ce que tu as saisi.
-  const fill = (x0: Perfume, p: (typeof toImport)[number]): Perfume => {
-    // Fiche corrigée (ex. EDP → Extrait) : on remplace seulement si les notes sont encore les anciennes importées.
-    const old = p.replaces && x0.notes.top === p.replaces.top
-    const x = old ? { ...x0, name: p.name, description: p.description, notes: p.notes } : x0
-    return {
-    ...x,
-    perfumers: x.perfumers || p.perfumers,
-    name: x.name === (p.aliases ?? []).find((a) => a.toLowerCase() === x.name.toLowerCase()) ? p.name : x.name,
-    description: x.description || p.description,
-    notes: { top: x.notes.top || p.notes.top, heart: x.notes.heart || p.notes.heart, base: x.notes.base || p.notes.base },
-    seasons: x.seasons.length ? x.seasons : p.seasons,
-    moments: x.moments.length ? x.moments : p.moments,
-  }}
-  const incomplete = toImport.filter((p) => { const x = findOwn(p); return x && JSON.stringify(fill(x, p)) !== JSON.stringify(x) })
-  const importAll = () =>
-    update((d) => ({
-      ...d,
-      perfumes: [
-        ...d.perfumes.map((x) => { const p = toImport.find((q) => keys(q).includes(key(x))); return p ? fill(x, p) : x }),
-        ...missing.map(({ aliases: _a, replaces: _r, ...p }) => ({ ...p, id: uid(), addedAt: today() })),
-      ],
-    }))
+  const plan = planImport(data.perfumes, toImport, JSON.parse(localStorage.getItem(DONE) ?? '[]'), (p) => ({ ...p, id: uid(), addedAt: today() }))
+  const { missing, incomplete } = plan
+  const importAll = () => update((d) => ({ ...d, perfumes: plan.result }))
   // Fiches existantes aux notes vides : complétées depuis la base (sans toucher à ce que tu as saisi).
   useEffect(() => {
     if (!catalog.length) return
-    const next = data.perfumes.map((x) => { const c = !x.notes.top && !x.notes.heart && !x.notes.base ? exactMatch(catalog, x) : undefined; return c ? fromCatalog(x, c) : x })
+    const next = fillEmptyNotes(data.perfumes, catalog)
     if (next.some((x, i) => x !== data.perfumes[i])) update((d) => ({ ...d, perfumes: next }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catalog.length])
@@ -190,7 +154,7 @@ export default function Parfums() {
   useEffect(() => {
     if (!toImport.length) return
     if (missing.length || incomplete.length) importAll()
-    localStorage.setItem(DONE, JSON.stringify([...new Set([...done, ...toImport.map(key)])]))
+    localStorage.setItem(DONE, JSON.stringify(plan.done))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toImport])
   const todayId = data.perfumeLog[today()]

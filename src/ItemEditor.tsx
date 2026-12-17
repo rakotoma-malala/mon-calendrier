@@ -3,12 +3,8 @@ import { Sheet } from './Sheet'
 import { useStore } from './store'
 import { today } from './dates'
 import { TaskForm } from './forms/TaskForm'
-import { LeaveRange } from './forms/LeaveRange'
 import { EventForm } from './forms/EventForm'
 import { MeetingForm } from './forms/MeetingForm'
-import { QuickTx } from './forms/TxForm'
-import { PerfumeOfDay } from './forms/PerfumeOfDay'
-import { ShareSettings } from './RequestsBanner'
 import { parseMeetingItemId } from './work'
 
 // ---------------------------------------------------------------------------
@@ -16,7 +12,8 @@ import { parseMeetingItemId } from './work'
 // d'agenda (tâche Travail, événement perso) et qui affiche la feuille.
 // ---------------------------------------------------------------------------
 
-export type NewKind = 'tache' | 'perso' | 'conges' | 'depense' | 'parfum' | 'partage'
+import { ADD_ACTIONS, type NewKind } from './addActions'
+export type { NewKind }
 type Open = { id: string } | { kind: NewKind; date: string } | null
 
 interface ItemEditor {
@@ -49,7 +46,7 @@ export function ItemEditorProvider({ children }: { children: ReactNode }) {
   }
   const close = () => setCur(null)
   const form = !cur ? null
-    : 'kind' in cur ? cur.kind === 'partage' ? <ShareSettings /> : cur.kind === 'conges' ? <LeaveRange date={date} onDone={close} /> : cur.kind === 'depense' ? <QuickTx date={date} onDone={close} /> : cur.kind === 'parfum' ? <><h2>🌸 Parfum du jour</h2><PerfumeOfDay onDone={close} /></> : (cur.kind === 'perso' ? <EventForm editing={null} date={date} onDone={close} /> : <TaskForm pickDate date={date} setDate={setDate} onDone={close} />)
+    : 'kind' in cur ? ADD_ACTIONS[cur.kind].form({ date, setDate, close })
     : task ? <TaskForm key={task.id} compact date={date} setDate={setDate} editing={task} onDone={close} />
     : isEvent(cur.id) ? <EventForm editing={cur.id} onDone={close} />
     : meeting(cur.id) ? <MeetingForm key={cur.id} meetingId={meeting(cur.id)!.id} date={meeting(cur.id)!.date} onDone={close} />

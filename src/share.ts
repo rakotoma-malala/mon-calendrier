@@ -111,3 +111,6 @@ export function openBlocks(slots: Slot[], key: string, now = new Date()) {
 /** Heures proposables au total (pastille du bandeau, humeur de la mascotte) */
 export const blockHours = (blocks: ReturnType<typeof openBlocks>) => blocks.reduce((n, x) => n + (x.b - x.a) / 60, 0)
 
+
+/** Longueurs maximales publiées (formulaire, téléphone, memoryBackend et serveur : vérifié contre partage.sql) */
+export const SHARE_LIMITS = { nickname: 30, note: 100 } as const

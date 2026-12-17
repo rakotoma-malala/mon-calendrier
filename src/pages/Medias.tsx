@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { uid, useStore } from '../store'
+import { useCollection } from '../collections'
+import { useStore } from '../store'
 import { Empty } from '../components'
 import { today } from '../dates'
-import type { Media, MediaKind, MediaStatus } from '../types'
+import type { MediaKind, MediaStatus } from '../types'
 
 const KINDS: Record<MediaKind, string> = { serie: '📺 Série', film: '🎬 Film', livre: '📖 Livre' }
 const STATUS: Record<MediaStatus, string> = { 'a-voir': 'À voir', 'en-cours': 'En cours', termine: 'Terminé' }
@@ -18,21 +19,21 @@ export default function Medias() {
       .then((l: Entry[]) => setCatalog(l.map((e) => ({ e, n: ` ${norm(e[0])} ${norm(e[1])} ` }))))
       .catch(() => {})
   }, [])
-  const { data, update, sports } = useStore()
+  const { data, sports } = useStore()
+  const medias = useCollection('medias')
   const [tab, setTab] = useState<MediaStatus>('en-cours')
   const [title, setTitle] = useState('')
   const [kind, setKind] = useState<MediaKind>('serie')
 
-  const patch = (id: string, p: Partial<Media>) =>
-    update((d) => ({ ...d, medias: d.medias.map((m) => (m.id === id ? { ...m, ...p } : m)) }))
+  const { patch, add: addMedia, remove } = medias
   const add = () => {
     if (!title.trim()) return
-    update((d) => ({ ...d, medias: [...d.medias, { id: uid(), kind, title: title.trim(), status: tab }] }))
+    addMedia({ kind, title: title.trim(), status: tab })
     setTitle('')
   }
   const pick = (e: Entry) => {
     const k: MediaKind = e[3] === 's' ? 'serie' : 'film'
-    update((d) => ({ ...d, medias: [...d.medias, { id: uid(), kind: k, title: e[0], year: e[2] || undefined, status: tab }] }))
+    addMedia({ kind: k, title: e[0], year: e[2] || undefined, status: tab })
     setTitle('')
   }
   const suggestions = useMemo(() => {
@@ -56,7 +57,7 @@ export default function Medias() {
     .sort((a, b) => a.start.localeCompare(b.start))
   const has = (t: string) => data.medias.some((m) => m.title.toLowerCase() === t.toLowerCase())
   const addFilm = (t: string) =>
-    update((d) => ({ ...d, medias: [...d.medias, { id: uid(), kind: 'film', title: t, status: 'a-voir' }] }))
+    addMedia({ kind: 'film', title: t, status: 'a-voir' })
 
   return (
     <>
@@ -128,7 +129,7 @@ export default function Medias() {
               <div className="row">
                 {m.status !== 'en-cours' && m.status !== 'termine' && <button onClick={() => patch(m.id, { status: 'en-cours' })}>Commencer</button>}
                 {m.status !== 'termine' && <button onClick={() => patch(m.id, { status: 'termine', finishedAt: today() })}>Terminé ✓</button>}
-                <button className="danger" onClick={() => confirm('Supprimer ?') && update((d) => ({ ...d, medias: d.medias.filter((x) => x.id !== m.id) }))}>Supprimer</button>
+                <button className="danger" onClick={() => confirm('Supprimer ?') && remove(m.id)}>Supprimer</button>
               </div>
             </li>
           ))}

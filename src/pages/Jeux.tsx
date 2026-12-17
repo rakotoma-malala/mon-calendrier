@@ -1,15 +1,17 @@
 import { useState } from 'react'
-import { uid, useStore } from '../store'
+import { useCollection } from '../collections'
+import { useStore } from '../store'
 import { Empty } from '../components'
 import { today } from '../dates'
-import type { Game, GameStatus } from '../types'
+import type { GameStatus } from '../types'
 import Genshin from './Genshin'
 
 const STATUS: Record<GameStatus, string> = { 'a-jouer': 'À jouer', 'en-cours': 'En cours', termine: 'Terminé' }
 const PLATFORMS = ['PC', 'PS5', 'Xbox', 'Switch', 'Mobile']
 
 export default function Jeux() {
-  const { data, update } = useStore()
+  const { data } = useStore()
+  const games = useCollection('games')
   const [genshin, setGenshin] = useState(false)
   const [tab, setTab] = useState<GameStatus>('en-cours')
   const [title, setTitle] = useState('')
@@ -17,11 +19,10 @@ export default function Jeux() {
 
   if (genshin) return <Genshin back={() => setGenshin(false)} />
 
-  const patch = (id: string, p: Partial<Game>) =>
-    update((d) => ({ ...d, games: d.games.map((g) => (g.id === id ? { ...g, ...p } : g)) }))
+  const { patch, add: addGame, remove } = games
   const add = () => {
     if (!title.trim()) return
-    update((d) => ({ ...d, games: [...d.games, { id: uid(), title: title.trim(), platform, status: tab }] }))
+    addGame({ title: title.trim(), platform, status: tab })
     setTitle('')
   }
   const list = data.games
@@ -69,7 +70,7 @@ export default function Jeux() {
               <div className="row">
                 {g.status === 'a-jouer' && <button onClick={() => patch(g.id, { status: 'en-cours' })}>Commencer</button>}
                 {g.status !== 'termine' && <button onClick={() => patch(g.id, { status: 'termine', finishedAt: today() })}>Terminé ✓</button>}
-                <button className="danger" onClick={() => confirm('Supprimer ?') && update((d) => ({ ...d, games: d.games.filter((x) => x.id !== g.id) }))}>Supprimer</button>
+                <button className="danger" onClick={() => confirm('Supprimer ?') && remove(g.id)}>Supprimer</button>
               </div>
             </li>
           ))}

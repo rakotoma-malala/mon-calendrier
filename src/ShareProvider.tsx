@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { uid, useStore } from './store'
 import { useAgenda } from './useAgenda'
-import { busySlots, secret, type RdvRequest } from './share'
+import { busySlots, secret, SHARE_LIMITS, type RdvRequest } from './share'
 import { DEFAULT_NICK } from './fun'
 import { backend, toCancel, toMove } from './shareClient'
 
@@ -97,9 +97,9 @@ export function ShareProvider({ children }: { children: ReactNode }) {
     error,
     lastSync,
     nickname: share?.nickname ?? DEFAULT_NICK,
-    setNickname: (n) => update((d) => (d.share ? { ...d, share: { ...d.share, nickname: n.slice(0, 30) } } : d)),
+    setNickname: (n) => update((d) => (d.share ? { ...d, share: { ...d.share, nickname: n.slice(0, SHARE_LIMITS.nickname) } } : d)),
     note: share?.note ?? '',
-    setNote: (n) => update((d) => (d.share ? { ...d, share: { ...d.share, note: n.slice(0, 100) } } : d)),
+    setNote: (n) => update((d) => (d.share ? { ...d, share: { ...d.share, note: n.slice(0, SHARE_LIMITS.note) } } : d)),
     enable: () => update((d) => ({ ...d, share: { id: secret(), owner: secret() } })),
     rotate: async () => {
       if (!share) return

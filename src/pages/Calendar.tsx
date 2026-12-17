@@ -59,9 +59,7 @@ export default function Calendar() {
         })}
       </div>
       <h2 className="day">{dayLabel(keyToDate(selected))}</h2>
-      <div className="row">
-        <QuickAdd create={editor.create} date={selected} />
-      </div>
+      <QuickAdd where="calendar" date={selected} />
       {on(selected).length ? (
         <ul className="list">{on(selected).map((it) => <ItemRow key={it.id} item={it} check={taskCheck(it.id)} onClick={editor.editable(it.id) ? () => editor.open(it.id) : undefined} />)}</ul>
       ) : (

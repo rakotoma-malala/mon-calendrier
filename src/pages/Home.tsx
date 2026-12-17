@@ -4,7 +4,6 @@ import Fil from './home/Fil'
 import Cartes from './home/Cartes'
 import Journee from './home/Journee'
 import { dayName } from './home/shared'
-import { useItemEditor } from '../ItemEditor'
 import { RequestsBanner } from '../RequestsBanner'
 
 const VIEWS = [
@@ -20,7 +19,6 @@ export default function Home() {
     const v = localStorage.getItem(KEY)
     return VIEWS.some((x) => x.id === v) ? (v as ViewId) : 'fil'
   })
-  const editor = useItemEditor()
   const choose = (v: ViewId) => {
     setView(v)
     localStorage.setItem(KEY, v)
@@ -42,9 +40,7 @@ export default function Home() {
         </div>
       </header>
       <RequestsBanner />
-      <div className="quick">
-        <QuickAdd create={editor.create} wide />
-      </div>
+      <QuickAdd where="home" />
       {VIEWS.find((v) => v.id === view)!.el}
     </>
   )
