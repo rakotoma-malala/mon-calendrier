@@ -3,6 +3,7 @@ import { uid, useStore } from '../store'
 import { Empty } from '../components'
 import { dayLabel, keyToDate, today } from '../dates'
 import type { Perfume } from '../types'
+import { PerfumeOfDay } from '../forms/PerfumeOfDay'
 
 const SEASONS = ['Printemps', 'Été', 'Automne', 'Hiver']
 const MOMENTS = ['Journée', 'Soirée', 'Bureau', 'Rendez‑vous', 'Sport', 'Occasion spéciale']
@@ -128,15 +129,6 @@ function Card({ p, onEdit, extra }: { p: Perfume; onEdit: () => void; extra?: Re
   )
 }
 
-/** Suggestion simple : saison actuelle + parfum le moins porté récemment */
-function suggest(all: Perfume[], log: Record<string, string>) {
-  const m = new Date().getMonth()
-  const season = ['Hiver', 'Hiver', 'Printemps', 'Printemps', 'Printemps', 'Été', 'Été', 'Été', 'Automne', 'Automne', 'Automne', 'Hiver'][m]
-  const lastWorn = (id: string) => Object.entries(log).filter(([, v]) => v === id).map(([k]) => k).sort().pop() ?? ''
-  return [...all]
-    .sort((a, b) => Number(b.seasons.includes(season)) - Number(a.seasons.includes(season)) || lastWorn(a.id).localeCompare(lastWorn(b.id)))[0]
-}
-
 export default function Parfums() {
   const { data, update } = useStore()
   const [tab, setTab] = useState<Tab>('jour')
@@ -148,7 +140,6 @@ export default function Parfums() {
     setEditing(null)
   }
   const remove = (id: string) => { update((d) => ({ ...d, perfumes: d.perfumes.filter((x) => x.id !== id) })); setEditing(null) }
-  const wear = (id: string) => update((d) => ({ ...d, perfumeLog: { ...d.perfumeLog, [today()]: id } }))
   const [catalog, setCatalog] = useState<CatalogEntry[]>([])
   useEffect(() => {
     fetch(`${import.meta.env.BASE_URL}data/parfums-catalogue.json`).then((r) => r.json()).then((j) => setCatalog((c) => [...c, ...(j.perfumes ?? [])])).catch(() => {})
@@ -211,7 +202,6 @@ export default function Parfums() {
       onDelete={data.perfumes.some((x) => x.id === editing.id) ? () => remove(editing.id) : undefined} />
   }
 
-  const tip = suggest(collection, data.perfumeLog)
   return (
     <>
       <div className="chips">
@@ -237,13 +227,7 @@ export default function Parfums() {
           ) : (
             <p className="empty">{collection.length ? 'Choisis le parfum que tu portes aujourd’hui :' : 'Ajoute d’abord tes parfums dans « Ma collection ».'}</p>
           )}
-          {!todayId && tip && <p className="muted">💡 Suggestion du jour : <b>{tip.name}</b> (de saison, et pas porté depuis un moment)</p>}
-          {collection.length > 0 && (
-            <div className="chips wrap">
-              <button className={todayId === 'aucun' ? 'on' : ''} onClick={() => wear('aucun')}>🚫 Aucun</button>
-              {collection.map((p) => <button key={p.id} className={p.id === todayId ? 'on' : ''} onClick={() => wear(p.id)}>{p.name}</button>)}
-            </div>
-          )}
+          <PerfumeOfDay />
           {history.length > 0 && (
             <>
               <h2 className="day">Derniers jours</h2>

@@ -300,7 +300,7 @@ html, body { overscroll-behavior-y: none; }
 /* Majuscule seulement en tête (« mercredi 16 décembre » → « Mercredi 16 décembre ») */
 h1::first-letter, h2.day::first-letter, .home-date::first-letter, .fil-date::first-letter { text-transform: uppercase; }
 .fil-presence { font-weight: 400; font-size: 12px; }
-.quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+.quick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 14px; }
 .quick button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 4px; font-size: 12.5px; }
 .quick b { font-size: 18px; line-height: 1; font-weight: 400; }
 .add-wide { width: 100%; margin-bottom: 12px; padding: 12px; }
