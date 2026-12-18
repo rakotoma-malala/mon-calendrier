@@ -24,6 +24,9 @@ const fmtD = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '
 const fmtT = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
 /** « jusqu'au 18 déc. », « → 18:00 », « → 18 déc. 10:00 » */
+/** Événement perso : « maybe » dans le titre → publié « peut-être libre », sinon occupé */
+export const persoDispo = (title: string): 'busy' | 'maybe' => (/\bmaybe\b/i.test(title) ? 'maybe' : 'busy')
+
 export function rangeLabel(e: { start: string; end?: string; allDay?: boolean }) {
   if (!e.end) return e.allDay ? 'Toute la journée' : ''
   const sameDay = dayKey(new Date(e.start)) === dayKey(new Date(e.end))
@@ -82,7 +85,7 @@ export function buildAgenda({ events = [], sports = [], tasks = [], extra = [], 
   const items: AgendaItem[] = [
     ...events.map((e) => ({
       id: e.id, section: e.section, title: e.title, start: e.start, end: e.end, allDay: e.allDay,
-      dispo: e.section === 'sorties' ? ('busy' as const) : undefined,
+      dispo: e.section === 'sorties' ? persoDispo(e.title) : undefined,
       detail: [rangeLabel(e), e.note].filter(Boolean).join(' · ') || undefined,
     })),
     ...sports.map((s) => ({

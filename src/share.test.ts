@@ -87,3 +87,13 @@ describe('limites du surnom et du petit mot', () => {
     expect(sql).toContain(`left(trim(p_note), ${SHARE_LIMITS.note})`)
   })
 })
+
+describe('événement perso « maybe »', () => {
+  it('« maybe » dans le titre (toute casse) → peut-être libre ; sinon occupé', async () => {
+    const { persoDispo } = await import('./agenda')
+    expect(persoDispo('Apéro maybe')).toBe('maybe')
+    expect(persoDispo('MAYBE ciné')).toBe('maybe')
+    expect(persoDispo('Dîner')).toBe('busy')
+    expect(persoDispo('Maybelline')).toBe('busy')
+  })
+})
