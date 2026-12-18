@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildAgenda } from './agenda'
-import { blockHours, busySlots, dayBlocks, openBlocks, slotState } from './share'
+import { blockHours, busySlots, dayBlocks, openBlocks, slotState, workLikeSpan } from './share'
 import { defaultWork, workItems } from './work'
 
 describe('partage occupé / libre', () => {
@@ -104,6 +104,7 @@ describe('les 6 blocs du jour', () => {
     const slots = [{ s: new Date('2026-12-18T12:00').toISOString(), e: new Date('2026-12-18T16:00').toISOString(), k: 'busy' as const }]
     const b = dayBlocks(slots, '2026-12-18', now)
     expect(b.map((x) => [x.h, x.k])).toEqual([[8, 'free'], [12, 'busy'], [16, 'free'], [20, 'free']])
+    expect(b[1]).toMatchObject({ title: '12h–16h', label: 'occupé' })
   })
 })
 
@@ -114,5 +115,21 @@ describe('titre d’un bloc entamé', () => {
     const b = openBlocks(slots, '2026-12-18', now).find((x) => x.h === 16)!
     expect([b.title, b.label]).toEqual(['18h', '→ 20h'])
     expect(openBlocks(slots, '2026-12-18', now).find((x) => x.h === 20)!.label).toBe('→ 00h')
+  })
+})
+
+describe('journée de travail vue par le visiteur', () => {
+  const at = (d: string, h: number) => new Date(`${d}T${String(h).padStart(2, '0')}:00`).toISOString()
+  const work = (d: string) => [{ s: at(d, 9), e: at(d, 13), k: 'busy' as const }, { s: at(d, 13), e: at(d, 18), k: 'busy' as const }]
+  it('09h–18h un vendredi : reconnue, plages qui se touchent fusionnées', () => {
+    expect(workLikeSpan(work('2027-01-08'), '2027-01-08')).toEqual([540, 1080])
+  })
+  it('pas le week-end, ni un soir occupé', () => {
+    expect(workLikeSpan(work('2027-01-09'), '2027-01-09')).toBeUndefined()
+    expect(workLikeSpan([{ s: at('2027-01-08', 14), e: at('2027-01-08', 23), k: 'busy' }], '2027-01-08')).toBeUndefined()
+  })
+  it('le bloc de 12h affiche toute la plage « 09h–18h »', () => {
+    const b = dayBlocks(work('2027-01-08'), '2027-01-08', new Date('2027-01-08T00:00'))
+    expect(b.find((x) => x.h === 12)).toMatchObject({ title: '09h–18h' })
   })
 })

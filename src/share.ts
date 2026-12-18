@@ -88,7 +88,7 @@ export const hhmm = (m: number) => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60
  * (arrondie au quart d'heure), son état le plus prudent, et si elle couvre tout le bloc.
  */
 /** 1080 → « 18h », 1110 → « 18h30 » */
-const hourLabel = (m: number) => `${pad(Math.floor(m / 60) % 24)}h${m % 60 ? pad(m % 60) : ''}`
+export const hourLabel = (m: number) => `${pad(Math.floor(m / 60) % 24)}h${m % 60 ? pad(m % 60) : ''}`
 
 export function openBlocks(slots: Slot[], key: string, now = new Date()) {
   const seg = daySegments(slots, key)
@@ -116,13 +116,35 @@ export function dayBlocks(slots: Slot[], key: string, now = new Date()) {
   const open = openBlocks(slots, key, now)
   const endOf = (h: number) => keyToDate(key).getTime() + (h + 4) * 3600e3
   type Open = ReturnType<typeof openBlocks>[number]
-  const out: (Open | { h: number; k: 'busy'; taken: true; label: string })[] = []
+  const busy = busySpans(slots, key)
+  const out: (Open | { h: number; k: 'busy'; taken: true; title: string; label: string })[] = []
   for (const h of [0, 4, 8, 12, 16, 20]) {
     const o = open.find((x) => x.h === h)
     if (o) out.push(o)
-    else if (endOf(h) > now.getTime()) out.push({ h, k: 'busy', taken: true, label: `→ ${pad((h + 4) % 24)}h` })
+    else if (endOf(h) > now.getTime()) {
+      // Le bloc affiche toute la plage occupée qui le couvre (ex. « 09h–18h »), pas seulement ses 4 h
+      const sp = busy.find(([a, b]) => a < (h + 4) * 60 && b > h * 60)
+      out.push({ h, k: 'busy', taken: true, title: sp ? `${hourLabel(sp[0])}–${sp[1] >= 1440 ? '24h' : hourLabel(sp[1])}` : `${pad(h)}h`, label: 'occupé' })
+    }
   }
   return out
+}
+/** Plages occupées du jour, fusionnées quand elles se touchent (en minutes depuis minuit) */
+export function busySpans(slots: Slot[], key: string) {
+  const seg = daySegments(slots, key).filter((x) => x.k === 'busy').sort((x, y) => x.a - y.a)
+  const out: [number, number][] = []
+  for (const x of seg) {
+    const last = out.at(-1)
+    if (last && x.a <= last[1]) last[1] = Math.max(last[1], x.b)
+    else out.push([x.a, x.b])
+  }
+  return out
+}
+/** Longue plage occupée qui commence le matin un jour de semaine : sûrement le boulot (déduit côté visiteur, rien de plus n'est publié) */
+export function workLikeSpan(slots: Slot[], key: string) {
+  const dow = keyToDate(key).getDay()
+  if (dow === 0 || dow === 6) return undefined
+  return busySpans(slots, key).find(([a, b]) => b - a >= 6 * 60 && a >= 7 * 60 && a <= 10 * 60)
 }
 /** Heures proposables au total (pastille du bandeau, humeur de la mascotte) */
 export const blockHours = (blocks: ReturnType<typeof openBlocks>) => blocks.reduce((n, x) => n + (x.b - x.a) / 60, 0)

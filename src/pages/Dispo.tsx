@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useDispoFun } from './useDispoFun'
 import { addDays, dayKey, keyToDate, mondayOf } from '../dates'
-import { blockHours, dayBlocks, daySegments, openBlocks, pad, SHARE_DAYS, slotState, type Slot } from '../share'
+import { blockHours, dayBlocks, daySegments, hourLabel, workLikeSpan, openBlocks, SHARE_DAYS, slotState, type Slot } from '../share'
 import { backend, type VisitorRequest } from '../shareClient'
 import { visitorMemory } from '../visitorMemory'
 import { habit, liveMatch, timeEgg } from '../fun'
@@ -172,12 +172,13 @@ export default function Dispo({ id }: { id: string }) {
         return blocks.some((x) => !('taken' in x)) ? (
           <>
             <div className="dispo-pills">{blocks.map((x) => 'taken' in x ? (
-              <button key={x.h} className="busy" disabled aria-label={`${pad(x.h)}h ${legend.busy}`}>{pad(x.h)}h<small>{legend.busy}</small></button>
+              <button key={x.h} className="busy" disabled aria-label={`${x.title} ${legend.busy}`}>{x.title}<small>{legend.busy}</small></button>
             ) : (
               <button key={x.h} className={`${x.k}${date === sel && start === x.start ? ' on' : ''}`} onClick={() => choose(sel, x.start, x.end)}>
                 {x.title}<small>{x.label}</small>
               </button>
             ))}</div>
+            {(() => { const w = workLikeSpan(slots, sel); return w && <p className="dispo-work">{line(LINES.atWork(nick, hourLabel(w[0]), hourLabel(w[1])))}</p> })()}
             <p className="legend">{(["free", "maybe", "busy", "pending"] as const).map((k) => <span key={k}><i className={k} />{legend[k]}</span>)}</p>
           </>
         ) : <p className="dispo-empty">😴 {line(LINES.fullDay(nick))}</p>
