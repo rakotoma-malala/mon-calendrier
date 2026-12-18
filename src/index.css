@@ -323,3 +323,4 @@ a { touch-action: manipulation; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 0; }
 .legend span { white-space: nowrap; }
 .dispo-work { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: #fde4e4; color: #9b1c1c; font-size: 14px; }
+.dispo-maybe { margin: 0; padding: 10px 12px; border-radius: 12px; background: #ffe9cf; color: #7c3a05; font-size: 14px; }

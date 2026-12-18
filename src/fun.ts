@@ -47,7 +47,12 @@ export const LINES = {
   atWork: (nick: string, from: string, to: string) => [`💼 ${nick} est au taf de ${from} à ${to}… mais fait sûrement rien. Tente un appel 📞`, `💼 Officiellement au travail de ${from} à ${to}. Officieusement ? Appelle, tu verras 📞`, `💼 ${from}–${to} : « réunion importante » (lire : scroll sur le téléphone). Un appel passe crème 📞`],
   busy: ['Occupé sur ce créneau. Essaie un autre, la persévérance paie.', 'Créneau déjà pris, désolé chef.', 'Ça bloque ici : change d\'horaire.'],
   pending: ['Quelqu\'un est déjà sur le coup, mais tu peux tenter ta chance.', 'Créneau déjà demandé : il y a de la concurrence 👀'],
-  maybe: ['Possiblement libre (télétravail) : ça se tente.', 'Peut-être dispo, sur un malentendu ça passe.'],
+  maybe: [
+    '⚠️ Créneau « peut-être » : il y a un truc de prévu, mais rien n\'est sûr. Peut être annulé à tout moment, à tes risques et périls.',
+    '⚠️ Attention, zone d\'imprévisibilité : un plan est peut-être déjà calé… ou pas. Réservation à tes risques et périls.',
+    '⚠️ Créneau instable : niveau de fiabilité d\'une météo bretonne. Ça peut sauter à tout moment.',
+    '⚠️ Peut-être libre, peut-être pas. Même moi je ne sais pas. Tu tentes à tes risques et périls.',
+  ],
   invalid: ['Une heure de fin après le début, dans le futur. La machine à remonter le temps est en panne.'],
   mine: ['Mes demandes', 'Mes tentatives', 'Le suivi de mes demandes'],
 }

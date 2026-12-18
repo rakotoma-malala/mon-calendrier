@@ -121,7 +121,7 @@ export default function Dispo({ id }: { id: string }) {
           </div>
           {state === 'busy' && <small className="danger">{line(LINES.busy)}</small>}
           {state === 'pending' && <small className="muted">{line(LINES.pending)}</small>}
-          {state === 'maybe' && <small className="muted">{line(LINES.maybe)}</small>}
+          {state === 'maybe' && <p className="dispo-maybe">{line(LINES.maybe)}</p>}
           {!valid && <small className="muted">{LINES.invalid[0]}</small>}
           <label>C'est qui ? <input required maxLength={60} autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" value={name} onChange={(ev) => setName(ev.target.value)} placeholder="Ton prénom, ton blaze…" /></label>
           <span>On fait quoi ? <small className="muted">(facultatif)</small></span>
