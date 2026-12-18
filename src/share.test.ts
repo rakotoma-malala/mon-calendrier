@@ -106,3 +106,13 @@ describe('les 6 blocs du jour', () => {
     expect(b.map((x) => [x.h, x.k])).toEqual([[8, 'free'], [12, 'busy'], [16, 'free'], [20, 'free']])
   })
 })
+
+describe('titre d’un bloc entamé', () => {
+  it('bloc 16h pris jusqu’à 18h → affiché « 18h », « → 20h »', () => {
+    const now = new Date('2026-12-18T09:00')
+    const slots = [{ s: new Date('2026-12-18T09:00').toISOString(), e: new Date('2026-12-18T18:00').toISOString(), k: 'busy' as const }]
+    const b = openBlocks(slots, '2026-12-18', now).find((x) => x.h === 16)!
+    expect([b.title, b.label]).toEqual(['18h', '→ 20h'])
+    expect(openBlocks(slots, '2026-12-18', now).find((x) => x.h === 20)!.label).toBe('→ 00h')
+  })
+})

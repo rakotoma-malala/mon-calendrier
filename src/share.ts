@@ -87,6 +87,9 @@ export const hhmm = (m: number) => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60
  * Blocs de 4 h (0h, 4h, 8h, 12h, 16h, 20h). Pour chacun : la plus longue plage non occupée encore à venir
  * (arrondie au quart d'heure), son état le plus prudent, et si elle couvre tout le bloc.
  */
+/** 1080 → « 18h », 1110 → « 18h30 » */
+const hourLabel = (m: number) => `${pad(Math.floor(m / 60) % 24)}h${m % 60 ? pad(m % 60) : ''}`
+
 export function openBlocks(slots: Slot[], key: string, now = new Date()) {
   const seg = daySegments(slots, key)
   const d0 = keyToDate(key).getTime()
@@ -105,7 +108,7 @@ export function openBlocks(slots: Slot[], key: string, now = new Date()) {
     const k = worst ?? 'free'
     const full = a === a0 && b === b0
     // Fin de journée : 23:59 dans le champ heure (24:00 n'existe pas), « 24:00 » dans le libellé
-    return [{ h, a, b, k, full, start: hhmm(a), end: b >= 1440 ? '23:59' : hhmm(b), label: full ? `→ ${pad((h + 4) % 24)}h` : `${hhmm(a)}–${b >= 1440 ? '24:00' : hhmm(b)}` }]
+    return [{ h, a, b, k, full, start: hhmm(a), end: b >= 1440 ? '23:59' : hhmm(b), label: `→ ${b >= 1440 ? '00h' : hourLabel(b)}`, title: hourLabel(a) }]
   })
 }
 /** Les 6 blocs du jour : ceux qu'on peut proposer, et les autres (encore à venir) marqués occupés */

@@ -175,7 +175,7 @@ export default function Dispo({ id }: { id: string }) {
               <button key={x.h} className="busy" disabled aria-label={`${pad(x.h)}h ${legend.busy}`}>{pad(x.h)}h<small>{legend.busy}</small></button>
             ) : (
               <button key={x.h} className={`${x.k}${date === sel && start === x.start ? ' on' : ''}`} onClick={() => choose(sel, x.start, x.end)}>
-                {pad(x.h)}h<small>{x.label}</small>
+                {x.title}<small>{x.label}</small>
               </button>
             ))}</div>
             <p className="legend">{(["free", "maybe", "busy", "pending"] as const).map((k) => <span key={k}><i className={k} />{legend[k]}</span>)}</p>
