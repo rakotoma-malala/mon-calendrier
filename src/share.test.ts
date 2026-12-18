@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildAgenda } from './agenda'
-import { blockHours, busySlots, openBlocks, slotState } from './share'
+import { blockHours, busySlots, dayBlocks, openBlocks, slotState } from './share'
 import { defaultWork, workItems } from './work'
 
 describe('partage occupé / libre', () => {
@@ -95,5 +95,14 @@ describe('événement perso « maybe »', () => {
     expect(persoDispo('MAYBE ciné')).toBe('maybe')
     expect(persoDispo('Dîner')).toBe('busy')
     expect(persoDispo('Maybelline')).toBe('busy')
+  })
+})
+
+describe('les 6 blocs du jour', () => {
+  it('les blocs entièrement pris sont marqués occupés, les blocs passés disparaissent', () => {
+    const now = new Date('2026-12-18T09:00')
+    const slots = [{ s: new Date('2026-12-18T12:00').toISOString(), e: new Date('2026-12-18T16:00').toISOString(), k: 'busy' as const }]
+    const b = dayBlocks(slots, '2026-12-18', now)
+    expect(b.map((x) => [x.h, x.k])).toEqual([[8, 'free'], [12, 'busy'], [16, 'free'], [20, 'free']])
   })
 })

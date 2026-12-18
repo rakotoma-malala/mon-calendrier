@@ -108,6 +108,19 @@ export function openBlocks(slots: Slot[], key: string, now = new Date()) {
     return [{ h, a, b, k, full, start: hhmm(a), end: b >= 1440 ? '23:59' : hhmm(b), label: full ? `→ ${pad((h + 4) % 24)}h` : `${hhmm(a)}–${b >= 1440 ? '24:00' : hhmm(b)}` }]
   })
 }
+/** Les 6 blocs du jour : ceux qu'on peut proposer, et les autres (encore à venir) marqués occupés */
+export function dayBlocks(slots: Slot[], key: string, now = new Date()) {
+  const open = openBlocks(slots, key, now)
+  const endOf = (h: number) => keyToDate(key).getTime() + (h + 4) * 3600e3
+  type Open = ReturnType<typeof openBlocks>[number]
+  const out: (Open | { h: number; k: 'busy'; taken: true; label: string })[] = []
+  for (const h of [0, 4, 8, 12, 16, 20]) {
+    const o = open.find((x) => x.h === h)
+    if (o) out.push(o)
+    else if (endOf(h) > now.getTime()) out.push({ h, k: 'busy', taken: true, label: `→ ${pad((h + 4) % 24)}h` })
+  }
+  return out
+}
 /** Heures proposables au total (pastille du bandeau, humeur de la mascotte) */
 export const blockHours = (blocks: ReturnType<typeof openBlocks>) => blocks.reduce((n, x) => n + (x.b - x.a) / 60, 0)
 

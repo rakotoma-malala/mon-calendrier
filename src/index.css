@@ -214,9 +214,9 @@ label.grow input { flex: 1; }
 .dispo-bar { position: relative; height: 14px; border-radius: 4px; background: #d8f5dd; overflow: hidden; }
 .dispo-bar i, .legend i { position: absolute; top: 0; bottom: 0; }
 .legend i { position: static; display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin: 0 4px 0 10px; vertical-align: middle; }
-.free { background: #d8f5dd; }
-.busy { background: #9aa0a6; }
-.maybe { background: repeating-linear-gradient(45deg, #f3c969 0 4px, #d8f5dd 4px 8px); }
+.free { background: #c9f0d2; }
+.busy { background: #f6c4c4; }
+.maybe { background: #ffd39e; }
 .hours { display: flex; justify-content: space-between; font-size: 11px; opacity: .6; padding: 0 8px; }
 .pending { background: repeating-linear-gradient(-45deg, #b9bec4 0 4px, #e3e6e9 4px 8px); }
 .jr-band { position: absolute; left: 8px; right: 0; border-radius: 10px; border-left: 3px solid var(--c);
@@ -274,8 +274,8 @@ html, body { overscroll-behavior-y: none; }
 .dispo-dot.n1 { background: #f5c26b; } .dispo-dot.n2 { background: #9bd88f; } .dispo-dot.n3 { background: #2fb344; }
 .dispo-dayname { text-transform: capitalize; font-size: 20px; margin: 12px 0 8px; }
 .dispo-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
-.dispo-pills button { display: grid; gap: 2px; padding: 10px 0; border-radius: 12px; background: #e6f8ea; border-color: #bfe8c8; color: #1c1c1e; font-weight: 600; }
-.dispo-pills .maybe { background: #fdf3d3; border-color: #f2dc95; }
+.dispo-pills button { display: grid; gap: 2px; padding: 10px 0; border-radius: 12px; background: #e3f7e8; border-color: #9fdcaf; color: #14532d; font-weight: 600; }
+.dispo-pills .maybe { background: #ffe9cf; border-color: #f5a95c; color: #7c3a05; }
 .dispo-pills .pending { background: #e5eafb; border-color: #c4cff3; }
 .dispo-pills .on { outline: 2px solid var(--fg); }
 .dispo-empty { text-align: center; padding: 24px; font-size: 16px; color: var(--muted); }
@@ -319,3 +319,6 @@ a { touch-action: manipulation; }
 @keyframes form-rise { from { transform: translateY(8px); opacity: 0; } }
 .dispo-pills button.on { animation: check-pop 260ms var(--ease-out); }
 @media (prefers-reduced-motion: reduce) { .dispo-form, .dispo-pills button.on { animation: none; } }
+.dispo-pills .busy { background: #fde4e4; border-color: #f2a7a7; color: #9b1c1c; opacity: 1; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 0; }
+.legend span { white-space: nowrap; }
