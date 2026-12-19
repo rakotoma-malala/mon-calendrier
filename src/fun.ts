@@ -109,13 +109,17 @@ const followed = (e: FollowedEvent) => e.section === 'moto' || e.section === 'es
 
 /** Phrase pour un jour où Mololo a une course / un match (null sinon) */
 export function raceNote(events: FollowedEvent[], key: string, nick: string): string | null {
-  const day = events.filter((e) => followed(e) && e.start.slice(0, 10) === key)
+  // Jour local (pas UTC : un match à 00:30 heure de Paris tombe le bon jour) ; tous les matchs du jour, dans l'ordre
+  const local = (iso: string) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+  const day = events.filter((e) => followed(e) && local(e.start) === key).sort((a, b) => a.start.localeCompare(b.start))
   if (!day.length) return null
+  const h = (e: FollowedEvent) => new Date(e.start).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+  const name = (e: FollowedEvent) => (e.section === 'foot' ? '⚽ PSG' : e.section === 'moto' ? `🏎️ ${e.tag ?? 'Course'}` : `🎮 ${e.tag ?? 'Esport'}`)
+  if (day.length > 1) return `${day.map((e) => `${name(e)} à ${h(e)}`).join(', puis ')} : grosse journée d'écran pour ${nick}, prévois l'ambiance`
   const e = day[0]
-  const h = new Date(e.start).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-  if (e.section === 'foot') return `⚽ Match du PSG à ${h} : ${nick} sera devant sa télé, ⭐⭐ oblige`
-  if (e.section === 'moto') return `🏎️ ${e.tag ?? 'Course'} à ${h} : ${nick} est peut-être scotché·e à l'écran`
-  return `🎮 ${e.tag ?? 'Esport'} à ${h} : ${nick} supporte ses joueurs, prévois l'ambiance`
+  if (e.section === 'foot') return `⚽ Match du PSG à ${h(e)} : ${nick} sera devant sa télé, ⭐⭐ oblige`
+  if (e.section === 'moto') return `🏎️ ${e.tag ?? 'Course'} à ${h(e)} : ${nick} est peut-être scotché·e à l'écran`
+  return `🎮 ${e.tag ?? 'Esport'} à ${h(e)} : ${nick} supporte ses joueurs, prévois l'ambiance`
 }
 
 /** Accueil selon le moment, le prénom retenu et les RDV déjà validés */

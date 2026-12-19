@@ -71,3 +71,13 @@ describe('easter eggs saison 2', () => {
     expect(rollMask(0, () => 0.5)).toBe('😎')
   })
 })
+
+describe('note des matchs du jour', () => {
+  it('plusieurs matchs le même jour : tous, dans l’ordre', () => {
+    const ev = [
+      { section: 'foot', title: 'Saint-Pierre Milizac – Paris Saint-Germain', start: new Date('2026-12-19T21:00').toISOString() },
+      { section: 'esport', title: 'Gentle Mates – Team Liquid', tag: 'Valorant', start: new Date('2026-12-19T17:00').toISOString() },
+    ] as never
+    expect(raceNote(ev, '2026-12-19', 'Mololo')).toBe("🎮 Valorant à 17:00, puis ⚽ PSG à 21:00 : grosse journée d'écran pour Mololo, prévois l'ambiance")
+  })
+})
