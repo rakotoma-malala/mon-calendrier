@@ -109,3 +109,14 @@ describe('budget : catégorie devinée', () => {
     expect(guessCategory('Kébab ', 'depense', h)).toBe('🎉 Sorties')
   })
 })
+
+describe('agenda : événement perso sur plusieurs jours', () => {
+  it('le dernier jour, il est dans la frise de minuit à sa fin ; le premier jour, à son heure', async () => {
+    const { buildAgenda } = await import('./agenda')
+    const ag = buildAgenda({ events: [{ id: 'st', section: 'sorties', title: 'Journée Strasbourg', start: '2026-12-22T08:00', end: '2026-12-23T18:00' }] })
+    const last = ag.day('2026-12-23')
+    expect(last.allDay).toEqual([])
+    expect(last.events[0]).toMatchObject({ id: 'st', start: '2026-12-23T00:00', end: '2026-12-23T18:00', detail: 'jusqu\'à 18:00' })
+    expect(ag.day('2026-12-22').events[0]).toMatchObject({ start: '2026-12-22T08:00' })
+  })
+})

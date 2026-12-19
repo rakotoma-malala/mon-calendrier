@@ -105,9 +105,13 @@ export function buildAgenda({ events = [], sports = [], tasks = [], extra = [], 
   const day = (key: string): AgendaDay => {
     const all = items.filter((i) => touches(i, key))
     const rest = all.filter((i) => !i.cinema)
-    const allDay = rest.filter((i) => i.allDay || dayOfIso(i.start) !== key)
-    const timed = rest.filter((i) => !allDay.includes(i))
-    return { allDay, timed, presence: timed.filter((i) => i.presence), events: timed.filter((i) => !i.presence), cinema: all.filter((i) => i.cinema), all }
+    // Événement sur plusieurs jours avec heures : le dernier jour, il occupe la frise de minuit à sa fin
+    // (ex. « Journée Strasbourg » jusqu'au 23 à 18:00) ; les jours entiers du milieu restent « toute la journée ».
+    const endsHere = (i: AgendaItem) => !i.allDay && !!i.end && dayOfIso(i.start) < key && dayOfIso(i.end) === key && new Date(i.end).getHours() + new Date(i.end).getMinutes() > 0
+    const clipped = rest.map((i) => (endsHere(i) ? { ...i, start: `${key}T00:00`, detail: [`jusqu'à ${new Date(i.end!).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`, i.detail?.split(' · ').slice(1).join(' · ')].filter(Boolean).join(' · ') } : i))
+    const allDay = clipped.filter((i) => i.allDay || dayOfIso(i.start) !== key)
+    const timed = clipped.filter((i) => !allDay.includes(i))
+    return { allDay, timed, presence: timed.filter((i) => i.presence), events: timed.filter((i) => !i.presence), cinema: all.filter((i) => i.cinema), all: [...allDay, ...timed, ...all.filter((i) => i.cinema)] }
   }
   const isOver = (i: AgendaItem, now = new Date()) => new Date(i.end ?? i.start) < now
   return {
