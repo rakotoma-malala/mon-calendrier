@@ -35,8 +35,8 @@ export default function Journee() {
   // Ouvre la frise sur ce qui compte : l'heure actuelle (aujourd'hui) ou le 1er événement, 1 h avant.
   useLayoutEffect(() => {
     if (!rail.current) return
-    const first = items[0] ? items[0].start.getHours() + items[0].start.getMinutes() / 60 : START + 1
-    const target = sel === 0 ? Math.min(now.getHours() + now.getMinutes() / 60, first) : first
+    const first = items[0] ? items[0].start.getHours() + items[0].start.getMinutes() / 60 : 9
+    const target = sel === 0 ? now.getHours() + now.getMinutes() / 60 : first
     const y = rail.current.getBoundingClientRect().top + window.scrollY + (Math.max(START, target - 1) - START) * HOUR - 120
     window.scrollTo({ top: Math.max(0, y) })
   }, [sel])

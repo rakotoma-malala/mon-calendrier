@@ -4,7 +4,7 @@
 // ---------------------------------------------------------------------------
 
 export interface LayoutOpts { start: number; end: number; hour: number; block: number; gap?: number }
-export const JOURNEE: LayoutOpts = { start: 8, end: 24, hour: 56, block: 48, gap: 4 }
+export const JOURNEE: LayoutOpts = { start: 0, end: 24, hour: 56, block: 48, gap: 4 }
 
 interface Timed { start: Date; end?: Date }
 const hourOf = (d: Date) => d.getHours() + d.getMinutes() / 60
