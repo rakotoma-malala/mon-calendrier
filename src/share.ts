@@ -22,6 +22,8 @@ export interface RdvRequest {
   status: 'pending' | 'accepted' | 'refused' | 'cancelled' | 'withdrawn'
   /** Horaire changé par le propriétaire après acceptation */
   moved?: boolean
+  /** Modifiée par la personne (une demande acceptée repasse alors en attente) */
+  edited?: boolean
 }
 
 export async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {

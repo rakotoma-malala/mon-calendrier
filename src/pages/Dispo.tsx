@@ -32,6 +32,8 @@ export default function Dispo({ id }: { id: string }) {
   const [motif, setMotif] = useState('')
   const [message, setMessage] = useState('')
   const [sent, setSent] = useState<string>()
+  /** Demande en cours de modification (id), sinon nouvelle demande */
+  const [editing, setEditing] = useState<string>()
   const [nick, setNick] = useState(DEFAULT_NICK)
   const [other, setOther] = useState(false)
   const [note, setNote] = useState<string>()
@@ -103,9 +105,11 @@ export default function Dispo({ id }: { id: string }) {
     if (!valid || state === 'busy' || !name.trim()) return
     try {
       memory.setName(name.trim())
-      await backend.request(id, memory.token(), { name: name.trim(), motif: motif.trim(), message: message.trim(), start: s!.toISOString(), end: e!.toISOString() })
-      setSent(pick(LINES.sent(nick)))
-      setDate(undefined); setMotif(''); setMessage(''); setOther(false); party('🎉'); flash('sent')
+      const r = { motif: motif.trim(), message: message.trim(), start: s!.toISOString(), end: e!.toISOString() }
+      if (editing) await backend.edit(id, memory.token(), editing, r)
+      else await backend.request(id, memory.token(), { name: name.trim(), ...r })
+      setSent(editing ? `✏️ Demande modifiée : ${nick} va la (re)voir.` : pick(LINES.sent(nick)))
+      setDate(undefined); setMotif(''); setMessage(''); setOther(false); setEditing(undefined); party('🎉'); flash('sent')
       void load()
     } catch (err) {
       setSent(`⚠️ ${(err as Error).message}`)
@@ -114,7 +118,8 @@ export default function Dispo({ id }: { id: string }) {
 
   const formNode = (
         <form ref={formRef} className="card stack dispo-form" onSubmit={(ev) => (ev.preventDefault(), void send())}>
-          <strong>{line(LINES.form(nick))} · {fmtDay.format(keyToDate(date ?? today))}</strong>
+          <strong>{editing ? '✏️ Modifier ta demande' : line(LINES.form(nick))} · {fmtDay.format(keyToDate(date ?? today))}</strong>
+          {editing && <small className="muted">Change le jour (bandeau du haut), les heures ou le motif. {mine.find((r) => r.id === editing)?.status === 'accepted' ? `Elle était acceptée : ${nick} devra la revalider.` : ''} <button type="button" className="link" onClick={() => { setEditing(undefined); setDate(undefined); setMotif(''); setMessage(''); setOther(false) }}>Annuler</button></small>}
           <div className="row">
             <label className="grow">De <input type="time" step={60} aria-label="Début" value={start} onChange={(ev) => setStart(ev.target.value)} /></label>
             <label className="grow">à <input type="time" step={60} aria-label="Fin" value={end} onChange={(ev) => setEnd(ev.target.value)} /></label>
@@ -136,7 +141,7 @@ export default function Dispo({ id }: { id: string }) {
           <textarea maxLength={500} value={message} onChange={(ev) => setMessage(ev.target.value)} placeholder="Un petit mot ? (facultatif)" />
           {race && <small className="muted">{race}</small>}
           {(egg ?? fun.wordMsg ?? habitNote ?? joke) && <small className="tease">{egg ?? fun.wordMsg ?? habitNote ?? joke}</small>}
-          <button disabled={!valid || state === 'busy' || !name.trim()}>{line(LINES.send)}</button>
+          <button disabled={!valid || state === 'busy' || !name.trim()}>{editing ? '✏️ Enregistrer la modification' : line(LINES.send)}</button>
         </form>
   )
   return (
@@ -195,6 +200,11 @@ export default function Dispo({ id }: { id: string }) {
               <li key={r.id}>
                 <span className="grow">{r.motif || 'Rendez-vous'}<small className="muted" style={{ display: 'block' }}>{new Date(r.start_at).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} → {hm(new Date(r.end_at))}</small></span>
                 {STATUS_FUN[r.status]}{r.moved && r.status === 'accepted' && <small className="muted" style={{ display: 'block' }}>🕒 horaire modifié</small>}
+                {(r.status === 'pending' || r.status === 'accepted') && <button className="link" onClick={() => {
+                  const a = new Date(r.start_at), b = new Date(r.end_at)
+                  setEditing(r.id); if (!name.trim()) setName(r.name); setMotif(r.motif); setMessage(r.message ?? ''); setOther(!!r.motif && !ACTIVITIES.some((x) => activityMotif(x) === r.motif))
+                  choose(dayKey(a), hm(a), b.getDate() !== a.getDate() ? '23:59' : hm(b))
+                }}>Modifier</button>}
                 {r.status === 'pending' && <button className="link danger" onClick={async () => { await backend.withdraw(id, memory.token(), r.id); void load() }}>Retirer</button>}
               </li>
             ))}

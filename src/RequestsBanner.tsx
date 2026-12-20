@@ -26,7 +26,7 @@ export function RequestsBanner() {
           {share.pending.map((r) => (
             <li key={r.id} style={{ flexWrap: 'wrap' }}>
               <span className="grow">
-                <b>{requestHeadline(r.name, r.motif)}</b>
+                <b>{requestHeadline(r.name, r.motif)}</b>{r.edited && <small className="muted"> · ✏️ modifiée</small>}
                 <small className="muted" style={{ display: 'block' }}>{fmt(r.start_at)} → {time(r.end_at)}</small>
                 {r.message && <small className="muted" style={{ display: 'block', whiteSpace: 'pre-wrap' }}>« {r.message} »</small>}
               </span>

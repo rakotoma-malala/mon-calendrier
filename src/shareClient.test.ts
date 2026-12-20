@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { memoryBackend, toCancel, toMove } from './shareClient'
+import { memoryBackend, toCancel, toMove, toUnbook } from './shareClient'
 
 const now = () => new Date('2026-12-15T12:00:00Z')
 const owner = { id: 'lien-aaaaaaaaaaaaaaaa', owner: 'cle-bbbbbbbbbbbbbbbbbb' }
@@ -63,5 +63,27 @@ describe('RDV déplacé dans Paddock', () => {
     await b.setStatus(owner, id, 'accepted')
     await b.move(owner, id, '2026-12-19T10:00:00.000Z', '2026-12-19T11:00:00.000Z')
     expect((await b.mine(owner.id, 'visiteur-sam-xxxxxxxx'))[0]).toMatchObject({ moved: true, start_at: '2026-12-19T10:00:00.000Z' })
+  })
+})
+
+describe('modifier sa demande', () => {
+  it('jour et heures changés ; acceptée → repasse en attente et sort de l’agenda de Mololo ; un autre visiteur ne peut pas', async () => {
+    const b = memoryBackend(now)
+    await b.publish(owner, [])
+    const id = await b.request(owner.id, 'visiteur-sam-xxxxxxxx', slot(18))
+    await b.setStatus(owner, id, 'accepted')
+    await expect(b.edit(owner.id, 'visiteur-lea-yyyyyyyy', id, { motif: 'x', message: '', start: '2026-12-20T10:00:00.000Z', end: '2026-12-20T11:00:00.000Z' })).rejects.toThrow('non modifiable')
+    await b.edit(owner.id, 'visiteur-sam-xxxxxxxx', id, { motif: 'ciné', message: 'plutôt dimanche', start: '2026-12-20T10:00:00.000Z', end: '2026-12-20T12:00:00.000Z' })
+    const [r] = await b.requests(owner)
+    expect(r).toMatchObject({ status: 'pending', edited: true, motif: 'ciné', start_at: '2026-12-20T10:00:00.000Z' })
+    expect((await b.mine(owner.id, 'visiteur-sam-xxxxxxxx'))[0].message).toBe('plutôt dimanche')
+    expect(toUnbook([r], [{ id: 'ev1', rdv: id }, { id: 'ev2' }])).toEqual(['ev1'])
+  })
+  it('une demande refusée ne se modifie pas', async () => {
+    const b = memoryBackend(now)
+    await b.publish(owner, [])
+    const id = await b.request(owner.id, 'visiteur-sam-xxxxxxxx', slot(18))
+    await b.setStatus(owner, id, 'refused')
+    await expect(b.edit(owner.id, 'visiteur-sam-xxxxxxxx', id, { motif: '', message: '', start: '2026-12-20T10:00:00.000Z', end: '2026-12-20T11:00:00.000Z' })).rejects.toThrow('non modifiable')
   })
 })

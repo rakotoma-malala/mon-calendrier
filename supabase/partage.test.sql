@@ -64,6 +64,16 @@ do $$ begin
   if not (select moved from public.visitor_requests('lien-aaaaaaaaaaaaaaaa','v-1111111111111111') where motif = 'café') then raise exception 'déplacement invisible pour la personne'; end if;
   if (select count(*) from public.visitor_requests('lien-aaaaaaaaaaaaaaaa','v-1111111111111111') where moved) <> 1 then raise exception 'une demande non acceptée a été déplacée'; end if;
 end $$;
+-- Modifier sa demande : seulement la sienne ; acceptée → repasse en attente, marquée modifiée
+select pg_temp.doit_echouer($q$select public.edit_request('lien-aaaaaaaaaaaaaaaa', (select id from public.visitor_requests('lien-aaaaaaaaaaaaaaaa','v-1111111111111111') where motif = 'café'), 'autre-2222222222222222', 'pirate', '', now() + interval '4 days', now() + interval '4 days 1 hour')$q$, 'non modifiable');
+select public.edit_request('lien-aaaaaaaaaaaaaaaa', (select id from public.visitor_requests('lien-aaaaaaaaaaaaaaaa','v-1111111111111111') where motif = 'café'), 'v-1111111111111111', 'café', 'plutôt jeudi', now() + interval '5 days', now() + interval '5 days 1 hour');
+do $$ begin
+  if (select status from public.visitor_requests('lien-aaaaaaaaaaaaaaaa','v-1111111111111111') where motif = 'café') <> 'pending' then raise exception 'demande acceptée modifiée sans repasser en attente'; end if;
+  if (select message from public.visitor_requests('lien-aaaaaaaaaaaaaaaa','v-1111111111111111') where motif = 'café') <> 'plutôt jeudi' then raise exception 'modification non enregistrée'; end if;
+  if not (select edited from public.owner_requests('lien-aaaaaaaaaaaaaaaa', 'cle-bbbbbbbbbbbbbbbbbb') where motif = 'café') then raise exception 'modification invisible pour Mololo'; end if;
+end $$;
+select pg_temp.doit_echouer($q$select public.edit_request('lien-aaaaaaaaaaaaaaaa', (select id from public.visitor_requests('lien-aaaaaaaaaaaaaaaa','v-1111111111111111') where motif = 'café'), 'v-1111111111111111', 'café', '', now() + interval '40 days', now() + interval '40 days 1 hour')$q$, '4 prochaines');
+select public.set_request_status('lien-aaaaaaaaaaaaaaaa', 'cle-bbbbbbbbbbbbbbbbbb', (select id from public.visitor_requests('lien-aaaaaaaaaaaaaaaa','v-1111111111111111') where motif = 'café'), 'accepted');
 select public.set_nickname('lien-aaaaaaaaaaaaaaaa', 'cle-bbbbbbbbbbbbbbbbbb', '  Mololo  ');
 do $$ begin
   if (select nickname from public.get_share('lien-aaaaaaaaaaaaaaaa')) <> 'Mololo' then raise exception 'surnom non publié'; end if;

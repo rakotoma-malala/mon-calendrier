@@ -29,6 +29,7 @@ alter table public.requests enable row level security;
 alter table public.shares add column if not exists nickname text;
 alter table public.shares add column if not exists note text; -- petit mot de Mololo en haut de la page -- surnom affiché sur la page (seul texte publié)
 alter table public.requests add column if not exists moved boolean not null default false; -- horaire changé après acceptation
+alter table public.requests add column if not exists edited boolean not null default false; -- modifiée par la personne (à revoir)
 -- Pas de policy : anon ne lit ni n'écrit les tables directement.
 
 create or replace function public._h(t text) returns text language sql immutable as
@@ -76,12 +77,13 @@ begin
 end $$;
 
 -- Téléphone : demandes reçues
-create or replace function public.owner_requests(p_share text, p_owner text)
-returns table (id uuid, name text, motif text, message text, start_at timestamptz, end_at timestamptz, status text, created_at timestamptz)
+drop function if exists public.owner_requests(text, text);
+create function public.owner_requests(p_share text, p_owner text)
+returns table (id uuid, name text, motif text, message text, start_at timestamptz, end_at timestamptz, status text, created_at timestamptz, edited boolean)
 language plpgsql security definer set search_path = public as $$
 begin
   if not _owner_ok(p_share, p_owner) then raise exception 'non autorisé'; end if;
-  return query select r.id, r.name, r.motif, r.message, r.start_at, r.end_at, r.status, r.created_at
+  return query select r.id, r.name, r.motif, r.message, r.start_at, r.end_at, r.status, r.created_at, r.edited
     from requests r where r.share_id = p_share and r.end_at > now() - interval '60 days' order by r.start_at;
 end $$;
 
@@ -136,15 +138,29 @@ end $$;
 -- Page partagée : état de ses propres demandes
 drop function if exists public.visitor_requests(text, text);
 create function public.visitor_requests(p_share text, p_visitor text)
-returns table (id uuid, name text, motif text, start_at timestamptz, end_at timestamptz, status text, moved boolean)
+returns table (id uuid, name text, motif text, message text, start_at timestamptz, end_at timestamptz, status text, moved boolean)
 language sql stable security definer set search_path = public as
-$$ select r.id, r.name, r.motif, r.start_at, r.end_at, r.status, r.moved from requests r
+$$ select r.id, r.name, r.motif, r.message, r.start_at, r.end_at, r.status, r.moved from requests r
    where r.share_id = p_share and r.visitor_hash = _h(p_visitor) and r.end_at > now() - interval '7 days' order by r.start_at $$;
 
 -- Page partagée : retirer sa demande tant qu'elle est en attente
 create or replace function public.withdraw_request(p_share text, p_id uuid, p_visitor text) returns void
 language sql security definer set search_path = public as
 $$ update requests set status = 'withdrawn' where id = p_id and share_id = p_share and visitor_hash = _h(p_visitor) and status = 'pending' $$;
+
+-- Page partagée : modifier sa demande (jour, heures, motif, mot). En attente : mise à jour ;
+-- acceptée : repasse en attente (Mololo doit la réaccepter). Refusée, annulée, retirée : non modifiable.
+create or replace function public.edit_request(p_share text, p_id uuid, p_visitor text, p_motif text, p_message text,
+  p_start timestamptz, p_end timestamptz) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_start < now() - interval '1 hour' or p_start > now() + interval '29 days' then raise exception 'hors des 4 prochaines semaines'; end if;
+  if p_end <= p_start or p_end > p_start + interval '24 hours' then raise exception 'horaires invalides'; end if;
+  update requests set motif = coalesce(trim(p_motif), ''), message = coalesce(trim(p_message), ''), start_at = p_start, end_at = p_end,
+    status = 'pending', edited = true, moved = false
+   where id = p_id and share_id = p_share and visitor_hash = _h(p_visitor) and status in ('pending', 'accepted');
+  if not found then raise exception 'demande non modifiable'; end if;
+end $$;
 
 -- Signal quotidien pour que le projet gratuit ne soit pas mis en pause
 create or replace function public.ping() returns int language sql stable as $$ select 1 $$;
@@ -153,4 +169,4 @@ revoke all on function public._h(text), public._owner_ok(text, text) from public
 grant execute on function public.publish_busy(text, text, jsonb), public.rotate_share(text, text, text),
   public.owner_requests(text, text), public.set_request_status(text, text, uuid, text), public.get_share(text),
   public.request_slot(text, text, text, text, timestamptz, timestamptz, text), public.visitor_requests(text, text),
-  public.withdraw_request(text, uuid, text), public.move_request(text, text, uuid, timestamptz, timestamptz), public.set_nickname(text, text, text), public.set_note(text, text, text), public.ping() to anon;
+  public.withdraw_request(text, uuid, text), public.edit_request(text, uuid, text, text, text, timestamptz, timestamptz), public.move_request(text, text, uuid, timestamptz, timestamptz), public.set_nickname(text, text, text), public.set_note(text, text, text), public.ping() to anon;

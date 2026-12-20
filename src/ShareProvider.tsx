@@ -3,7 +3,7 @@ import { uid, useStore } from './store'
 import { useAgenda } from './useAgenda'
 import { busySlots, secret, SHARE_LIMITS, type RdvRequest } from './share'
 import { DEFAULT_NICK } from './fun'
-import { backend, toCancel, toMove } from './shareClient'
+import { backend, toCancel, toMove, toUnbook } from './shareClient'
 
 // ---------------------------------------------------------------------------
 // Côté propriétaire : publie les créneaux occupés, lit les demandes, accepte / refuse.
@@ -44,6 +44,9 @@ export function ShareProvider({ children }: { children: ReactNode }) {
     if (!share) return
     try {
       const list = await backend.requests(share)
+      // RDV modifié par la personne après acceptation → repassé en attente : on le retire de l'agenda jusqu'à réacceptation
+      const unbook = toUnbook(list, eventsRef.current)
+      if (unbook.length) update((d) => ({ ...d, events: d.events.filter((e) => !unbook.includes(e.id)) }))
       // Rendez-vous accepté dont l'événement a été supprimé dans Paddock → annulé pour la personne
       const gone = toCancel(list, eventsRef.current)
       for (const id of gone) await backend.setStatus(share, id, 'cancelled')

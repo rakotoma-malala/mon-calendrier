@@ -7,7 +7,7 @@ import { rpc, SHARE_LIMITS, type RdvRequest, type Slot } from './share'
 
 export interface Owner { id: string; owner: string }
 export interface SlotRequest { name: string; motif: string; message: string; start: string; end: string }
-export type VisitorRequest = Pick<RdvRequest, 'id' | 'name' | 'motif' | 'start_at' | 'end_at' | 'status' | 'moved'>
+export type VisitorRequest = Pick<RdvRequest, 'id' | 'name' | 'motif' | 'message' | 'start_at' | 'end_at' | 'status' | 'moved'>
 
 export interface ShareBackend {
   // Propriétaire
@@ -23,6 +23,8 @@ export interface ShareBackend {
   request(shareId: string, visitor: string, r: SlotRequest): Promise<string>
   mine(shareId: string, visitor: string): Promise<VisitorRequest[]>
   withdraw(shareId: string, visitor: string, id: string): Promise<void>
+  /** Modifier sa demande (en attente ou acceptée → repasse en attente) */
+  edit(shareId: string, visitor: string, id: string, r: Omit<SlotRequest, 'name'>): Promise<void>
 }
 
 export const supabaseBackend: ShareBackend = {
@@ -40,6 +42,7 @@ export const supabaseBackend: ShareBackend = {
   request: (shareId, visitor, r) => rpc('request_slot', { p_share: shareId, p_name: r.name, p_motif: r.motif, p_message: r.message, p_start: r.start, p_end: r.end, p_visitor: visitor }),
   mine: (shareId, visitor) => rpc('visitor_requests', { p_share: shareId, p_visitor: visitor }),
   withdraw: (shareId, visitor, id) => rpc('withdraw_request', { p_share: shareId, p_id: id, p_visitor: visitor }),
+  edit: (shareId, visitor, id, r) => rpc('edit_request', { p_share: shareId, p_id: id, p_visitor: visitor, p_motif: r.motif, p_message: r.message, p_start: r.start, p_end: r.end }),
 }
 
 /** Serveur en mémoire, mêmes règles que partage.sql (pour les tests) */
@@ -108,13 +111,27 @@ export function memoryBackend(now = () => new Date()): ShareBackend {
     },
     async mine(shareId, visitor) {
       return reqs.filter((r) => r.share === shareId && r.visitor === visitor)
-        .map(({ id, name, motif, start_at, end_at, status, moved }) => ({ id, name, motif, start_at, end_at, status, moved: !!moved }))
+        .map(({ id, name, motif, message, start_at, end_at, status, moved }) => ({ id, name, motif, message, start_at, end_at, status, moved: !!moved }))
     },
     async withdraw(shareId, visitor, id) {
       const r = reqs.find((x) => x.id === id && x.share === shareId && x.visitor === visitor && x.status === 'pending')
       if (r) r.status = 'withdrawn'
     },
+    async edit(shareId, visitor, id, r) {
+      const s = new Date(r.start), e = new Date(r.end), t = now().getTime()
+      if (s.getTime() < t - 3600e3 || s.getTime() > t + 29 * 86400e3) throw new Error('hors des 4 prochaines semaines')
+      if (e <= s || e.getTime() > s.getTime() + 86400e3) throw new Error('horaires invalides')
+      const x = reqs.find((q) => q.id === id && q.share === shareId && q.visitor === visitor && (q.status === 'pending' || q.status === 'accepted'))
+      if (!x) throw new Error('demande non modifiable')
+      Object.assign(x, { motif: r.motif.trim(), message: r.message.trim(), start_at: s.toISOString(), end_at: e.toISOString(), status: 'pending', edited: true, moved: false })
+    },
   }
+}
+
+/** Événements Paddock d'un RDV que la personne a modifié (repassé en attente) → à retirer de l'agenda */
+export function toUnbook(requests: Pick<RdvRequest, 'id' | 'status'>[], events: { id: string; rdv?: string }[]): string[] {
+  const pending = new Set(requests.filter((r) => r.status === 'pending').map((r) => r.id))
+  return events.filter((e) => e.rdv && pending.has(e.rdv)).map((e) => e.id)
 }
 
 /** RDV acceptés dont l'événement n'existe plus dans Paddock → à annuler chez la personne */
