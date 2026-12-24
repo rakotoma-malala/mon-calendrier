@@ -2,7 +2,7 @@
 import type { AppData, SportEvent } from './types'
 import { monthSummary } from './budget/logic'
 import { dayInMonth, dayKey } from './dates'
-import { frequency } from './perfumes/log'
+import { complimentRank, frequency } from './perfumes/log'
 import { expandRepeats } from './repeat'
 import { isPsg } from './special'
 
@@ -28,7 +28,10 @@ export function monthRecap(d: AppData, sports: SportEvent[], month: string, toda
   const psg = sports.filter((e) => e.section === 'foot' && inMonth(dayKey(new Date(e.start)))).map(psgResult).filter((x) => !!x)
   const outings = expandRepeats(d.events, `${month}-01`, end < today ? end : today)
     .filter((e) => e.section === 'sorties' && !(e.repeat === 'an' && e.allDay) && inMonth(dayKey(new Date(e.start))) && dayKey(new Date(e.start)) <= today)
+  const flattered = complimentRank(d.perfumeLog, Object.fromEntries(Object.entries(d.compliments).filter(([day]) => inMonth(day))))
   return {
+    compliments: flattered[0] && { count: Object.entries(d.compliments).reduce((n, [day, c]) => n + (inMonth(day) ? c : 0), 0), top: d.perfumes.find((p) => p.id === flattered[0].id)?.name ?? '?' },
+    places: d.places.filter((p) => p.status === 'fait' && inMonth(p.doneAt)).map((p) => p.name),
     perfume: worn[0] && { name: d.perfumes.find((p) => p.id === worn[0].id)?.name ?? '?', days: worn[0].count, different: worn.length },
     money: money.done.length ? { spent: money.depenses, before: before || undefined, top: money.categories[0] } : undefined,
     medias: { films: finished.filter((x) => x.kind === 'film').length, series: finished.filter((x) => x.kind === 'serie').length, livres: finished.filter((x) => x.kind === 'livre').length, best },

@@ -10,8 +10,15 @@ import { EventForm } from './forms/EventForm'
 import { QuickTx } from './forms/TxForm'
 import { PerfumeOfDay } from './forms/PerfumeOfDay'
 import { ShareSettings } from './RequestsBanner'
+import { Tonight } from './forms/Tonight'
+import { WeatherSheet } from './forms/WeatherSheet'
+import { More, QuickDone, QuickShop } from './forms/More'
+import { ChoreForm, DebtForm, GiftForm, PaperForm } from './forms/PenseForms'
+import { PlaceForm } from './forms/PlaceForm'
 
-export interface FormProps { date: string; setDate: (d: string) => void; close: () => void }
+/** Valeurs proposées à l'ouverture (« On y va » d'un resto) */
+export interface Preset { title?: string; time?: string }
+export interface FormProps { date: string; setDate: (d: string) => void; close: () => void; preset?: Preset }
 interface AddAction {
   icon: string
   label: string
@@ -23,10 +30,20 @@ interface AddAction {
 
 export const ADD_ACTIONS = {
   tache: { icon: '✓', label: 'Tâche', color: '#8d8d86', on: ['home', 'calendar'], form: ({ date, setDate, close }) => <TaskForm pickDate date={date} setDate={setDate} onDone={close} /> },
-  perso: { icon: '🙋', label: 'Perso', color: '#30a46c', on: ['home', 'calendar'], form: ({ date, close }) => <EventForm editing={null} date={date} onDone={close} /> },
+  perso: { icon: '🙋', label: 'Perso', color: '#30a46c', on: ['home', 'calendar'], form: ({ date, close, preset }) => <EventForm editing={null} date={date} preset={preset} onDone={close} /> },
   conges: { icon: '🌴', label: 'Congé', color: '#f5a524', on: ['home', 'calendar'], form: ({ date, close }) => <LeaveRange date={date} onDone={close} /> },
   depense: { icon: '💸', label: 'Dépense', color: '#0090ff', on: ['home'], form: ({ date, close }) => <QuickTx date={date} onDone={close} /> },
   parfum: { icon: '🌸', label: 'Parfum', color: '#d6409f', on: ['home'], form: ({ close }) => <><h2>🌸 Parfum du jour</h2><PerfumeOfDay onDone={close} /></> },
+  plus: { icon: '＋', label: 'Plus', color: '#46a2b8', on: ['home'], form: () => <More /> },
+  achat: { icon: '🛒', label: 'Courses', color: '#7cb518', on: [], form: () => <QuickShop /> },
+  fait: { icon: '⏳', label: 'C’est fait', color: '#46a2b8', on: [], form: () => <QuickDone /> },
+  refaire: { icon: '⏳', label: 'À refaire', color: '#46a2b8', on: [], form: ({ close }) => <ChoreForm onDone={close} /> },
+  cadeau: { icon: '🎁', label: 'Cadeau', color: '#46a2b8', on: [], form: ({ close }) => <GiftForm onDone={close} /> },
+  dette: { icon: '🤝', label: 'Dette', color: '#46a2b8', on: [], form: ({ close }) => <DebtForm onDone={close} /> },
+  papier: { icon: '📄', label: 'Papier', color: '#46a2b8', on: [], form: ({ close }) => <PaperForm onDone={close} /> },
+  lieu: { icon: '🍽️', label: 'Lieu', color: '#ad7f58', on: [], form: ({ close }) => <PlaceForm onDone={close} /> },
+  soir: { icon: '🎲', label: 'Ce soir', color: '#8e4ec6', on: [], form: ({ close }) => <Tonight onDone={close} /> },
+  meteo: { icon: '⛅', label: 'Météo', color: '#0090ff', on: [], form: () => <WeatherSheet /> },
   partage: { icon: '🔗', label: 'Partage', color: '#3e63dd', on: [], form: () => <ShareSettings /> },
 } satisfies Record<string, AddAction>
 

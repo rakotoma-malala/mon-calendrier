@@ -8,21 +8,23 @@ import { EventForm } from './forms/EventForm'
 import { MeetingForm } from './forms/MeetingForm'
 import { parseMeetingItemId } from './work'
 import { findEvent } from './repeat'
+import { paperOf } from './pense'
+import { PaperForm } from './forms/PenseForms'
 
 // ---------------------------------------------------------------------------
 // Éditeur d'élément : seul endroit qui sait quel formulaire ouvrir pour un id
-// d'agenda (tâche Travail, événement perso) et qui affiche la feuille.
+// d'agenda (tâche Travail, événement perso, réunion, papier) et qui affiche la feuille.
 // ---------------------------------------------------------------------------
 
-import { ADD_ACTIONS, type NewKind } from './addActions'
+import { ADD_ACTIONS, type NewKind, type Preset } from './addActions'
 export type { NewKind }
-type Open = { id: string } | { kind: NewKind; date: string } | null
+type Open = { id: string } | { kind: NewKind; date: string; preset?: Preset } | null
 
 interface ItemEditor {
-  /** L'élément peut-il être modifié (tâche ou événement perso) ? */
+  /** L'élément peut-il être modifié (tâche, événement perso, réunion, papier) ? */
   editable: (id: string) => boolean
   open: (id: string) => void
-  create: (kind: NewKind, date?: string) => void
+  create: (kind: NewKind, date?: string, preset?: Preset) => void
 }
 
 const Ctx = createContext<ItemEditor | null>(null)
@@ -38,20 +40,21 @@ export function ItemEditorProvider({ children }: { children: ReactNode }) {
     return p && data.work.meetings.some((m) => m.id === p.id) ? p : null
   }
   const api: ItemEditor = {
-    editable: (id) => isEvent(id) || !!meeting(id) || data.tasks.some((t) => t.id === id),
+    editable: (id) => isEvent(id) || !!paperOf(data.papers, id) || !!meeting(id) || data.tasks.some((t) => t.id === id),
     open: (id) => {
       const t = data.tasks.find((x) => x.id === id)
       if (t) setDate(t.date)
-      if (t || isEvent(id) || meeting(id)) setCur({ id })
+      if (t || isEvent(id) || meeting(id) || paperOf(data.papers, id)) setCur({ id })
     },
-    create: (kind, d = today()) => { setDate(d); setCur({ kind, date: d }) },
+    create: (kind, d = today(), preset) => { setDate(d); setCur({ kind, date: d, preset }) },
   }
   const close = () => setCur(null)
   const form = !cur ? null
-    : 'kind' in cur ? ADD_ACTIONS[cur.kind].form({ date, setDate, close })
+    : 'kind' in cur ? ADD_ACTIONS[cur.kind].form({ date, setDate, close, preset: cur.preset })
     : task ? <TaskForm key={task.id} compact date={date} setDate={setDate} editing={task} onDone={close} />
     : isEvent(cur.id) ? <EventForm editing={cur.id} onDone={close} />
     : meeting(cur.id) ? <MeetingForm key={cur.id} meetingId={meeting(cur.id)!.id} date={meeting(cur.id)!.date} onDone={close} />
+    : paperOf(data.papers, cur.id) ? <PaperForm key={cur.id} editing={paperOf(data.papers, cur.id)} onDone={close} />
     : null
 
   return (

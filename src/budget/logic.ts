@@ -106,6 +106,9 @@ export function dailyLeft(m: { revenus: number; revPrevu: number; soldeFin: numb
   return { perDay: m.soldeFin / days, days, left: m.soldeFin }
 }
 
+/** « 12,50 » → 12.5 ; illisible → 0 */
+export const parseAmount = (s: string) => Math.abs(Number(s.replace(/\s/g, '').replace(',', '.'))) || 0
+
 /** Montant sans centimes, pour les moyennes et les bilans */
 export const euros0 = (n: number) => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
 

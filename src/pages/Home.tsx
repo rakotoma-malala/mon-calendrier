@@ -5,6 +5,9 @@ import Cartes from './home/Cartes'
 import Journee from './home/Journee'
 import { LiveBoard } from './home/LiveBoard'
 import { Radio } from './home/Radio'
+import { WeatherChip } from './home/WeatherChip'
+import { Shortcuts } from './home/Shortcuts'
+import { Reminders } from './home/Reminders'
 import { BackupReminder } from '../BackupReminder'
 import { RequestsBanner } from '../RequestsBanner'
 import { useStore } from '../store'
@@ -39,7 +42,7 @@ export default function Home() {
       <header className={`home-head${special ? ` special ${special.kind}` : ''}`}>
         <div>
           <h1 className="home-h1">{d.toLocaleDateString('fr-FR', { weekday: 'long' })} <b>{d.getDate()}</b></h1>
-          <p className="home-date">{d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</p>
+          <div className="home-sub"><p className="home-date">{d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</p><WeatherChip day={day} /></div>
         </div>
         <Radio day={day} special={special} />
         <div className="seg" role="tablist" aria-label="Vue de l’accueil">
@@ -54,6 +57,8 @@ export default function Home() {
       <BackupReminder />
       <RequestsBanner />
       <QuickAdd where="home" />
+      <Shortcuts />
+      <Reminders />
       {VIEWS.find((v) => v.id === view)!.el}
     </>
   )

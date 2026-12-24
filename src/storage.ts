@@ -13,6 +13,7 @@ export const COPY = 'mon-calendrier:copie:'
 const BROKEN = 'mon-calendrier:illisible'
 const LAST_EXPORT = 'mon-calendrier:dernier-export'
 const SNOOZE = 'mon-calendrier:rappel'
+const WEATHER = 'mon-calendrier:meteo'
 const KEEP = 3
 
 /** Faut-il rappeler de sauvegarder ? Jamais fait, ou il y a 15 jours et plus, sauf si repoussé */
@@ -71,6 +72,9 @@ export function dataStorage(given?: Box, today: () => string = () => dayKey(new 
     get lastExport() { return box().getItem(LAST_EXPORT) ?? undefined },
     get snoozedUntil() { return box().getItem(SNOOZE) ?? undefined },
     snooze(until: string) { tryPut(SNOOZE, until) },
+    /** Dernière météo lue (affichée tout de suite à l'ouverture) */
+    get weather(): unknown { try { return JSON.parse(box().getItem(WEATHER) ?? 'null') } catch { return null } },
+    saveWeather(x: unknown) { tryPut(WEATHER, JSON.stringify(x)) },
     exported() { tryPut(LAST_EXPORT, today()) },
   }
 }

@@ -5,8 +5,8 @@ import { Empty } from '../components'
 import { Icon } from '../icons'
 import { dayLabel, keyToDate, monthLabel, today } from '../dates'
 import type { Recurring, Transaction, TxKind } from '../types'
-import { TxForm, cats, newTx as makeTx, parseAmount } from '../forms/TxForm'
-import { dailyLeft, euros, euros0, EXPENSE_CATEGORIES, limitState, monthSummary, monthly } from '../budget/logic'
+import { TxForm, cats, newTx as makeTx } from '../forms/TxForm'
+import { parseAmount, dailyLeft, euros, euros0, EXPENSE_CATEGORIES, limitState, monthSummary, monthly } from '../budget/logic'
 
 type Tab = 'mois' | 'recurrents'
 const FREQ = { mensuel: 'Tous les mois', hebdo: 'Toutes les semaines', annuel: 'Tous les ans', dates: 'Dates au choix (jours différents)' } as const

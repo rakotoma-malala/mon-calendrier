@@ -1,11 +1,12 @@
 // ---------------------------------------------------------------------------
-// Collections perso (médias, jeux, Lego, parfums) : la seule façon d'y ajouter,
+// Collections perso (médias, jeux, Lego, parfums, garde-robe, lieux, pense-bête) : la seule façon d'y ajouter,
 // modifier ou supprimer une fiche. Règles pures testées, hook pour les pages.
 // ---------------------------------------------------------------------------
 import { uid, useStore } from './store'
-import type { AppData } from './types'
+import type { AppData, Chore } from './types'
+import { doneOn } from './pense'
 
-type CollectionKey = 'medias' | 'games' | 'legos' | 'perfumes'
+type CollectionKey = 'medias' | 'games' | 'legos' | 'perfumes' | 'wears' | 'places' | 'chores' | 'papers' | 'gifts' | 'debts'
 type Item<K extends CollectionKey> = AppData[K][number]
 
 export const collectionOps = {
@@ -15,7 +16,10 @@ export const collectionOps = {
   remove: <T extends { id: string }>(list: T[], id: string) => list.filter((y) => y.id !== id),
 }
 
-const REMOVED: Record<CollectionKey, string> = { medias: 'Titre supprimé', games: 'Jeu supprimé', legos: 'Set supprimé', perfumes: 'Parfum supprimé' }
+const REMOVED: Record<CollectionKey, string> = {
+  medias: 'Titre supprimé', games: 'Jeu supprimé', legos: 'Set supprimé', perfumes: 'Parfum supprimé',
+  wears: 'Pièce supprimée', places: 'Lieu supprimé', chores: 'Rappel supprimé', papers: 'Papier supprimé', gifts: 'Idée supprimée', debts: 'Ligne supprimée',
+}
 
 export function useCollection<K extends CollectionKey>(key: K) {
   const { data, update } = useStore()
@@ -28,4 +32,10 @@ export function useCollection<K extends CollectionKey>(key: K) {
     patch: (id: string, p: Partial<Item<K>>) => set((l) => collectionOps.patch(l, id, p)),
     remove: (id: string) => set((l) => collectionOps.remove(l, id), REMOVED[key]),
   }
+}
+
+/** « C'est fait » sur une chose à refaire (accueil, pense-bête, bouton Plus), avec « Annuler » */
+export function useChoreDone() {
+  const { update } = useStore()
+  return (c: Chore, day: string) => update((d) => ({ ...d, chores: collectionOps.patch(d.chores, c.id, { done: doneOn(c, day) }) }), `${c.name} : fait`)
 }

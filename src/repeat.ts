@@ -3,13 +3,12 @@
 // « fois » calculées ici. Une fois modifiée à part devient un événement normal, et son jour passe dans `skip`.
 // ---------------------------------------------------------------------------
 import type { Repeat, UserEvent } from './types'
-import { addDays, dayInMonth, dayKey, keyToDate } from './dates'
+import { addDays, dayInMonth, dayKey, daysBetween as diffDays, keyToDate } from './dates'
 
 export const REPEATS: Record<Repeat, string> = {
   semaine: 'Toutes les semaines', quinzaine: 'Une semaine sur deux', mois: 'Tous les mois', an: 'Tous les ans (anniversaire)',
 }
 
-const diffDays = (a: string, b: string) => Math.round((keyToDate(b).getTime() - keyToDate(a).getTime()) / 86400e3)
 /** Même heure locale, `n` jours plus tard (le changement d'heure ne décale rien) */
 export const shiftIso = (iso: string, n: number) => addDays(new Date(iso), n).toISOString()
 

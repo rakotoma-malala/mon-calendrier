@@ -31,3 +31,16 @@ export const dayInMonth = (y: number, m: number, d: number) => {
   return dayKey(new Date(first.getFullYear(), first.getMonth(), Math.min(d, last)))
 }
 export const keyToDate = (k: string) => new Date(`${k}T00:00:00`)
+
+/** Nombre de jours de `a` à `b` (AAAA-MM-JJ) */
+export const daysBetween = (a: string, b: string) => Math.round((keyToDate(b).getTime() - keyToDate(a).getTime()) / 86400e3)
+/** « 3 jours », « 5 semaines », « 4 mois », « 2 ans » */
+export function span(days: number) {
+  const n = Math.abs(days)
+  const [k, unit] = n < 14 ? [n, 'jour'] : n < 60 ? [Math.round(n / 7), 'semaine'] : n < 330 ? [Math.round(n / 30.4), 'mois'] : [Math.max(1, Math.round(n / 365)), 'an']
+  return `${k} ${unit}${k > 1 && unit !== 'mois' ? 's' : ''}`
+}
+/** « aujourd’hui », « hier », « il y a 5 semaines » */
+export const since = (day: string, now: string) => { const n = daysBetween(day, now); return n <= 0 ? 'aujourd’hui' : n === 1 ? 'hier' : `il y a ${span(n)}` }
+/** « aujourd’hui », « demain », « dans 3 mois » */
+export const until = (day: string, now: string) => { const n = daysBetween(now, day); return n === 0 ? 'aujourd’hui' : n === 1 ? 'demain' : n < 0 ? since(day, now) : `dans ${span(n)}` }

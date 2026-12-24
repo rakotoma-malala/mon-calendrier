@@ -1,6 +1,6 @@
 import type { AppData } from './types'
 
-const LISTS = ['events', 'tasks', 'medias', 'games', 'perfumes', 'legos', 'transactions', 'recurrings'] as const
+const LISTS = ['events', 'tasks', 'medias', 'games', 'perfumes', 'legos', 'transactions', 'recurrings', 'wears', 'places', 'chores', 'papers', 'gifts', 'debts', 'shopping'] as const
 
 /**
  * Annulation d'une suppression : remet seulement ce que le changement `before` → `after` a retiré ou

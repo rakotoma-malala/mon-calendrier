@@ -21,12 +21,13 @@ export default function MonthRecap() {
   const diff = r.money?.before ? Math.round((r.money.spent / r.money.before - 1) * 100) : undefined
 
   const cards = [
-    r.perfume && { k: 'parfum', c: '#d6409f', big: r.perfume.name, text: `Parfum du mois, porté ${r.perfume.days} jour${s(r.perfume.days)}${r.perfume.different > 1 ? ` sur ${r.perfume.different} parfums différents` : ''}` },
+    r.perfume && { k: 'parfum', c: '#d6409f', big: r.perfume.name, text: `Parfum du mois, porté ${r.perfume.days} jour${s(r.perfume.days)}${r.perfume.different > 1 ? ` sur ${r.perfume.different} parfums différents` : ''}${r.compliments ? `. ${r.compliments.count} compliment${s(r.compliments.count)}, surtout avec ${r.compliments.top}` : ''}` },
     r.psg && { k: 'psg', c: '#3e63dd', big: `${r.psg.v}V\u00a0${r.psg.n}N\u00a0${r.psg.d}D`, text: `Le PSG : ${r.psg.gf} but${s(r.psg.gf)} marqué${s(r.psg.gf)}, ${r.psg.ga} encaissé${s(r.psg.ga)}` },
     r.money && { k: 'budget', c: '#0090ff', big: euros0(r.money.spent), text: [`Dépensé`, r.money.top && `surtout en ${r.money.top.name} (${euros0(r.money.top.total)})`, diff !== undefined && (month < day.slice(0, 7) ? `${diff > 0 ? '+' : ''}${diff} % par rapport au mois d’avant` : undefined)].filter(Boolean).join(', ') },
     r.outings.total > 0 && { k: 'sorties', c: '#30a46c', big: String(r.outings.total), text: `Sortie${s(r.outings.total)}${r.outings.rdv ? `, dont ${r.outings.rdv} RDV pris depuis ton lien` : ''}` },
     seen > 0 && { k: 'medias', c: '#f76b15', big: String(seen), text: [films && `${films} film${s(films)}`, series && `${series} série${s(series)}`, livres && `${livres} livre${s(livres)}`].filter(Boolean).join(', ') + ` terminé${s(seen)}${best ? `. Préféré : ${best.title} ${'★'.repeat(best.rating!)}` : ''}` },
     r.games.length > 0 && { k: 'jeux', c: '#12a594', big: r.games.length === 1 ? r.games[0] : String(r.games.length), text: r.games.length === 1 ? 'Jeu terminé' : `Jeux terminés : ${r.games.join(', ')}` },
+    r.places.length > 0 && { k: 'lieux', c: '#ad7f58', big: r.places.length === 1 ? r.places[0] : String(r.places.length), text: r.places.length === 1 ? 'Nouveau lieu testé' : `Nouveaux lieux : ${r.places.join(', ')}` },
     r.tasks > 0 && { k: 'travail', c: '#8d8d86', big: String(r.tasks), text: `Tâche${s(r.tasks)} de travail faite${s(r.tasks)}` },
   ].filter((x) => !!x)
 

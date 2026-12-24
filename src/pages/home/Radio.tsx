@@ -9,6 +9,8 @@ import { holidayOf, statusOf } from '../../work'
 import { tally } from '../../tasks'
 import { findEvent } from '../../repeat'
 import { radioLine } from '../../radio'
+import { useWeather } from '../../useWeather'
+import { rainToday } from '../../weather'
 import { nb } from '../../fun'
 import type { SpecialDay } from '../../special'
 import type { AgendaDay } from '../../agenda'
@@ -24,12 +26,14 @@ export function Radio({ day, special }: { day: string; special: SpecialDay | nul
   const left = all.filter((i) => at(i) >= now && !data.tasks.find((t) => t.id === i.id)?.done)
   const { todo, total } = tally(data.tasks, day)
   const status = statusOf(data.work, day)
+  const { weather: w } = useWeather()
   const text = radioLine({
     day, hour: now.getHours(), total: all.length, left: left.map((i) => ({ title: bareTitle(i.title), time: time(at(i)) })),
     tasks: { todo, done: total - todo }, special,
     work: status === 'bureau' || status === 'tt' ? status : status || holidayOf(day) ? 'conge' : 'repos',
     birthdays: today.allDay.filter((i) => findEvent(data.events, i.id)?.event.repeat === 'an').map((i) => i.title),
     tomorrow: mine(agenda.day(dayKey(addDays(keyToDate(day), 1)))).length,
+    weather: w && { rain: rainToday(w, day, now.getHours()), max: w.days.find((d) => d.day === day)?.max },
   }, taps)
   return <button type="button" className="radio" onClick={() => setTaps(taps + 1)}><span aria-hidden="true">📻</span><q>{nb(text).replace(/'/g, '’')}</q></button>
 }

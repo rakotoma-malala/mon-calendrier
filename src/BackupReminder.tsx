@@ -1,7 +1,7 @@
 // Rappel de sauvegarde sur l'accueil : toutes les données sont sur ce téléphone seulement.
 import { useState } from 'react'
 import { exportData, storage, useStore } from './store'
-import { addDays, dayKey, keyToDate, today } from './dates'
+import { addDays, dayKey, daysBetween, today } from './dates'
 import { backupDue } from './storage'
 
 export function BackupReminder() {
@@ -9,7 +9,7 @@ export function BackupReminder() {
   const [, refresh] = useState(0)
   const used = data.events.length + data.tasks.length + data.transactions.length + data.perfumes.length > 0
   if (!used || !backupDue(storage.lastExport, storage.snoozedUntil, today())) return null
-  const days = storage.lastExport && Math.round((keyToDate(today()).getTime() - keyToDate(storage.lastExport).getTime()) / 86400e3)
+  const days = storage.lastExport && daysBetween(storage.lastExport, today())
   const again = () => refresh((n) => n + 1)
   return (
     <section className="card backup">

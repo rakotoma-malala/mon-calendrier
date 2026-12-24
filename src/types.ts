@@ -1,4 +1,4 @@
-export type SectionId = 'foot' | 'esport' | 'moto' | 'medias' | 'jeux' | 'parfum' | 'lego' | 'budget' | 'sorties' | 'travail'
+export type SectionId = 'foot' | 'esport' | 'moto' | 'medias' | 'jeux' | 'parfum' | 'style' | 'lego' | 'budget' | 'sorties' | 'travail' | 'courses' | 'pense' | 'lieux'
 
 export interface Section {
   id: SectionId
@@ -101,8 +101,79 @@ export interface Perfume {
   /** Flacon terminé, et est-ce que je le rachète */
   finished?: { date: string; rebuy: 'oui' | 'non' | 'peut-etre' }
   size?: string // "100 ml", "décant 10 ml"
+  price?: number // prix payé, en euros
   addedAt: string
 }
+
+/** Pièce de la garde-robe (sneakers, vêtements) */
+export type WearKind = 'sneakers' | 'veste' | 'haut' | 'bas' | 'accessoire'
+export interface Wear {
+  id: string
+  name: string
+  brand?: string
+  kind: WearKind
+  price?: number
+  addedAt: string
+}
+
+/** Resto ou lieu à tester / déjà fait */
+export type PlaceKind = 'resto' | 'cafe' | 'bar' | 'sortie'
+export interface Place {
+  id: string
+  name: string
+  kind: PlaceKind
+  where?: string
+  status: 'a-tester' | 'fait'
+  rating?: number // 1–5
+  review?: string
+  doneAt?: string // AAAA-MM-JJ
+  addedAt: string
+}
+
+/** « Ça fait combien de temps ? » : chose à refaire de temps en temps */
+export interface Chore {
+  id: string
+  name: string
+  /** À refaire tous les … jours (absent = juste noter la dernière fois) */
+  every?: number
+  /** Jours où c'est fait (AAAA-MM-JJ), du plus ancien au plus récent */
+  done: string[]
+}
+
+/** Papier, garantie, assurance, engagement : une date à ne pas rater */
+export interface Paper {
+  id: string
+  name: string
+  due: string // AAAA-MM-JJ
+  /** Prévenir combien de jours avant */
+  before: number
+  note?: string
+}
+
+export interface Gift {
+  id: string
+  who: string
+  idea: string
+  price?: number
+  addedAt: string
+  givenAt?: string // AAAA-MM-JJ
+}
+
+export interface Debt {
+  id: string
+  who: string
+  amount: number
+  /** true = c'est moi qui dois */
+  mine: boolean
+  what?: string
+  date: string // AAAA-MM-JJ
+  settledAt?: string // AAAA-MM-JJ
+}
+
+export interface ShopItem { id: string; name: string; done?: boolean }
+
+/** Ville de la météo */
+export interface City { name: string; lat: number; lon: number }
 
 export interface AppData {
   version: 1
@@ -119,6 +190,20 @@ export interface AppData {
   legos: Lego[]
   transactions: Transaction[]
   recurrings: Recurring[]
+  wears: Wear[]
+  /** Tenue du jour : AAAA-MM-JJ → ids joints par « + » (même format que perfumeLog) */
+  wearLog: Record<string, string>
+  /** Compliments reçus sur le parfum : AAAA-MM-JJ → combien */
+  compliments: Record<string, number>
+  places: Place[]
+  chores: Chore[]
+  papers: Paper[]
+  gifts: Gift[]
+  debts: Debt[]
+  shopping: ShopItem[]
+  /** Achats habituels : nom → nombre de fois acheté */
+  usuals: Record<string, number>
+  city?: City
   /** Plafond de dépenses par mois : catégorie → euros */
   limits: Record<string, number>
   /** Meilleur départ au jeu des 5 feux (ms) */

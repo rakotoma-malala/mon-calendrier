@@ -15,12 +15,20 @@ import Jeux from './Jeux'
 import Parfums from './Parfums'
 import Lego from './Lego'
 import Budget from './Budget'
+import Style from './Style'
+import Courses from './Courses'
+import Pense from './Pense'
+import Lieux from './Lieux'
 
 function Page({ id }: { id: SectionId }) {
   switch (id) {
     case 'medias': return <Medias />
     case 'jeux': return <Jeux />
     case 'parfum': return <Parfums />
+    case 'style': return <Style />
+    case 'courses': return <Courses />
+    case 'pense': return <Pense />
+    case 'lieux': return <Lieux />
     case 'lego': return <Lego />
     case 'budget': return <Budget />
     case 'sorties': return <Sorties />
@@ -43,7 +51,7 @@ function Results({ text }: { text: string }) {
         const s = sectionById(f.section)
         return (
           <li key={f.section + f.id}>
-            <button className="found" style={{ '--c': s.color } as React.CSSProperties} onClick={() => (editor.editable(f.id) ? editor.open(f.id) : openSection(f.section))}>
+            <button className="found" style={{ '--c': s.color } as React.CSSProperties} onClick={() => (editor.editable(f.id) ? editor.open(f.id) : openSection(f.section, f.sub))}>
               <span>{f.title}</span>
               <small className="muted">{[`${s.emoji} ${s.label}`, f.date && shortDate(f.date), f.detail].filter(Boolean).join(' · ')}</small>
             </button>

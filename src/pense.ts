@@ -1,0 +1,111 @@
+// ---------------------------------------------------------------------------
+// Pense-bête : choses à refaire, papiers, cadeaux, dettes. Règles pures (testées), et la liste de ce qui
+// remonte sur l'accueil (`reminders`). Écriture : `useCollection`.
+// ---------------------------------------------------------------------------
+import type { AgendaItem } from './agenda'
+import type { AppData, Chore, Debt, Gift, Paper, UserEvent } from './types'
+import { addDays, dayKey, daysBetween, keyToDate, since, span, until } from './dates'
+import { repeatDays } from './repeat'
+
+const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+
+// --- « Ça fait combien de temps ? » ---------------------------------------
+
+export const CHORE_IDEAS: [name: string, every: number][] = [
+  ['💇 Coiffeur', 35], ['🛏️ Changer les draps', 14], ['🪥 Brosse à dents', 90], ['🦷 Dentiste', 365], ['🧺 Laver les serviettes', 7], ['👟 Nettoyer les sneakers', 30], ['👓 Ophtalmo', 730],
+]
+export const EVERY: [days: number, label: string][] = [
+  [7, 'toutes les semaines'], [14, 'toutes les 2 semaines'], [21, 'toutes les 3 semaines'], [30, 'tous les mois'], [35, 'toutes les 5 semaines'], [60, 'tous les 2 mois'],
+  [90, 'tous les 3 mois'], [180, 'tous les 6 mois'], [365, 'tous les ans'], [730, 'tous les 2 ans'],
+]
+
+export function choreState(c: Chore, day: string) {
+  const last = c.done.at(-1)
+  const left = last && c.every ? c.every - daysBetween(last, day) : undefined
+  // Rythme réel, dès 3 fois notées
+  const pace = c.done.length >= 3 ? Math.round(daysBetween(c.done[0], last!) / (c.done.length - 1)) : undefined
+  return {
+    last, due: left !== undefined && left <= 0, left,
+    label: last ? since(last, day) : 'jamais noté',
+    next: left === undefined ? undefined : left > 0 ? `à refaire dans ${span(left)}` : left === 0 ? 'c’est le moment' : `${span(left)} de retard`,
+    pace: pace ? `en moyenne ${span(pace)} entre deux` : undefined,
+  }
+}
+/** Note un jour fait (une fois par jour), 30 dernières fois gardées */
+export const doneOn = (c: Chore, day: string): string[] => [...new Set([...c.done, day])].sort().slice(-30)
+
+// --- Papiers et échéances --------------------------------------------------
+
+/** Type → prévenir combien de jours avant (refaire un passeport prend des mois) */
+export const PAPER_IDEAS: [name: string, before: number][] = [
+  ['Passeport', 180], ['Carte d’identité', 180], ['Assurance', 60], ['Fin d’engagement', 30], ['Garantie', 30], ['Contrôle technique', 30],
+]
+export const BEFORE: [days: number, label: string][] = [[7, '1 semaine avant'], [30, '1 mois avant'], [60, '2 mois avant'], [90, '3 mois avant'], [180, '6 mois avant']]
+
+export function paperState(p: Paper, day: string) {
+  const left = daysBetween(day, p.due)
+  return { left, soon: left <= p.before, late: left < 0, label: left < 0 ? `passé ${since(p.due, day)}` : until(p.due, day) }
+}
+/** Papier derrière un élément d'agenda (`paper-<id>`) */
+export const paperOf = (papers: Paper[], itemId: string) => papers.find((p) => `paper-${p.id}` === itemId)
+
+/** Dans l'agenda : le jour de l'échéance, toute la journée, jamais publié */
+export const paperItems = (papers: Paper[]): AgendaItem[] =>
+  papers.map((p) => ({ id: `paper-${p.id}`, section: 'pense', title: `📄 ${p.name}`, start: new Date(`${p.due}T00:00`).toISOString(), allDay: true, detail: ['Échéance', p.note].filter(Boolean).join(' · ') }))
+
+// --- Cadeaux ---------------------------------------------------------------
+
+const BIRTHDAY = /anniv|🎂/i
+/** « Anniversaire de Léa » → « Léa » */
+export const personOf = (title: string) => title.replace(/🎂/gu, '').replace(/^\s*anniv(ersaire)?['’.]?\s*(de la |de l['’]|du |des |de |d['’])?/i, '').trim()
+
+export interface Birthday { id: string; title: string; who: string; day: string; days: number }
+/** Prochains anniversaires (événements perso qui reviennent tous les ans), du plus proche au plus loin */
+export function birthdays(events: UserEvent[], day: string): Birthday[] {
+  const end = dayKey(addDays(keyToDate(day), 366))
+  return events.filter((e) => e.repeat === 'an' && (e.allDay || BIRTHDAY.test(e.title))).flatMap((e) => {
+    const next = repeatDays(e, day, end)[0]
+    return next ? [{ id: e.id, title: e.title, who: personOf(e.title), day: next, days: daysBetween(day, next) }] : []
+  }).sort((a, b) => a.days - b.days)
+}
+/** Chaque mot du prénom noté se retrouve dans l'anniversaire (« Léa » ↔ « Anniversaire de Léa M. ») */
+export function isFor(who: string, title: string) {
+  const words = plain(title).split(/[^\p{L}\p{N}]+/u), mine = plain(who).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+  return mine.length > 0 && mine.every((w) => words.includes(w))
+}
+/** Anniversaire à créer pour quelqu'un (l'année n'a pas d'importance) */
+export const birthdayEvent = (id: string, who: string, day: string): UserEvent => ({
+  id, section: 'sorties', title: `🎂 Anniversaire ${who.trim()}`, repeat: 'an', allDay: true,
+  start: new Date(`${day}T00:00`).toISOString(), end: new Date(`${day}T23:59`).toISOString(),
+})
+
+// --- Qui doit quoi ---------------------------------------------------------
+
+export const debtLabel = (d: Pick<Debt, 'who' | 'mine'>) => (d.mine ? `Tu dois à ${d.who}` : `${d.who} te doit`)
+/** Total des lignes pas encore remboursées, dans chaque sens */
+export const debtTotals = (debts: Debt[]) => {
+  const open = debts.filter((d) => !d.settledAt)
+  const sum = (mine: boolean) => open.filter((d) => d.mine === mine).reduce((n, d) => n + d.amount, 0)
+  return { toMe: sum(false), byMe: sum(true) }
+}
+
+// --- Ce qui remonte sur l'accueil -----------------------------------------
+
+export interface Reminder { id: string; kind: 'refaire' | 'papiers' | 'cadeaux'; title: string; detail: string; late?: boolean }
+
+export function reminders(d: Pick<AppData, 'chores' | 'papers' | 'gifts' | 'events'>, day: string): Reminder[] {
+  const gift = (b: Birthday): Reminder[] => {
+    const mine = d.gifts.filter((g: Gift) => isFor(g.who, b.title))
+    // Cadeau déjà offert ces dernières semaines : plus rien à rappeler
+    if (b.days > 14 || (!BIRTHDAY.test(b.title) && !mine.length) || mine.some((g) => g.givenAt && daysBetween(g.givenAt, day) <= 45)) return []
+    const ideas = mine.filter((g) => !g.givenAt).map((g) => g.idea)
+    return [{ id: b.id, kind: 'cadeaux', title: `🎁 ${b.title.replace(/🎂\s*/gu, '')} ${until(b.day, day)}`, detail: ideas.length ? `Tes idées : ${ideas.join(', ')}` : 'Aucune idée notée pour l’instant' }]
+  }
+  return [
+    ...d.papers.map((p) => ({ p, s: paperState(p, day) })).filter((x) => x.s.soon).sort((a, b) => a.s.left - b.s.left)
+      .map(({ p, s }): Reminder => ({ id: p.id, kind: 'papiers', title: `📄 ${p.name}`, detail: s.late ? `Date passée ${since(p.due, day)}` : `Échéance ${s.label}`, late: s.late })),
+    ...birthdays(d.events, day).flatMap(gift),
+    ...d.chores.map((c) => ({ c, s: choreState(c, day) })).filter((x) => x.s.due).sort((a, b) => a.s.left! - b.s.left!)
+      .map(({ c, s }): Reminder => ({ id: c.id, kind: 'refaire', title: c.name, detail: `Dernière fois ${s.label}` })),
+  ]
+}

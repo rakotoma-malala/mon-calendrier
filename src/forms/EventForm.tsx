@@ -14,15 +14,15 @@ const plus = (v: string, ms: number) => local(new Date(new Date(v).getTime() + m
  * seule fois d'un événement qui se répète : le choix « cette fois / toutes les fois » apparaît alors).
  * À remonter avec une `key` différente quand `editing` change.
  */
-export function EventForm({ editing, onDone, date }: { editing: string | null; onDone: (id: null) => void; date?: string }) {
+export function EventForm({ editing, onDone, date, preset }: { editing: string | null; onDone: (id: null) => void; date?: string; preset?: { title?: string; time?: string } }) {
   const { data, update } = useStore()
   const hit = editing ? findEvent(data.events, editing) : undefined
   /** Jour de la fois touchée, si l'événement se répète */
   const day = hit?.event.repeat ? hit.day : undefined
   const old = hit && (day ? { ...occurrenceOf(hit.event, day), id: hit.event.id } : hit.event)
   /** Début proposé : maintenant, ou à la même heure le jour choisi */
-  const initial = () => (old ? local(new Date(old.start)) : date ? `${date}${local().slice(10)}` : local())
-  const [title, setTitle] = useState(old?.title ?? '')
+  const initial = () => (old ? local(new Date(old.start)) : date ? `${date}${preset?.time ? `T${preset.time}` : local().slice(10)}` : local())
+  const [title, setTitle] = useState(old?.title ?? preset?.title ?? '')
   const [allDay, setAllDay] = useState(!!old?.allDay)
   const [start, setStart] = useState(initial)
   const [end, setEnd] = useState(old?.end ? local(new Date(old.end)) : '')

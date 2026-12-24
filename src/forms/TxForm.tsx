@@ -2,10 +2,9 @@ import { useState } from 'react'
 import { uid, useStore } from '../store'
 import type { Transaction, TxKind } from '../types'
 import { useBudget } from '../budget/budget'
-import { EXPENSE_CATEGORIES, guessCategory, INCOME_SOURCES } from '../budget/logic'
+import { EXPENSE_CATEGORIES, guessCategory, INCOME_SOURCES, parseAmount } from '../budget/logic'
 
 export const cats = (k: TxKind) => (k === 'depense' ? EXPENSE_CATEGORIES : INCOME_SOURCES)
-export const parseAmount = (s: string) => Math.abs(Number(s.replace(/\s/g, '').replace(',', '.'))) || 0
 export const newTx = (kind: TxKind, date: string): Transaction => ({ id: uid(), date, kind, amount: 0, label: '', category: cats(kind)[0] })
 
 /** Dépense ou revenu : saisie / modification */

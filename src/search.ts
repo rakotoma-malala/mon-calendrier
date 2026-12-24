@@ -9,6 +9,8 @@ import { repeatLabel } from './repeat'
 export interface Found {
   id: string
   section: SectionId
+  /** Onglet de la section où se trouve la ligne */
+  sub?: string
   title: string
   detail?: string
   /** Date de la ligne (AAAA-MM-JJ…), pour l'affichage et le tri */
@@ -28,6 +30,13 @@ function* rows(d: AppData, sports: SportEvent[]): Generator<Found & { more?: str
   for (const m of d.medias) yield { id: m.id, section: 'medias', title: m.title, detail: join(m.year ? String(m.year) : undefined, m.progress, m.review) }
   for (const g of d.games) yield { id: g.id, section: 'jeux', title: g.title, detail: join(g.platform, g.progress, g.review) }
   for (const l of d.legos) yield { id: l.id, section: 'lego', title: l.name, detail: join(l.setNumber && `#${l.setNumber}`, l.theme, l.note) }
+  for (const w of d.wears) yield { id: w.id, section: 'style', title: w.name, detail: w.brand }
+  for (const p of d.places) yield { id: p.id, section: 'lieux', title: p.name, detail: join(p.where, p.status === 'fait' ? 'déjà fait' : 'à tester', p.review) }
+  for (const c of d.chores) yield { id: c.id, section: 'pense', sub: 'refaire', title: `⏳ ${c.name}`, detail: 'Dernière fois', date: c.done.at(-1) }
+  for (const p of d.papers) yield { id: `paper-${p.id}`, section: 'pense', sub: 'papiers', title: `📄 ${p.name}`, detail: p.note, date: p.due }
+  for (const g of d.gifts) yield { id: g.id, section: 'pense', sub: 'cadeaux', title: `🎁 ${g.idea}`, detail: join(`pour ${g.who}`, g.givenAt && 'offert') }
+  for (const x of d.debts) yield { id: x.id, section: 'pense', sub: 'dettes', title: `🤝 ${x.who}`, detail: join(`${x.mine ? 'tu dois' : 'te doit'} ${euros(x.amount)}`, x.what, x.settledAt && 'remboursé'), date: x.date }
+  for (const s of d.shopping) yield { id: s.id, section: 'courses', title: s.name, detail: 'Liste de courses' }
   for (const s of sports) yield { id: s.id, section: s.section, title: s.title, detail: join(s.tag, s.competition, s.result), date: s.start }
 }
 

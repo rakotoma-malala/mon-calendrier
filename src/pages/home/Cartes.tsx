@@ -9,6 +9,7 @@ import { dailyLeft, euros0, monthSummary } from '../../budget/logic'
 import { useMinute } from '../../clock'
 import { useNav } from '../../nav'
 import { at, sameDay, time } from './shared'
+import { reminders } from '../../pense'
 
 const when = (d: Date) =>
   sameDay(d, new Date()) ? `Aujourd’hui ${time(d)}` : `${d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })} · ${time(d)}`
@@ -50,6 +51,24 @@ export default function Cartes() {
             body = m.done.length
               ? <span className="tile-main">{euros0(solde)}<small>{day && day.left > 0 ? `${euros0(Math.floor(day.perDay))} par jour d’ici fin du mois` : `${euros0(dep)} dépensés ce mois`}</small></span>
               : <span className="tile-main muted">Rien ce mois</span>
+          } else if (s.id === 'courses') {
+            const left = data.shopping.filter((x) => !x.done)
+            body = left.length
+              ? <span className="tile-main">{left.length} à acheter<small>{left.slice(0, 3).map((x) => x.name).join(', ')}</small></span>
+              : <span className="tile-main muted">Rien à acheter</span>
+          } else if (s.id === 'pense') {
+            const l = reminders(data, today())
+            body = l.length
+              ? <span className="tile-main">{l[0].title}<small>{l[0].detail}</small></span>
+              : <span className="tile-main muted">Rien à ne pas oublier</span>
+          } else if (s.id === 'lieux') {
+            const l = data.places.filter((p) => p.status === 'a-tester')
+            body = l.length
+              ? <span className="tile-main">{l.length} à tester<small>{l.at(-1)!.name}</small></span>
+              : <span className="tile-main muted">Aucun lieu à tester</span>
+          } else if (s.id === 'style') {
+            const w = (wornOn(data.wearLog, today()) ?? []).map((id) => data.wears.find((x) => x.id === id)?.name).filter(Boolean)
+            body = <span className={`tile-main${w.length ? '' : ' muted'}`}>{w.length ? w.join(' + ') : data.wears.length ? 'Pas encore noté' : 'Aucune pièce'}</span>
           } else if (s.id === 'lego') {
             const todo = data.legos.filter((l) => l.status === 'a-construire' || l.status === 'en-cours')
             body = todo.length

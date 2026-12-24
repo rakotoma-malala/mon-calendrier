@@ -6,10 +6,10 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { SectionId } from './types'
 
 export type TabId = 'home' | 'cal' | 'sec' | 'recap'
-interface Place { tab: TabId; section?: SectionId; pushed?: boolean }
+interface Place { tab: TabId; section?: SectionId; /** Onglet à ouvrir dans la section */ sub?: string; pushed?: boolean }
 interface Nav extends Place {
   go: (tab: TabId) => void
-  openSection: (id: SectionId) => void
+  openSection: (id: SectionId, sub?: string) => void
   back: () => void
 }
 
@@ -34,7 +34,7 @@ export function NavProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider value={{
       ...place,
       go: (tab) => show({ tab }),
-      openSection: (section) => show({ tab: 'sec', section, pushed: true }),
+      openSection: (section, sub) => show({ tab: 'sec', section, sub, pushed: true }),
       back: () => (place.pushed ? history.back() : show({ tab: 'sec' })),
     }}>{children}</Ctx.Provider>
   )

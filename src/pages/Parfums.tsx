@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useCollection } from '../collections'
 import { uid, useStore } from '../store'
-import { Empty } from '../components'
+import { Empty, PriceInput } from '../components'
+import { euros } from '../budget/logic'
 import { keyToDate, today } from '../dates'
 import type { Perfume } from '../types'
 import { dataFile } from '../dataFile'
 import { PerfumeOfDay } from '../forms/PerfumeOfDay'
-import { bySeason, frequency, topLayerings, wornOn, type Season } from '../perfumes/log'
+import { bySeason, complimentRank, frequency, pricePerWear, topLayerings, wornOn, type Season } from '../perfumes/log'
 import { exactMatch, fillEmptyNotes, fromCatalog, norm, planImport, type CatalogEntry, type ImportEntry } from '../perfumes/reconcile'
 
 const SEASONS = ['Printemps', 'Été', 'Automne', 'Hiver']
@@ -87,6 +88,7 @@ function Editor({ initial, catalog, onSave, onCancel, onDelete }: { initial: Per
       <input value={p.brand} onChange={(e) => set({ brand: e.target.value })} placeholder="Marque (ex. Dior)" />
       <input value={p.perfumers ?? ''} onChange={(e) => set({ perfumers: e.target.value })} placeholder="Nez / parfumeur(s) (ex. François Demachy)" />
       {p.list === 'collection' && <input value={p.size ?? ''} onChange={(e) => set({ size: e.target.value })} placeholder="Taille (ex. 100 ml, 50 ml, 5 ml, échantillon)" />}
+      {p.list === 'collection' && <PriceInput value={p.price} onChange={(price) => set({ price })} placeholder="Prix payé en € (pour le prix par porté)" />}
       <textarea value={p.description ?? ''} onChange={(e) => set({ description: e.target.value })} placeholder="Petite description (ton ressenti, le style…)" />
       <input value={p.notes.top} onChange={(e) => note('top', e.target.value)} placeholder="Notes de tête (ex. bergamote, poivre)" />
       <input value={p.notes.heart} onChange={(e) => note('heart', e.target.value)} placeholder="Notes de cœur (ex. lavande, iris)" />
@@ -110,7 +112,7 @@ function Card({ p, onEdit, extra }: { p: Perfume; onEdit: () => void; extra?: Re
       <span className={`perfume-ph ${SEASON[p.seasons[0] as Season]?.[1] ?? ''}`} aria-hidden="true">🌸</span>
       <div className="perfume-body">
         <strong>{p.name}</strong>
-        <span className="muted">{[p.brand, p.size].filter(Boolean).join(' · ')}</span>
+        <span className="muted">{[p.brand, p.size, p.price && euros(p.price)].filter(Boolean).join(' · ')}</span>
         {p.perfumers && <span className="muted">👃 {p.perfumers}</span>}
         {p.description ? <p>{p.description}</p> : !p.notes.top && !p.notes.heart && <p className="muted">Notes à compléter (Modifier).</p>}
         {notes.map(([k, v]) => <span key={k} className="note"><b>{k}</b> {v}</span>)}
@@ -216,10 +218,18 @@ export default function Parfums() {
           <li key={id} className="freq"><span className="grow">{nameOf(id)}</span><span className="freq-bar"><i style={{ width: `${(count / max) * 100}%` }} /></span><b>{count} j</b></li>
         )
         const layers = topLayerings(data.perfumeLog)
+        const praised = complimentRank(data.perfumeLog, data.compliments), costs = pricePerWear(data.perfumes, data.perfumeLog)
         return all.length ? (
           <>
             <h2 className="day">Les plus portés</h2>
             <ul className="tasks">{all.slice(0, 10).map((x) => bar(x.id, x.count))}</ul>
+            {praised.length > 0 && <>
+              <h2 className="day">Les plus complimentés</h2>
+              <ul className="tasks">{praised.slice(0, 5).map((x) => <li key={x.id}><span className="grow">{nameOf(x.id)}</span><b>💬 {x.count}</b></li>)}</ul>
+            </>}
+            <h2 className="day">Prix par jour porté</h2>
+            {costs.length ? <ul className="tasks">{costs.map((x) => <li key={x.item.id}><span className="grow">{x.item.name}</span><span className="muted">{x.days} j</span><b>{euros(x.each)}</b></li>)}</ul>
+              : <p className="muted">Ajoute le prix d’un flacon (Ma collection › Modifier) pour voir ce que te coûte chaque jour où tu le portes.</p>}
             <h2 className="day">Par saison</h2>
             <div className="seasons">{bySeason(data.perfumeLog).map(({ season, top }) => (
               <section key={season} className={`season ${SEASON[season][1]}`}>

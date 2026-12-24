@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { AgendaItem } from './agenda'
 import { sectionById } from './sections'
 import { timeLabel } from './dates'
+import { parseAmount } from './budget/logic'
 import { Icon } from './icons'
 
 /** Ligne touchable : aussi utilisable au clavier et par VoiceOver */
@@ -11,8 +12,8 @@ export const pressable = (act: () => void) => ({
 })
 
 /** Case à cocher ronde (tâches, corvées Genshin) */
-export const Check = ({ done, toggle }: { done: boolean; toggle: () => void }) => (
-  <button type="button" className={`tick${done ? ' on' : ''}`} aria-label={done ? 'Marquer à faire' : 'Marquer comme faite'} aria-pressed={done} onClick={(e) => (e.stopPropagation(), toggle())}>
+export const Check = ({ done, toggle, label }: { done: boolean; toggle: () => void; label?: string }) => (
+  <button type="button" className={`tick${done ? ' on' : ''}`} aria-label={label ?? (done ? 'Marquer à faire' : 'Marquer comme faite')} aria-pressed={done} onClick={(e) => (e.stopPropagation(), toggle())}>
     <span>{done && <Icon name="check" size={16} />}</span>
   </button>
 )
@@ -60,3 +61,32 @@ export function Ring({ done, total }: { done: number; total: number }) {
 }
 
 export const Empty = ({ children }: { children: ReactNode }) => <p className="empty">{children}</p>
+
+/** Note sur 5 ; toucher la note actuelle l'enlève */
+export const Stars = ({ value = 0, onChange }: { value?: number; onChange: (n: number | undefined) => void }) => (
+  <div className="stars" role="group" aria-label="Note sur 5">
+    {[1, 2, 3, 4, 5].map((n) => <button type="button" key={n} aria-label={`${n} sur 5`} aria-pressed={n <= value} onClick={() => onChange(n === value ? undefined : n)}>{n <= value ? '★' : '☆'}</button>)}
+  </div>
+)
+
+/** Montant facultatif en euros (virgule ou point) */
+export function PriceInput({ value, onChange, placeholder, autoFocus }: { value?: number; onChange: (n: number | undefined) => void; placeholder: string; autoFocus?: boolean }) {
+  const [text, setText] = useState(value ? String(value).replace('.', ',') : '')
+  return <input value={text} inputMode="decimal" placeholder={placeholder} aria-label={placeholder} autoFocus={autoFocus} onChange={(e) => { setText(e.target.value); onChange(parseAmount(e.target.value) || undefined) }} />
+}
+
+/** Bas d'une fiche : Ajouter, ou Enregistrer / Annuler / Supprimer */
+export const FormButtons = ({ off, onCancel, onDelete }: { off?: boolean; onCancel: () => void; onDelete?: () => void }) => (
+  onDelete ? (
+    <div className="row">
+      <button disabled={off}>Enregistrer</button>
+      <button type="button" onClick={onCancel}>Annuler</button>
+      <button type="button" className="danger" onClick={onDelete}>Supprimer</button>
+    </div>
+  ) : <button disabled={off}>Ajouter</button>
+)
+
+/** Choix unique en pastilles */
+export const Choice = <K extends string>({ options, value, onChange }: { options: [K, string][]; value: K; onChange: (k: K) => void }) => (
+  <div className="chips wrap">{options.map(([k, l]) => <button type="button" key={k} className={k === value ? 'on' : ''} aria-pressed={k === value} onClick={() => onChange(k)}>{l}</button>)}</div>
+)

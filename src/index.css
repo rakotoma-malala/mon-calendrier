@@ -120,7 +120,11 @@ label.grow input { flex: 1; }
 .header-icon { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 14px; font-size: 24px; background: color-mix(in srgb, var(--c, var(--muted)) 20%, var(--card)); }
 .header-action { display: flex; gap: 8px; }
 .home-head { padding: 12px 0 0; }
-.home-head > div:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.home-head > div:first-child { display: flex; flex-direction: column; gap: 2px; margin-bottom: 14px; }
+.home-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 10px; min-height: 32px; }
+/* Météo à côté de la date : petite, mais facile à toucher */
+.weather { position: relative; min-height: 32px; padding: 0 12px; border-radius: 999px; font-size: 14px; font-weight: 400; background: var(--well); box-shadow: none; white-space: nowrap; }
+.weather::after { content: ''; position: absolute; inset: -7px 0; }
 .home-h1 { font-size: 38px; }
 .home-h1 b { color: var(--brand); }
 .home-date { margin: 0; color: var(--muted); font-size: 15px; white-space: nowrap; }
@@ -134,9 +138,9 @@ label.grow input { flex: 1; }
 .special.psg { --x: max(100% - 78px, 304px); --day: linear-gradient(90deg, transparent var(--x), #fff 0 calc(var(--x) + 6px), #d8121f 0 calc(var(--x) + 56px), #fff 0 calc(var(--x) + 62px), transparent 0), linear-gradient(#06245f, #001a4d); }
 .special.gp { --day: linear-gradient(#e10600, #e10600) 0 100% / 100% 4px no-repeat, linear-gradient(to right, #14161f 50%, rgb(20 22 31 / .55)), repeating-conic-gradient(#fff 0 25%, #14161f 0 50%) 100% 0 / 36px 36px; }
 .special.fete { --day: linear-gradient(120deg, #35186a 30%, #b02a63 75%, #ef8a1c); }
-.home-head.special > div:first-child { flex-direction: column; gap: 2px; }
 .special .home-h1 b { color: inherit; }
 .special .home-date { color: rgb(255 255 255 / .86); }
+.special .weather { color: #fff; background: rgb(8 12 30 / .72); }
 .special .radio { color: #fff; background: rgb(8 12 30 / .88); }
 .special .seg { background: rgb(8 12 30 / .88); }
 .special .seg button:not(.on) { color: rgb(255 255 255 / .84); }
@@ -161,9 +165,57 @@ label.grow input { flex: 1; }
 @media (prefers-reduced-transparency: reduce) { .tabbar { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 
 /* ---------- Ajouts rapides ---------- */
-.quick { display: grid; gap: 6px; margin-bottom: 16px; }
-.quick button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 2px 0; font-size: 12.5px; background: none; box-shadow: none; }
-.quick b { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 18px; font-size: 24px; line-height: 1; font-weight: 700; background: color-mix(in srgb, var(--c) 20%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 22%, transparent); }
+.quick { display: grid; gap: clamp(2px, 1.5vw, 6px); margin-bottom: 16px; }
+.quick button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 2px 0; font-size: clamp(11px, 3.3vw, 12.5px); background: none; box-shadow: none; }
+.quick b { width: min(54px, 100%); aspect-ratio: 1; display: grid; place-items: center; border-radius: 18px; font-size: 24px; line-height: 1; font-weight: 700; background: color-mix(in srgb, var(--c) 20%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 22%, transparent); }
+/* Raccourcis de l'accueil : ce soir, courses */
+.shortcuts { display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1fr); gap: 10px; margin-bottom: 16px; }
+.shortcuts button { display: flex; align-items: center; gap: clamp(6px, 2.6vw, 10px); min-height: 48px; padding: 0 clamp(10px, 3.6vw, 14px); border-radius: 16px; font-weight: 600; white-space: nowrap; }
+.shortcuts button span { font-size: 20px; line-height: 1; }
+.shortcuts button b { margin-left: auto; min-width: 24px; padding: 2px 6px; border-radius: 999px; font-size: 14px; text-align: center; color: var(--bg); background: var(--fg); }
+/* Ligne touchable dans une liste, avec une action à droite (pense-bête, courses, garde-robe) */
+.line { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 4px 0; background: none; box-shadow: none; text-align: left; white-space: normal; font-weight: 400; overflow-wrap: anywhere; }
+.line b { font-weight: 500; }
+.line small { display: block; margin-top: 1px; font-size: 13.5px; color: var(--muted); }
+.line small.warn { color: var(--warn); }
+.line small.no { color: var(--neg); }
+.do { flex: none; min-height: 40px; padding: 0 16px; border-radius: 999px; font-size: 15px; font-weight: 600; background: var(--well); box-shadow: none; }
+.do:disabled { color: var(--ok); background: var(--ok-bg); opacity: 1; }
+.reminders .tasks { margin-bottom: 16px; }
+.more { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.more button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 92px; padding: 10px 6px; border-radius: 18px; font-size: 14px; line-height: 1.2; white-space: normal; text-align: center; }
+.more button span { font-size: 28px; line-height: 1; }
+/* Courses */
+.box { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 8px; border: 2px solid var(--muted); }
+.box.on { color: #fff; background: var(--ok-solid); border-color: var(--ok-solid); }
+.shop .line { min-height: 48px; font-size: 17px; }
+.got .line { color: var(--muted); text-decoration: line-through; }
+.line-x { width: 44px; flex: none; margin-right: -12px; padding: 0; display: grid; place-items: center; color: var(--muted); background: none; box-shadow: none; }
+.chips.usuals { margin-bottom: 14px; }
+/* Qui doit quoi */
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.duo p { margin: 0 0 14px; }
+.duo b { display: block; font: italic 800 clamp(20px, 6.4vw, 26px)/1.1 var(--display); overflow-wrap: anywhere; }
+.duo small { color: var(--muted); }
+.place { display: grid; gap: 4px; margin: 0; }
+.place p { margin: 2px 0 0; }
+.place .row { margin: 8px 0 0; }
+/* Ce soir */
+.tonight { display: grid; justify-items: center; gap: 6px; margin: 4px 0 16px; padding: 26px 18px; border-radius: 22px; text-align: center; color: #fff; background: radial-gradient(120% 120% at 100% 0, #5b3aa8, transparent 65%), #14132b; animation: rise 220ms var(--ease-out); }
+.tonight span { font-size: 44px; line-height: 1; }
+.tonight strong { font: italic 800 26px/1.12 var(--display); overflow-wrap: anywhere; }
+.tonight small { font-size: 15px; color: rgb(255 255 255 / .82); }
+/* Météo : feuille */
+.weather-now { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; }
+.weather-now > span:first-child { font-size: 48px; line-height: 1; }
+.weather-now b { font: italic 800 48px/1 var(--display); }
+.weather-now small { display: block; color: var(--muted); }
+.weather-hours { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px 12px; padding: 0 16px; scrollbar-width: none; }
+.weather-hours li { flex: none; width: 52px; display: grid; justify-items: center; gap: 4px; }
+.weather-hours span { font-size: 22px; }
+.weather-hours small { color: var(--muted); font-size: 12.5px; }
+.weather-hours .wet, .tasks .wet { color: var(--accent); }
+.weather-range { min-width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* ---------- Panneau de stand : le prochain événement ---------- */
 .board, .pass { position: relative; overflow: hidden; color: #fff; background: radial-gradient(120% 140% at 100% 100%, color-mix(in oklab, var(--c, #3a4160) 62%, #10131f), transparent 72%), #10131f; }
@@ -318,7 +370,7 @@ label.grow input { flex: 1; }
 .genshin-entry .chev { grid-row: 1 / 3; grid-column: 2; align-self: center; }
 .start-entry { background: linear-gradient(120deg, color-mix(in srgb, #e5484d 26%, var(--card)), var(--card) 75%); }
 /* Parfum proposé */
-.pick { display: grid; gap: 4px; background: linear-gradient(150deg, color-mix(in srgb, #d6409f 20%, var(--card)), var(--card) 80%); animation: rise 220ms var(--ease-out); }
+.pick { display: grid; gap: 4px; background: linear-gradient(150deg, color-mix(in srgb, var(--c, #d6409f) 20%, var(--card)), var(--card) 80%); animation: rise 220ms var(--ease-out); }
 .pick small { color: var(--muted); }
 .pick strong { font: italic 800 26px/1.1 var(--display); overflow-wrap: anywhere; }
 .pick .row { margin-top: 10px; }
@@ -365,7 +417,7 @@ label.grow input { flex: 1; }
 .rebuy button { font-size: 13px; }
 .freq { gap: 10px; }
 .freq-bar { width: 34%; height: 8px; border-radius: 4px; background: var(--well); overflow: hidden; flex: none; }
-.freq-bar i { display: block; height: 100%; background: #d6409f; border-radius: 4px; }
+.freq-bar i { display: block; height: 100%; background: var(--c, #d6409f); border-radius: 4px; }
 .freq b { min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* ---------- Budget ---------- */
@@ -600,7 +652,7 @@ label.grow input { flex: 1; }
   button, .item, .board, .jr-caret, .ring .ring-on, .tick span { transition: none; }
   button:active:not(:disabled), .item:active, .board:active { transform: none; opacity: .7; }
   .dispo.quake, .pit-car i, .stamp { animation: none; }
-  .live-dot, .pick, .finish p { animation: none; }
+  .live-dot, .pick, .tonight, .finish p { animation: none; }
   .finish i { display: none; }
   .enter, .snack, .dispo-form, .dispo-face.drop, .tick.on span, .dispo-pills button.on { animation: none; }
   .lights i { animation: none; background: #ff2a2a; }
