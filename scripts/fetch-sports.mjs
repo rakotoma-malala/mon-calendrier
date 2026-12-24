@@ -18,10 +18,17 @@ async function json(url, headers = {}) {
 /** @returns {Promise<import('../src/types.ts').SportEvent[]>} */
 async function f1() {
   const base = 'https://api.jolpi.ca/ergast/f1/current'
-  const [{ MRData: s }, { MRData: r }] = await Promise.all([json(`${base}.json`), json(`${base}/results/1.json?limit=100`)])
-  const winners = Object.fromEntries(
-    r.RaceTable.Races.map((x) => [x.round, `P1 ${x.Results[0].Driver.familyName}`]),
-  )
+  const place = (n) => json(`${base}/results/${n}.json?limit=100`)
+  const [{ MRData: s }, { MRData: r }] = await Promise.all([json(`${base}.json`), place(1)])
+  // 2e et 3e : seulement pour les pronos, leur absence ne bloque pas le calendrier
+  const [p2, p3] = await Promise.all([place(2), place(3)]).catch((e) => { console.warn(`  F1 podiums : ${e.message}`); return [] })
+  return parseF1(s, [r, p2?.MRData, p3?.MRData])
+}
+
+/** Calendrier + vainqueurs, 2es et 3es → courses, avec le podium quand les trois sont connus */
+export function parseF1(s, places) {
+  const [first, ...others] = places.map((p) => Object.fromEntries((p?.RaceTable.Races ?? []).map((x) => [x.round, x.Results[0].Driver])))
+  const name = (d) => d && `${d.givenName} ${d.familyName}`
   return s.RaceTable.Races.map((x) => ({
     id: `f1-${x.season}-${x.round}`,
     section: /** @type {const} */ ('moto'),
@@ -29,7 +36,8 @@ async function f1() {
     start: `${x.date}T${x.time ?? '12:00:00Z'}`,
     competition: 'F1',
     tag: 'F1',
-    result: winners[x.round],
+    result: first[x.round] && `P1 ${first[x.round].familyName}`,
+    podium: [first, ...others].every((l) => l[x.round]) ? [first, ...others].map((l) => name(l[x.round])) : undefined,
   }))
 }
 

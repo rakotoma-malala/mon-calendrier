@@ -4,6 +4,7 @@ import type { Repeat, UserEvent } from '../types'
 import { findEvent, occurrenceOf, repeatOps, REPEATS } from '../repeat'
 import { availability } from '../work'
 import { dayKey, dayLabel, keyToDate } from '../dates'
+import type { Preset } from '../addActions'
 
 /** Valeur d'un champ date + heure (heure locale) */
 const local = (d = new Date()) => `${dayKey(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
@@ -14,7 +15,7 @@ const plus = (v: string, ms: number) => local(new Date(new Date(v).getTime() + m
  * seule fois d'un événement qui se répète : le choix « cette fois / toutes les fois » apparaît alors).
  * À remonter avec une `key` différente quand `editing` change.
  */
-export function EventForm({ editing, onDone, date, preset }: { editing: string | null; onDone: (id: null) => void; date?: string; preset?: { title?: string; time?: string } }) {
+export function EventForm({ editing, onDone, date, preset }: { editing: string | null; onDone: (id: null) => void; date?: string; preset?: Preset }) {
   const { data, update } = useStore()
   const hit = editing ? findEvent(data.events, editing) : undefined
   /** Jour de la fois touchée, si l'événement se répète */
@@ -23,7 +24,8 @@ export function EventForm({ editing, onDone, date, preset }: { editing: string |
   /** Début proposé : maintenant, ou à la même heure le jour choisi */
   const initial = () => (old ? local(new Date(old.start)) : date ? `${date}${preset?.time ? `T${preset.time}` : local().slice(10)}` : local())
   const [title, setTitle] = useState(old?.title ?? preset?.title ?? '')
-  const [allDay, setAllDay] = useState(!!old?.allDay)
+  const [allDay, setAllDay] = useState(old ? !!old.allDay : !!preset?.countdown)
+  const [countdown, setCountdown] = useState(old ? !!old.countdown : !!preset?.countdown)
   const [start, setStart] = useState(initial)
   const [end, setEnd] = useState(old?.end ? local(new Date(old.end)) : '')
   const [note, setNote] = useState(old?.note ?? '')
@@ -39,7 +41,7 @@ export function EventForm({ editing, onDone, date, preset }: { editing: string |
     if (end) setEnd(plus(end, new Date(v).getTime() - new Date(start).getTime()))
     setStart(v)
   }
-  const reset = () => { setTitle(''); setNote(''); setEnd(''); setRepeat(''); setUntil(''); setStart(initial()); onDone(null) }
+  const reset = () => { setTitle(''); setNote(''); setEnd(''); setRepeat(''); setUntil(''); setCountdown(false); setStart(initial()); onDone(null) }
 
   const remove = () => {
     if (!old || (old.rdv && !confirm('Supprimer ce rendez-vous ? La personne le verra « annulé ».'))) return
@@ -58,6 +60,7 @@ export function EventForm({ editing, onDone, date, preset }: { editing: string |
         : { start: new Date(start).toISOString(), end: end ? new Date(end).toISOString() : undefined }),
       ...(note.trim() ? { note: note.trim() } : {}),
       ...(old?.rdv ? { rdv: old.rdv } : {}),
+      ...(countdown && !repeat ? { countdown: true } : {}),
       ...(repeat ? { repeat, ...(until ? { repeatUntil: until } : {}), ...(old?.skip ? { skip: old.skip } : {}), ...(repeat === 'an' && old?.born ? { born: old.born } : {}) } : {}),
     }
     update((d) => ({
@@ -111,6 +114,7 @@ export function EventForm({ editing, onDone, date, preset }: { editing: string |
         )}
         {repeat && repeat !== 'an' && <label className="muted">Jusqu'au (facultatif) <input type="date" value={until} min={startDate} onChange={(e) => setUntil(e.target.value)} /></label>}
         {repeat === 'an' && allDay && <p className="muted">🎂 Un anniversaire ne te met pas « occupé » sur ton lien partagé.</p>}
+        {!repeat && <label className="check"><input type="checkbox" checked={countdown} onChange={(e) => setCountdown(e.target.checked)} /> ⏱️ Compte à rebours sur l’accueil</label>}
         <input value={note} onChange={(e) => setNote(e.target.value)} aria-label="Note" placeholder="Note (facultatif)" />
         {day ? (
           <>

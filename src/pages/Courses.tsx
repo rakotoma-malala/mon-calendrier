@@ -3,11 +3,14 @@ import { useState } from 'react'
 import { useStore } from '../store'
 import { useBudget } from '../budget/budget'
 import { useShopping } from '../shopping'
-import { Empty, PriceInput } from '../components'
+import { Empty, Line, PriceInput } from '../components'
 import { Icon } from '../icons'
 import { today } from '../dates'
 import { newTx } from '../forms/TxForm'
 import { ShopAdd } from '../forms/ShopAdd'
+import { DishChips, DishForm } from '../forms/DishForm'
+import { Sheet } from '../Sheet'
+import type { Dish } from '../types'
 
 const CATEGORY = '🛒 Courses'
 
@@ -20,6 +23,7 @@ export default function Courses() {
   /** Magasin proposé : celui de la dernière fois */
   const [label, setLabel] = useState(() => data.transactions.filter((t) => t.category === CATEGORY).sort((a, b) => b.date.localeCompare(a.date))[0]?.label ?? '')
   const [saved, setSaved] = useState(false)
+  const [dish, setDish] = useState<{ edit?: Dish } | null>(null)
   const done = shop.items.filter((x) => x.done)
   const end = () => {
     if (total) { saveTx({ ...newTx('depense', today()), amount: total, label: label.trim() || 'Courses', category: CATEGORY }); setSaved(true) }
@@ -30,6 +34,7 @@ export default function Courses() {
   return (
     <>
       <ShopAdd />
+      <DishChips onNew={() => setDish({})} />
       {shop.items.length ? (
         <ul className="tasks shop">
           {[...shop.items.filter((x) => !x.done), ...done].map((x) => (
@@ -55,12 +60,19 @@ export default function Courses() {
           </div>
         </form>
       )}
+      {data.dishes.length > 0 && (
+        <details className="card">
+          <summary className="muted">Mes plats habituels ({data.dishes.length})</summary>
+          <ul className="tasks">{data.dishes.map((x) => <Line key={x.id} title={x.name} detail={x.items.join(', ')} onOpen={() => setDish({ edit: x })} />)}</ul>
+        </details>
+      )}
       {Object.keys(data.usuals).length > 0 && (
         <details className="card">
           <summary className="muted">Mes achats habituels ({Object.keys(data.usuals).length})</summary>
           <ul className="tasks">{Object.entries(data.usuals).sort((a, b) => b[1] - a[1]).map(([n, k]) => <li key={n}><span className="grow">{n} <small className="muted">{k} fois</small></span><button className="link" onClick={() => shop.forget(n)}>Oublier</button></li>)}</ul>
         </details>
       )}
+      {dish && <Sheet onClose={() => setDish(null)}><DishForm editing={dish.edit} onDone={() => setDish(null)} /></Sheet>}
     </>
   )
 }

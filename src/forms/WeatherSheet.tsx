@@ -5,11 +5,12 @@ import { useWeather } from '../useWeather'
 import { useMinute } from '../clock'
 import { dayKey, keyToDate, today } from '../dates'
 import { findCities, sky, type CityFound } from '../weather'
+import type { City } from '../types'
 
 const deg = (n: number) => `${Math.round(n)}°`
 
-function CityPicker({ onDone }: { onDone: () => void }) {
-  const { update } = useStore()
+/** Chercher une ville et la choisir (contient un formulaire : jamais à l'intérieur d'un autre) */
+export function CityPicker({ onPick }: { onPick: (c: City) => void }) {
   const [name, setName] = useState('')
   const [found, setFound] = useState<CityFound[]>()
   const [state, setState] = useState<'' | 'busy' | 'error'>('')
@@ -26,7 +27,7 @@ function CityPicker({ onDone }: { onDone: () => void }) {
       </form>
       {state === 'error' && <p className="danger">Pas de réponse du service météo. Réessaie dans un instant.</p>}
       {found && (found.length ? (
-        <ul className="suggest">{found.map((c) => <li key={`${c.lat},${c.lon}`}><button type="button" onClick={() => { update((d) => ({ ...d, city: { name: c.name, lat: c.lat, lon: c.lon } })); onDone() }}><b>{c.name}</b> <span className="muted">{c.detail}</span></button></li>)}</ul>
+        <ul className="suggest">{found.map((c) => <li key={`${c.lat},${c.lon}`}><button type="button" onClick={() => onPick({ name: c.name, lat: c.lat, lon: c.lon })}><b>{c.name}</b> <span className="muted">{c.detail}</span></button></li>)}</ul>
       ) : <p className="muted">Aucune ville trouvée. Vérifie l’orthographe.</p>)}
       <p className="muted">Seule la ville est envoyée au service météo Open-Meteo. Ta position GPS n’est jamais demandée.</p>
     </>
@@ -38,7 +39,7 @@ export function WeatherSheet() {
   const { city, weather: w, failed } = useWeather()
   useMinute()
   const [changing, setChanging] = useState(false)
-  if (!city || changing) return <><h2>⛅ Météo</h2><CityPicker onDone={() => setChanging(false)} /></>
+  if (!city || changing) return <><h2>⛅ Météo</h2><CityPicker onPick={(c) => { update((d) => ({ ...d, city: c })); setChanging(false) }} /></>
   const now = new Date(), hour = `${dayKey(now)}T${String(now.getHours()).padStart(2, '0')}`
   const days = w?.days.filter((d) => d.day >= today()) ?? []
   const night = (at: string) => { const h = +at.slice(11, 13); return h < 7 || h >= 21 }

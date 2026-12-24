@@ -6,12 +6,14 @@ import { NavProvider } from './nav'
 import { ItemEditorProvider } from './ItemEditor'
 import { ShareProvider } from './ShareProvider'
 import { BudgetUpkeep } from './budget/budget'
+import { PredictionUpkeep } from './predictions'
 
 export default function Paddock() {
   return (
     <ErrorBoundary>
       <StoreProvider>
         <BudgetUpkeep />
+        <PredictionUpkeep />
         <ShareProvider>
           <NavProvider>
             <ItemEditorProvider>

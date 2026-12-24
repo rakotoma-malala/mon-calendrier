@@ -2,10 +2,7 @@
 // Plusieurs parfums = layering. Journal lu et écrit via `src/perfumes/log.ts`.
 import { useState } from 'react'
 import { today } from '../dates'
-import { useAgenda } from '../useAgenda'
-import { statusOf } from '../work'
-import { findEvent } from '../repeat'
-import { useWeather } from '../useWeather'
+import { useDayPlan } from '../perfumes/useDayPlan'
 import { another, rankPerfumes } from '../perfumes/suggest'
 import { useStore } from '../store'
 import type { Perfume } from '../types'
@@ -14,14 +11,7 @@ import { setNone, toggleWorn, wornOn } from '../perfumes/log'
 /** « Je mets quoi aujourd'hui ? » : une proposition avec sa raison, et un tirage au sort si elle ne plaît pas */
 function Suggestion({ collection, onWear }: { collection: Perfume[]; onWear: (id: string) => void }) {
   const { data } = useStore()
-  const agenda = useAgenda()
-  const day = today()
-  const d = agenda.day(day)
-  const temp = useWeather().weather?.days.find((x) => x.day === day)?.max
-  const out = d.events.find((i) => i.section === 'sorties' && new Date(i.start).getHours() >= 17 && !agenda.isOver(i))
-  const ranked = rankPerfumes(collection, data.perfumeLog, day, {
-    office: statusOf(data.work, day) === 'bureau', evening: out?.title, date: !!out && !!findEvent(data.events, out.id)?.event.rdv, temp,
-  })
+  const ranked = rankPerfumes(collection, data.perfumeLog, today(), useDayPlan())
   const [seen, setSeen] = useState<string[]>([])
   const cur = ranked.find((x) => x.p.id === seen.at(-1)) ?? ranked[0]
   if (!cur) return null

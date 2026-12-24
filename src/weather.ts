@@ -65,5 +65,6 @@ export const parseCities = (j: any): CityFound[] => (j?.results ?? [])
 export const findCities = async (name: string) =>
   parseCities(await get(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name.trim())}&count=6&language=fr&format=json`))
 
-export const readWeather = async (c: City) => parseWeather(await get(
-  `https://api.open-meteo.com/v1/forecast?latitude=${c.lat.toFixed(2)}&longitude=${c.lon.toFixed(2)}&current=temperature_2m,apparent_temperature,weather_code,is_day&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=6`))
+/** `days` : 16 au plus (départ en voyage) */
+export const readWeather = async (c: City, days = 6) => parseWeather(await get(
+  `https://api.open-meteo.com/v1/forecast?latitude=${c.lat.toFixed(2)}&longitude=${c.lon.toFixed(2)}&current=temperature_2m,apparent_temperature,weather_code,is_day&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=${days}`))

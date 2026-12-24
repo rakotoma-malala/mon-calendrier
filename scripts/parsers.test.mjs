@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { addMissing, parseEspnSchedule, parsePopups, playedMaps } from './fetch-sports.mjs'
+import { addMissing, parseEspnSchedule, parseF1, parsePopups, playedMaps } from './fetch-sports.mjs'
 import { bracket, mapEvents, roundLabel } from './fetch-stats.mjs'
+import { psgYears } from './lib/espnPsg.mjs'
 
 const fixture = (f) => readFileSync(new URL(`./__fixtures__/${f}`, import.meta.url), 'utf8')
 
@@ -127,5 +128,24 @@ describe('sorties ciné marquées par la source', async () => {
   it('chaque sortie porte l\'étiquette ciné lue par l\'agenda', () => {
     const out = parseAllocine('<a class="meta-title-link" href="#">Avatar</a>', '2026-12-16')
     expect(out[0].tag).toBe(CINEMA_TAG)
+  })
+})
+
+describe('F1 : podium', () => {
+  const race = (n, who) => ({ round: n, Results: [{ Driver: { givenName: who[0], familyName: who.slice(1) } }] })
+  const places = [[race('1', 'AUn'), race('2', 'ADeux')], [race('1', 'BUn')], [race('1', 'CUn')]].map((Races) => ({ RaceTable: { Races } }))
+  const cal = { RaceTable: { Races: ['1', '2', '3'].map((round) => ({ season: '2026', round, raceName: `X${round} Grand Prix`, date: '2026-03-01' })) } }
+  it('complet, ou absent ; le vainqueur suffit au calendrier', () => {
+    const l = parseF1(cal, places)
+    expect(l.map((x) => [x.result, x.podium])).toEqual([['P1 Un', ['A Un', 'B Un', 'C Un']], ['P1 Deux', undefined], [undefined, undefined]])
+    expect(parseF1(cal, [places[0], undefined, undefined])[0]).toMatchObject({ result: 'P1 Un', podium: undefined })
+  })
+})
+
+describe('PSG : bilan par année', () => {
+  it('matchs officiels terminés, sans doublon, années complètes seulement', () => {
+    const g = (id, date, gf, ga, x = {}) => ({ id, date, gf, ga, done: true, comp: 'Ligue 1', ...x })
+    expect(psgYears([g('1', '2026-01-10', 2, 0), g('1', '2026-01-10', 2, 0), g('2', '2026-08-10', 1, 1), g('3', '2026-07-10', 5, 0, { comp: 'Club Friendly' }), g('4', '2025-12-10', 3, 0), g('5', '2026-12-30', undefined, undefined, { done: false })], 2026))
+      .toEqual({ 2026: { v: 1, n: 1, d: 0, gf: 3, ga: 1 } })
   })
 })

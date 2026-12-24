@@ -1,7 +1,8 @@
 // Calendrier ESPN du PSG (toutes compétitions) : une seule lecture, partagée par fetch-sports (agenda) et fetch-stats (forme).
 export const PSG_ID = '160'
-export const psgScheduleUrl = (fixture) =>
-  `https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/${PSG_ID}/schedule${fixture ? '?fixture=true' : ''}`
+/** @param {boolean} fixture matchs à venir (sinon joués) @param {number} [season] année de début de saison (sinon la saison en cours) */
+export const psgScheduleUrl = (fixture, season) =>
+  `https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/${PSG_ID}/schedule${fixture ? '?fixture=true' : season ? `?season=${season}` : ''}`
 
 const score = (x) => {
   const v = x?.score?.value ?? x?.score?.displayValue ?? x?.score
@@ -31,4 +32,17 @@ export function psgGames(events) {
       done,
     }
   })
+}
+
+/** Bilan par année civile, matchs officiels seulement (une séance de tirs au but compte comme un nul). `from` : première année couverte en entier */
+export function psgYears(games, from) {
+  const years = {}
+  for (const g of new Map(games.map((x) => [x.id, x])).values()) {
+    if (!g.done || !Number.isFinite(g.gf) || !Number.isFinite(g.ga) || /friendly/i.test(g.comp) || Number(g.date.slice(0, 4)) < from) continue
+    const y = (years[g.date.slice(0, 4)] ??= { v: 0, n: 0, d: 0, gf: 0, ga: 0 })
+    y[g.gf > g.ga ? 'v' : g.gf < g.ga ? 'd' : 'n']++
+    y.gf += g.gf
+    y.ga += g.ga
+  }
+  return years
 }

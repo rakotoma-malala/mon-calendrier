@@ -2,22 +2,27 @@ import { useState } from 'react'
 import { uid, useStore } from '../store'
 import type { Transaction, TxKind } from '../types'
 import { useBudget } from '../budget/budget'
-import { EXPENSE_CATEGORIES, guessCategory, INCOME_SOURCES, parseAmount } from '../budget/logic'
+import { People } from './People'
+import { shareOf } from '../budget/split'
+import { EXPENSE_CATEGORIES, euros, guessCategory, INCOME_SOURCES, parseAmount } from '../budget/logic'
 
 export const cats = (k: TxKind) => (k === 'depense' ? EXPENSE_CATEGORIES : INCOME_SOURCES)
 export const newTx = (kind: TxKind, date: string): Transaction => ({ id: uid(), date, kind, amount: 0, label: '', category: cats(kind)[0] })
 
-/** Dépense ou revenu : saisie / modification */
-export function TxForm({ initial, onSave, onCancel, onDelete }: { initial: Transaction; onSave: (t: Transaction) => void; onCancel: () => void; onDelete?: () => void }) {
+/** Dépense ou revenu : saisie / modification. `onSave` reçoit aussi avec qui la dépense est partagée */
+export function TxForm({ initial, onSave, onCancel, onDelete }: { initial: Transaction; onSave: (t: Transaction, people: string[]) => void; onCancel: () => void; onDelete?: () => void }) {
   const [t, setT] = useState(initial)
   const [amount, setAmount] = useState(initial.amount ? String(initial.amount).replace('.', ',') : '')
   const set = (p: Partial<Transaction>) => setT((x) => ({ ...x, ...p }))
   // Catégorie devinée d'après le nom, tant que tu ne l'as pas choisie toi-même
   const { data } = useStore()
   const [picked, setPicked] = useState(!!initial.label)
+  const [shared, setShared] = useState(false)
+  const [people, setPeople] = useState<string[]>([])
+  const parts = data.debts.filter((x) => x.txId === t.id), each = shareOf(parseAmount(amount), people.length)
   const setLabel = (label: string) => setT((x) => ({ ...x, label, ...(picked ? {} : { category: guessCategory(label, x.kind, data.transactions) ?? cats(x.kind)[0] }) }))
   return (
-    <form className="card form" onSubmit={(e) => { e.preventDefault(); const a = parseAmount(amount); if (a && t.label.trim()) onSave({ ...t, amount: a, label: t.label.trim() }) }}>
+    <form className="card form" onSubmit={(e) => { e.preventDefault(); const a = parseAmount(amount); if (a && t.label.trim()) onSave({ ...t, amount: a, label: t.label.trim() }, t.kind === 'depense' && shared ? people : []) }}>
       <div className="seg">
         {(['depense', 'revenu'] as const).map((k) => (
           <button type="button" key={k} className={t.kind === k ? 'on' : ''} onClick={() => set({ kind: k, category: (picked ? null : guessCategory(t.label, k, data.transactions)) ?? cats(k)[0] })}>{k === 'depense' ? '➖ Dépense' : '➕ Revenu'}</button>
@@ -30,6 +35,11 @@ export function TxForm({ initial, onSave, onCancel, onDelete }: { initial: Trans
       </select>
       <input type="date" value={t.date} onChange={(e) => e.target.value && set({ date: e.target.value })} />
       <input value={t.note ?? ''} onChange={(e) => set({ note: e.target.value || undefined })} placeholder="Note (facultatif)" />
+      {t.kind === 'depense' && (parts.length ? <p className="muted">🤝 Partagée : {parts.map((x) => `${x.who} ${euros(x.amount)}${x.settledAt ? ' (remboursé)' : ''}`).join(', ')}. Si tu changes le montant, les parts suivent.</p> : <>
+        <label className="check"><input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} /> 🤝 Partagée avec quelqu’un</label>
+        {shared && <People value={people} onChange={setPeople} />}
+        {shared && people.length > 0 && each > 0 && <p className="muted">{people.join(', ')} : {euros(each)} {people.length > 1 ? 'chacun' : 'à te rendre'}, noté dans « Qui doit quoi ».</p>}
+      </>)}
       {t.recurringId && <p className="muted">🔁 Créée automatiquement par une dépense récurrente.</p>}
       <div className="row">
         <button>Enregistrer</button>
@@ -44,5 +54,5 @@ export function TxForm({ initial, onSave, onCancel, onDelete }: { initial: Trans
 /** Ajouter une dépense (ou un revenu) depuis n'importe où */
 export function QuickTx({ date, onDone }: { date: string; onDone: () => void }) {
   const { saveTx } = useBudget()
-  return <TxForm initial={newTx('depense', date)} onCancel={onDone} onSave={(t) => { saveTx(t); onDone() }} />
+  return <TxForm initial={newTx('depense', date)} onCancel={onDone} onSave={(t, people) => { saveTx(t, people); onDone() }} />
 }

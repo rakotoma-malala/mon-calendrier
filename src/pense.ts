@@ -3,7 +3,8 @@
 // remonte sur l'accueil (`reminders`). Écriture : `useCollection`.
 // ---------------------------------------------------------------------------
 import type { AgendaItem } from './agenda'
-import type { AppData, Chore, Debt, Gift, Paper, UserEvent } from './types'
+import type { AppData, Chore, Debt, Gift, Paper, UserEvent, Wish } from './types'
+import { dailyLeft, euros, monthSummary } from './budget/logic'
 import { addDays, dayKey, daysBetween, keyToDate, since, span, until } from './dates'
 import { repeatDays, shiftIso } from './repeat'
 
@@ -118,11 +119,31 @@ export const debtTotals = (debts: Debt[]) => {
   return { toMe: sum(false), byMe: sum(true) }
 }
 
+/** Prénoms à proposer : ceux des dettes d'abord, puis les cadeaux, puis les anniversaires */
+export const knownPeople = (d: Pick<AppData, 'debts' | 'gifts' | 'events'>, day: string) => {
+  const names = [...[...d.debts].reverse().map((x) => x.who), ...d.gifts.map((g) => g.who), ...birthdays(d.events, day).map((b) => b.who)].map((n) => n.trim()).filter(Boolean)
+  return names.filter((n, i) => names.findIndex((x) => plain(x) === plain(n)) === i)
+}
+
+// --- Envies d'achat --------------------------------------------------------
+
+/** Deux semaines à froid avant de reposer la question */
+export const COOL_OFF = 14
+export const askLater = (day: string, n = COOL_OFF) => dayKey(addDays(keyToDate(day), n))
+export const wishDue = (w: Wish, day: string) => !w.decided && w.askAt <= day
+/** Ce qu'il reste ce mois-ci, dépenses prévues déduites ; undefined sans revenu connu */
+export const leftThisMonth = (d: Pick<AppData, 'transactions' | 'recurrings'>, day: string) => dailyLeft(monthSummary(day.slice(0, 7), d.transactions, d.recurrings, day), day)?.left
+/** « 220 €, il te reste 340 € ce mois-ci » */
+export const wishDetail = (w: Wish, left: number | undefined) =>
+  [w.price && euros(w.price), left !== undefined && (left > 0 ? `il te reste ${euros(left)} ce mois-ci` : 'plus rien de prévu dans le budget ce mois-ci')].filter(Boolean).join(', ')
+
 // --- Ce qui remonte sur l'accueil -----------------------------------------
 
-export interface Reminder { id: string; kind: 'refaire' | 'papiers' | 'cadeaux'; title: string; detail: string; late?: boolean }
+export interface Reminder { id: string; kind: 'refaire' | 'papiers' | 'cadeaux' | 'envies' | 'valises'; title: string; detail: string; late?: boolean }
 
-export function reminders(d: Pick<AppData, 'chores' | 'papers' | 'gifts' | 'events'>, day: string): Reminder[] {
+type ReminderData = Pick<AppData, 'chores' | 'papers' | 'gifts' | 'events'> & Partial<Pick<AppData, 'wishes' | 'trips' | 'transactions' | 'recurrings'>>
+
+export function reminders(d: ReminderData, day: string): Reminder[] {
   const gift = (b: Birthday): Reminder[] => {
     const mine = d.gifts.filter((g: Gift) => isFor(g.who, b.title))
     // Cadeau déjà offert ces dernières semaines : plus rien à rappeler
@@ -130,10 +151,17 @@ export function reminders(d: Pick<AppData, 'chores' | 'papers' | 'gifts' | 'even
     const ideas = mine.filter((g) => !g.givenAt).map((g) => g.idea)
     return [{ id: b.id, kind: 'cadeaux', title: `🎁 ${b.title.replace(/🎂\s*/gu, '')} ${until(b.day, day)}`, detail: [b.age && `${b.age} ans`, ideas.length ? `Tes idées : ${ideas.join(', ')}` : 'Aucune idée notée pour l’instant'].filter(Boolean).join(' · ') }]
   }
+  const wishes = (d.wishes ?? []).filter((w) => wishDue(w, day))
+  const left = wishes.length ? leftThisMonth({ transactions: d.transactions ?? [], recurrings: d.recurrings ?? [] }, day) : undefined
   return [
+    ...(d.trips ?? []).filter((t) => t.from >= day && daysBetween(day, t.from) <= 3).flatMap((t): Reminder[] => {
+      const n = t.items.filter((x) => !x.done).length
+      return n ? [{ id: t.id, kind: 'valises', title: `🧳 ${t.name} ${until(t.from, day)}`, detail: `Encore ${n} chose${n > 1 ? 's' : ''} à mettre dans la valise` }] : []
+    }),
     ...d.papers.map((p) => ({ p, s: paperState(p, day) })).filter((x) => x.s.soon).sort((a, b) => a.s.left - b.s.left)
       .map(({ p, s }): Reminder => ({ id: p.id, kind: 'papiers', title: `📄 ${p.name}`, detail: s.late ? `Date passée ${since(p.due, day)}` : `Échéance ${s.label}`, late: s.late })),
     ...birthdays(d.events, day).flatMap(gift),
+    ...wishes.map((w): Reminder => ({ id: w.id, kind: 'envies', title: `💭 ${w.name}, toujours envie ?`, detail: wishDetail(w, left) || `Noté ${since(w.addedAt, day)}` })),
     ...d.chores.map((c) => ({ c, s: choreState(c, day) })).filter((x) => x.s.due).sort((a, b) => a.s.left! - b.s.left!)
       .map(({ c, s }): Reminder => ({ id: c.id, kind: 'refaire', title: c.name, detail: `Dernière fois ${s.label}` })),
   ]

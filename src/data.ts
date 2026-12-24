@@ -3,7 +3,7 @@
 // téléphone, fichier importé). Une date ou une heure invalide ferait planter tous les écrans qui
 // la lisent : elle est réparée ici, une fois pour toutes, sans jamais jeter la ligne.
 // ---------------------------------------------------------------------------
-import type { AppData, WearKind } from './types'
+import type { AppData, Climate, WearKind } from './types'
 import { dayKey } from './dates'
 import { normalizeWork } from './work'
 import { REPEATS } from './repeat'
@@ -12,7 +12,7 @@ import { PLACE_KINDS } from './places'
 export const emptyData = (): AppData => ({
   version: 1, events: [], tasks: [], medias: [], games: [], genshin: { checks: {} }, perfumes: [], perfumeLog: {},
   legos: [], transactions: [], recurrings: [], limits: {}, wears: [], wearLog: {}, compliments: {}, places: [], chores: [], papers: [], gifts: [],
-  debts: [], shopping: [], usuals: {}, work: normalizeWork(undefined),
+  debts: [], shopping: [], wishes: [], trips: [], dishes: [], predictions: [], usuals: {}, work: normalizeWork(undefined),
 })
 
 /** AAAA-MM-JJ qui existe vraiment */
@@ -25,6 +25,7 @@ type Row = { id: string }
 const rows = <T extends Row>(x: unknown): T[] =>
   Array.isArray(x) ? x.filter((r) => r && typeof r === 'object' && typeof r.id === 'string') : []
 const WEARS: unknown[] = ['sneakers', 'veste', 'haut', 'bas', 'accessoire'] satisfies WearKind[]
+const CLIMATES: unknown[] = ['chaud', 'doux', 'froid'] satisfies Climate[]
 /** Dictionnaire dont on ne garde que les bonnes lignes */
 const dict = <V>(x: unknown, ok: (k: string, v: unknown) => boolean) =>
   Object.fromEntries(Object.entries(x && typeof x === 'object' ? x : {}).filter(([k, v]) => ok(k, v))) as Record<string, V>
@@ -51,11 +52,11 @@ export function normalizeData(raw: unknown, today = dayKey(new Date())): AppData
     games: rows(j.games),
     legos: rows(j.legos),
     perfumes: rows<AppData['perfumes'][number] & { photo?: string }>(j.perfumes).map(({ photo: _p, ...p }) => ({
-      ...p, name: p.name ?? '', brand: p.brand ?? '', notes: { top: p.notes?.top ?? '', heart: p.notes?.heart ?? '', base: p.notes?.base ?? '' }, seasons: p.seasons ?? [], moments: p.moments ?? [],
+      ...p, name: p.name ?? '', brand: p.brand ?? '', notes: { top: p.notes?.top ?? '', heart: p.notes?.heart ?? '', base: p.notes?.base ?? '' }, seasons: p.seasons ?? [], moments: p.moments ?? [], level: p.level && isDay(p.level.at) && positive(p.level.part) ? p.level : undefined,
     })),
     perfumeLog: dict(j.perfumeLog, (d, v) => isDay(d) && typeof v === 'string'),
     compliments: dict(j.compliments, (d, v) => isDay(d) && positive(v)),
-    wears: rows<AppData['wears'][number]>(j.wears).map((w) => ({ ...w, name: w.name ?? '', kind: WEARS.includes(w.kind) ? w.kind : 'accessoire', addedAt: day(w.addedAt) })),
+    wears: rows<AppData['wears'][number]>(j.wears).map((w) => ({ ...w, name: w.name ?? '', kind: WEARS.includes(w.kind) ? w.kind : 'accessoire', addedAt: day(w.addedAt), color: typeof w.color === 'string' ? w.color : undefined, count: Number.isInteger(w.count) && w.count! > 1 ? w.count : undefined })),
     wearLog: dict(j.wearLog, (d, v) => isDay(d) && typeof v === 'string'),
     places: rows<AppData['places'][number]>(j.places).map((p) => ({ ...p, name: p.name ?? '', kind: p.kind in PLACE_KINDS ? p.kind : 'resto', status: p.status === 'fait' ? 'fait' : 'a-tester', doneAt: isDay(p.doneAt) ? p.doneAt : undefined })),
     chores: rows<AppData['chores'][number]>(j.chores).map((c) => ({ ...c, name: c.name ?? '', every: positive(c.every) ? c.every : undefined, done: (Array.isArray(c.done) ? c.done : []).filter(isDay).sort() })),
@@ -63,6 +64,10 @@ export function normalizeData(raw: unknown, today = dayKey(new Date())): AppData
     gifts: rows<AppData['gifts'][number]>(j.gifts).map((g) => ({ ...g, who: g.who ?? '', idea: g.idea ?? '', givenAt: isDay(g.givenAt) ? g.givenAt : undefined })),
     debts: rows<AppData['debts'][number]>(j.debts).map((d) => ({ ...d, who: d.who ?? '', amount: Number(d.amount) || 0, mine: !!d.mine, date: day(d.date), settledAt: isDay(d.settledAt) ? d.settledAt : undefined })),
     shopping: rows<AppData['shopping'][number]>(j.shopping).map((s) => ({ ...s, name: s.name ?? '' })),
+    wishes: rows<AppData['wishes'][number]>(j.wishes).map((w) => ({ ...w, name: w.name ?? '', price: positive(w.price) ? w.price : undefined, addedAt: day(w.addedAt), askAt: day(w.askAt) })),
+    trips: rows<AppData['trips'][number]>(j.trips).map((t) => ({ ...t, name: t.name ?? '', from: day(t.from), to: isDay(t.to) && t.to >= day(t.from) ? t.to : day(t.from), climate: CLIMATES.includes(t.climate) ? t.climate : 'doux', items: rows<AppData['trips'][number]['items'][number]>(t.items).map((x) => ({ ...x, name: x.name ?? '' })) })),
+    dishes: rows<AppData['dishes'][number]>(j.dishes).map((x) => ({ ...x, name: x.name ?? '', items: (Array.isArray(x.items) ? x.items : []).filter((i) => typeof i === 'string') })),
+    predictions: rows<AppData['predictions'][number]>(j.predictions).filter((p) => isIso(p.start) && (p.kind === 'psg' ? Array.isArray(p.score) : Array.isArray(p.podium))).map((p) => ({ ...p, title: p.title ?? '' })),
     usuals: dict(j.usuals, (_, v) => positive(v)),
     city: j.city && typeof j.city.name === 'string' && Number.isFinite(j.city.lat) && Number.isFinite(j.city.lon) ? j.city : undefined,
     genshin: { ...j.genshin, checks: j.genshin?.checks ?? {} },

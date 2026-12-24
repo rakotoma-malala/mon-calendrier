@@ -2,8 +2,9 @@ import { useEffect } from 'react'
 import { uid, useStore } from '../store'
 import { today } from '../dates'
 import { useToday } from '../clock'
-import type { Recurring, Transaction } from '../types'
+import type { Debt, Recurring, Transaction } from '../types'
 import { materialize } from './logic'
+import { editDebt, rescale, splitDebts, toggleSettled } from './split'
 
 // ---------------------------------------------------------------------------
 // Budget : seul endroit qui modifie `transactions` / `recurrings` et porte leurs règles.
@@ -43,8 +44,16 @@ export function useBudget() {
   return {
     transactions: data.transactions ?? [],
     recurrings: data.recurrings ?? [],
-    saveTx: (t: Transaction) => run((l) => budgetOps.saveTx(l, t)),
-    deleteTx: (id: string) => run((l) => budgetOps.deleteTx(l, id), 'Ligne supprimée'),
+    /** `people` : dépense partagée, la part de chacun va dans « Qui doit quoi » */
+    saveTx: (t: Transaction, people: string[] = []) => update((d) => ({
+      ...d, transactions: budgetOps.saveTx(d, t).transactions,
+      debts: [...rescale(d.debts, d.transactions.find((x) => x.id === t.id), t), ...splitDebts(t, people, uid)],
+    })),
+    /** Les parts pas encore remboursées partent avec la dépense */
+    deleteTx: (id: string) => update((d) => ({ ...d, transactions: budgetOps.deleteTx(d, id).transactions, debts: d.debts.filter((x) => x.txId !== id || x.settledAt) }), 'Ligne supprimée'),
+    /** « Remboursé » ou pas ; la part d'une dépense partagée revient dans les revenus */
+    settle: (x: Debt, day: string) => update((d) => toggleSettled(d, x.id, day), x.txId && !x.settledAt ? 'Remboursé, ajouté au budget' : undefined),
+    saveDebt: (x: Debt) => update((d) => editDebt(d, x)),
     saveRec: (r: Recurring) => run((l) => budgetOps.saveRec(l, r)),
     deleteRec: (id: string) => run((l) => budgetOps.deleteRec(l, id), 'Récurrence arrêtée'),
     limits: data.limits,

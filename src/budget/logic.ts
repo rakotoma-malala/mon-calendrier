@@ -45,6 +45,14 @@ export function materialize(recurrings: Recurring[], txs: Transaction[], today: 
 /** Montant mensuel équivalent (pour le total des récurrences) */
 export const monthly = (r: Recurring) => (r.frequency === 'dates' ? 0 : r.frequency === 'mensuel' ? r.amount : r.frequency === 'annuel' ? r.amount / 12 : (r.amount * 52) / 12)
 
+/** Coût sur un an ; dates au choix : celles des 12 prochains mois */
+export const yearly = (r: Recurring, today: string) =>
+  (r.frequency === 'dates' ? r.amount * (r.dates ?? []).filter((d) => d >= today && d < `${Number(today.slice(0, 4)) + 1}${today.slice(4)}`).length : monthly(r) * 12)
+export const SUBSCRIPTIONS = '📱 Abonnements'
+/** Abonnements en cours, du plus cher au moins cher sur l'année */
+export const subscriptions = (recs: Recurring[], today: string) =>
+  recs.filter((r) => r.kind === 'depense' && r.category === SUBSCRIPTIONS && (!r.end || r.end >= today)).map((r) => ({ r, year: yearly(r, today) })).sort((a, b) => b.year - a.year)
+
 export const euros = (n: number) => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })
 
 /** Échéances futures pas encore inscrites (pour le calendrier et « à venir ») */

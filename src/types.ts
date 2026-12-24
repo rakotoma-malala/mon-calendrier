@@ -27,6 +27,8 @@ export interface UserEvent {
   skip?: string[]
   /** Anniversaire : année de naissance, si elle est connue (pour l'âge) */
   born?: number
+  /** Compte à rebours affiché sur l'accueil */
+  countdown?: boolean
 }
 
 /** Étiquette posée par la source ciné : c'est elle (et rien d'autre) qui range une ligne dans « Sorties ciné » */
@@ -41,6 +43,7 @@ export interface SportEvent {
   competition: string
   tag?: string // ex. jeu esport : "LoL", "Valorant" ; CINEMA_TAG = sortie ciné (posé par la source)
   result?: string // ex. "3–1" ou "P1 Verstappen"
+  podium?: string[] // F1 terminée : les 3 premiers, noms complets comme dans le classement
   maps?: [string, number, number][] // esport : [map, score de l'équipe suivie, score adverse]
 }
 
@@ -104,6 +107,8 @@ export interface Perfume {
   finished?: { date: string; rebuy: 'oui' | 'non' | 'peut-etre' }
   size?: string // "100 ml", "décant 10 ml"
   price?: number // prix payé, en euros
+  /** Niveau du flacon noté un jour donné : part de la taille (1 = plein) */
+  level?: { part: number; at: string }
   addedAt: string
 }
 
@@ -111,7 +116,12 @@ export interface Perfume {
 export type WearKind = 'sneakers' | 'veste' | 'haut' | 'bas' | 'accessoire'
 export interface Wear {
   id: string
+  /** Le vêtement seul (« Hoodie ») ; pièces d'avant : couleur comprise tant que `color` est absent */
   name: string
+  /** Couleur ; '' = sans couleur (lecture : `wearParts`, src/wardrobe.ts) */
+  color?: string
+  /** Nombre d'exemplaires (absent = 1) */
+  count?: number
   brand?: string
   kind: WearKind
   price?: number
@@ -170,6 +180,46 @@ export interface Debt {
   what?: string
   date: string // AAAA-MM-JJ
   settledAt?: string // AAAA-MM-JJ
+  /** Née d'une dépense partagée : id de la dépense */
+  txId?: string
+}
+
+/** Envie d'achat : on en reparle à `askAt`, à froid */
+export interface Wish {
+  id: string
+  name: string
+  price?: number
+  addedAt: string
+  askAt: string // AAAA-MM-JJ
+  decided?: 'achete' | 'non'
+  decidedAt?: string
+}
+
+export interface PackItem { id: string; name: string; done?: boolean }
+export type Climate = 'chaud' | 'doux' | 'froid'
+/** Valise : une liste à cocher pour un départ */
+export interface Trip {
+  id: string
+  name: string
+  from: string // AAAA-MM-JJ
+  to: string // AAAA-MM-JJ, inclus
+  climate: Climate
+  rain?: boolean
+  items: PackItem[]
+}
+
+/** Plat habituel : ses ingrédients partent dans les courses */
+export interface Dish { id: string; name: string; items: string[] }
+
+export interface Outcome { score?: [number, number]; podium?: string[] }
+/** Prono d'un match du PSG (score) ou d'un GP de F1 (podium) */
+export interface Prediction extends Outcome {
+  id: string // id de l'événement sportif
+  kind: 'psg' | 'gp'
+  title: string
+  start: string // ISO
+  /** Vrai résultat, copié ici dès qu'il est connu (les calendriers changent de saison) */
+  result?: Outcome
 }
 
 export interface ShopItem { id: string; name: string; done?: boolean }
@@ -203,6 +253,12 @@ export interface AppData {
   gifts: Gift[]
   debts: Debt[]
   shopping: ShopItem[]
+  wishes: Wish[]
+  trips: Trip[]
+  dishes: Dish[]
+  predictions: Prediction[]
+  /** Dernier bilan de l'année regardé (l'accueil ne le propose plus) */
+  yearSeen?: number
   /** Achats habituels : nom → nombre de fois acheté */
   usuals: Record<string, number>
   city?: City
@@ -271,11 +327,12 @@ export type PsgGame = { date: string; comp: string; opp: string; home: boolean; 
 /** public/data/stats.json, produit par scripts/fetch-stats.mjs */
 export interface StatsFile {
   updatedAt?: string
-  f1?: { season: string; round?: string; drivers: StatRow[]; teams: StatRow[] }
+  f1?: { season: string; round?: string; drivers: StatRow[]; teams: StatRow[]; /** Noms des pilotes engagés (connus avant la 1re course, contrairement au classement) */ grid?: string[] }
   motogp?: { season: number; riders: StatRow[]; teams: StatRow[]; constructors: StatRow[] }
   foot?: {
     ligue1?: StatTableRow[]; ldc?: StatTableRow[]; ldcTree?: CupRound[]; cdf?: CupRound[]
-    psg?: { form: PsgGame[]; stats: { joues: number; v: number; n: number; d: number; bp: number; bc: number; cleanSheets: number } }
+    /** `years` : bilan par année civile, matchs officiels, saison passée comprise */
+    psg?: { years?: Record<string, { v: number; n: number; d: number; gf: number; ga: number }>; form: PsgGame[]; stats: { joues: number; v: number; n: number; d: number; bp: number; bc: number; cleanSheets: number } }
     buteurs?: { name: string; team?: string; v: number }[]
   }
   news?: { title: string; link: string; source: string; date: string }[]

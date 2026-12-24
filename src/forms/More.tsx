@@ -6,10 +6,12 @@ import { useItemEditor, type NewKind } from '../ItemEditor'
 import { useToday } from '../clock'
 import { choreState } from '../pense'
 import { ShopAdd } from './ShopAdd'
+import { DishChips } from './DishForm'
 import { useShopping } from '../shopping'
 
 const ITEMS: [NewKind, string, string][] = [
   ['achat', '🛒', 'Courses'], ['fait', '⏳', 'C’est fait'], ['cadeau', '🎁', 'Idée cadeau'], ['dette', '🤝', 'Qui doit quoi'], ['lieu', '🍽️', 'Resto, lieu'], ['papier', '📄', 'Papier'],
+  ['envie', '💭', 'Envie d’achat'], ['valise', '🧳', 'Valise'], ['compte', '⏱️', 'Compte à rebours'],
 ]
 export function More() {
   const { create } = useItemEditor()
@@ -20,7 +22,7 @@ export function More() {
 export function QuickShop() {
   const { items } = useShopping()
   const left = items.filter((x) => !x.done)
-  return <><h2>🛒 À acheter</h2><ShopAdd />{left.length > 0 && <p className="muted">Dans la liste : {left.map((x) => x.name).join(', ')}</p>}</>
+  return <><h2>🛒 À acheter</h2><ShopAdd /><DishChips />{left.length > 0 && <p className="muted">Dans la liste : {left.map((x) => x.name).join(', ')}</p>}</>
 }
 
 /** « C'est fait » : noter une chose à refaire, sans ouvrir le pense-bête */

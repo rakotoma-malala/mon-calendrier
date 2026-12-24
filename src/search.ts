@@ -5,6 +5,7 @@
 import type { AppData, SectionId, SportEvent } from './types'
 import { euros } from './budget/logic'
 import { repeatLabel } from './repeat'
+import { countOf, wearName } from './wardrobe'
 
 export interface Found {
   id: string
@@ -18,7 +19,7 @@ export interface Found {
 }
 
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-const join = (...p: (string | false | undefined)[]) => p.filter(Boolean).join(' · ') || undefined
+const join = (...p: (string | false | 0 | undefined)[]) => p.filter(Boolean).join(' · ') || undefined
 
 function* rows(d: AppData, sports: SportEvent[]): Generator<Found & { more?: string }> {
   for (const e of d.events) yield { id: e.id, section: e.section, title: e.title, detail: join(e.repeat && `🔁 ${repeatLabel(e)}`, e.note), date: e.start }
@@ -30,12 +31,15 @@ function* rows(d: AppData, sports: SportEvent[]): Generator<Found & { more?: str
   for (const m of d.medias) yield { id: m.id, section: 'medias', title: m.title, detail: join(m.year ? String(m.year) : undefined, m.progress, m.review) }
   for (const g of d.games) yield { id: g.id, section: 'jeux', title: g.title, detail: join(g.platform, g.progress, g.review) }
   for (const l of d.legos) yield { id: l.id, section: 'lego', title: l.name, detail: join(l.setNumber && `#${l.setNumber}`, l.theme, l.note) }
-  for (const w of d.wears) yield { id: w.id, section: 'style', title: w.name, detail: w.brand }
+  for (const w of d.wears) yield { id: w.id, section: 'style', title: wearName(w), detail: join(w.brand, countOf(w) > 1 && `${countOf(w)} exemplaires`) }
   for (const p of d.places) yield { id: p.id, section: 'lieux', title: p.name, detail: join(p.where, p.status === 'fait' ? 'déjà fait' : 'à tester', p.review) }
   for (const c of d.chores) yield { id: c.id, section: 'pense', sub: 'refaire', title: `⏳ ${c.name}`, detail: 'Dernière fois', date: c.done.at(-1) }
   for (const p of d.papers) yield { id: `paper-${p.id}`, section: 'pense', sub: 'papiers', title: `📄 ${p.name}`, detail: p.note, date: p.due }
   for (const g of d.gifts) yield { id: g.id, section: 'pense', sub: 'cadeaux', title: `🎁 ${g.idea}`, detail: join(`pour ${g.who}`, g.givenAt && 'offert') }
   for (const x of d.debts) yield { id: x.id, section: 'pense', sub: 'dettes', title: `🤝 ${x.who}`, detail: join(`${x.mine ? 'tu dois' : 'te doit'} ${euros(x.amount)}`, x.what, x.settledAt && 'remboursé'), date: x.date }
+  for (const w of d.wishes) yield { id: w.id, section: 'pense', sub: 'envies', title: `💭 ${w.name}`, detail: join(w.price && euros(w.price), w.decided === 'achete' ? 'acheté' : w.decided && 'plus envie'), date: w.addedAt }
+  for (const t of d.trips) yield { id: t.id, section: 'pense', sub: 'valises', title: `🧳 ${t.name}`, detail: 'Valise', date: t.from, more: t.items.map((x) => x.name).join(' ') }
+  for (const x of d.dishes) yield { id: x.id, section: 'courses', title: `🍝 ${x.name}`, detail: x.items.join(', ') }
   for (const s of d.shopping) yield { id: s.id, section: 'courses', title: s.name, detail: 'Liste de courses' }
   for (const s of sports) yield { id: s.id, section: s.section, title: s.title, detail: join(s.tag, s.competition, s.result), date: s.start }
 }

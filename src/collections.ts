@@ -6,7 +6,7 @@ import { uid, useStore } from './store'
 import type { AppData, Chore } from './types'
 import { doneOn } from './pense'
 
-type CollectionKey = 'medias' | 'games' | 'legos' | 'perfumes' | 'wears' | 'places' | 'chores' | 'papers' | 'gifts' | 'debts'
+type CollectionKey = 'medias' | 'games' | 'legos' | 'perfumes' | 'wears' | 'places' | 'chores' | 'papers' | 'gifts' | 'debts' | 'wishes' | 'trips' | 'dishes'
 type Item<K extends CollectionKey> = AppData[K][number]
 
 export const collectionOps = {
@@ -18,7 +18,7 @@ export const collectionOps = {
 
 const REMOVED: Record<CollectionKey, string> = {
   medias: 'Titre supprimé', games: 'Jeu supprimé', legos: 'Set supprimé', perfumes: 'Parfum supprimé',
-  wears: 'Pièce supprimée', places: 'Lieu supprimé', chores: 'Rappel supprimé', papers: 'Papier supprimé', gifts: 'Idée supprimée', debts: 'Ligne supprimée',
+  wears: 'Pièce supprimée', places: 'Lieu supprimé', chores: 'Rappel supprimé', papers: 'Papier supprimé', gifts: 'Idée supprimée', debts: 'Ligne supprimée', wishes: 'Envie supprimée', trips: 'Valise supprimée', dishes: 'Plat supprimé',
 }
 
 export function useCollection<K extends CollectionKey>(key: K) {
@@ -29,7 +29,8 @@ export function useCollection<K extends CollectionKey>(key: K) {
     /** Nouvelle fiche (id créé ici) */
     add: (x: Omit<Item<K>, 'id'>) => set((l) => [...l, { ...x, id: uid() } as Item<K>]),
     save: (x: Item<K>) => set((l) => collectionOps.upsert(l, x)),
-    patch: (id: string, p: Partial<Item<K>>) => set((l) => collectionOps.patch(l, id, p)),
+    /** `undoLabel` : propose « Annuler » */
+    patch: (id: string, p: Partial<Item<K>>, undoLabel?: string) => set((l) => collectionOps.patch(l, id, p), undoLabel),
     remove: (id: string) => set((l) => collectionOps.remove(l, id), REMOVED[key]),
   }
 }

@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useCollection } from '../collections'
 import { uid, useStore } from '../store'
-import { Empty, PriceInput } from '../components'
+import { Choice, Empty, PriceInput } from '../components'
 import { euros } from '../budget/logic'
 import { keyToDate, today } from '../dates'
 import type { Perfume } from '../types'
 import { dataFile } from '../dataFile'
 import { PerfumeOfDay } from '../forms/PerfumeOfDay'
+import { almostEmpty, bottlesLeft, LEVELS, mlOf } from '../perfumes/level'
 import { bySeason, complimentRank, frequency, pricePerWear, topLayerings, wornOn, type Season } from '../perfumes/log'
 import { exactMatch, fillEmptyNotes, fromCatalog, norm, planImport, type CatalogEntry, type ImportEntry } from '../perfumes/reconcile'
 
@@ -89,6 +90,11 @@ function Editor({ initial, catalog, onSave, onCancel, onDelete }: { initial: Per
       <input value={p.perfumers ?? ''} onChange={(e) => set({ perfumers: e.target.value })} placeholder="Nez / parfumeur(s) (ex. François Demachy)" />
       {p.list === 'collection' && <input value={p.size ?? ''} onChange={(e) => set({ size: e.target.value })} placeholder="Taille (ex. 100 ml, 50 ml, 5 ml, échantillon)" />}
       {p.list === 'collection' && <PriceInput value={p.price} onChange={(price) => set({ price })} placeholder="Prix payé en € (pour le prix par porté)" />}
+      {p.list === 'collection' && !!mlOf(p.size) && <>
+        <span className="muted">Ce qu’il reste aujourd’hui (facultatif, l’app compte ensuite les jours portés)</span>
+        {p.level && p.level.at !== today() && <span className="muted">Noté le {shortDay(p.level.at)} : {LEVELS.find(([part]) => part === p.level!.part)?.[1].toLowerCase()}</span>}
+        <Choice options={LEVELS.map(([part, l]) => [String(part), l])} value={p.level?.at === today() ? String(p.level.part) : ''} onChange={(k) => set({ level: { part: Number(k), at: today() } })} />
+      </>}
       <textarea value={p.description ?? ''} onChange={(e) => set({ description: e.target.value })} placeholder="Petite description (ton ressenti, le style…)" />
       <input value={p.notes.top} onChange={(e) => note('top', e.target.value)} placeholder="Notes de tête (ex. bergamote, poivre)" />
       <input value={p.notes.heart} onChange={(e) => note('heart', e.target.value)} placeholder="Notes de cœur (ex. lavande, iris)" />
@@ -105,14 +111,14 @@ function Editor({ initial, catalog, onSave, onCancel, onDelete }: { initial: Per
   )
 }
 
-function Card({ p, onEdit, extra }: { p: Perfume; onEdit: () => void; extra?: React.ReactNode }) {
+function Card({ p, left, onEdit, extra }: { p: Perfume; left?: number; onEdit: () => void; extra?: React.ReactNode }) {
   const notes = [['Tête', p.notes.top], ['Cœur', p.notes.heart], ['Fond', p.notes.base]].filter(([, v]) => v)
   return (
     <li className="card perfume">
       <span className={`perfume-ph ${SEASON[p.seasons[0] as Season]?.[1] ?? ''}`} aria-hidden="true">🌸</span>
       <div className="perfume-body">
         <strong>{p.name}</strong>
-        <span className="muted">{[p.brand, p.size, p.price && euros(p.price)].filter(Boolean).join(' · ')}</span>
+        <span className="muted">{[p.brand, p.size, left !== undefined && `reste environ ${Math.round(left * 20) * 5} %`, p.price && euros(p.price)].filter(Boolean).join(' · ')}</span>
         {p.perfumers && <span className="muted">👃 {p.perfumers}</span>}
         {p.description ? <p>{p.description}</p> : !p.notes.top && !p.notes.heart && <p className="muted">Notes à compléter (Modifier).</p>}
         {notes.map(([k, v]) => <span key={k} className="note"><b>{k}</b> {v}</span>)}
@@ -132,6 +138,7 @@ export default function Parfums() {
   const [tab, setTab] = useState<Tab>('jour')
   const [editing, setEditing] = useState<Perfume | null>(null)
   const collection = data.perfumes.filter((p) => p.list === 'collection' && !p.finished)
+  const bottles = bottlesLeft(data.perfumes, data.perfumeLog), ending = bottles.filter(almostEmpty), leftOf = (id: string) => bottles.find((x) => x.p.id === id)?.part
   const finis = data.perfumes.filter((p) => p.finished)
   const save = (p: Perfume) => {
     perfumeCol.save(p)
@@ -227,6 +234,11 @@ export default function Parfums() {
               <h2 className="day">Les plus complimentés</h2>
               <ul className="tasks">{praised.slice(0, 5).map((x) => <li key={x.id}><span className="grow">{nameOf(x.id)}</span><b>💬 {x.count}</b></li>)}</ul>
             </>}
+            {bottles.length > 0 && <>
+              <h2 className="day">Ce qu’il te reste</h2>
+              <ul className="tasks">{bottles.slice(0, 8).map((x) => <li key={x.p.id} className="freq"><span className="grow">{x.p.name}<small className="muted block">{x.days ? `encore ${x.days} jour${x.days > 1 ? 's' : ''} environ` : 'sûrement vide'}</small></span><span className="freq-bar"><i style={{ width: `${x.part * 100}%` }} /></span><b>{Math.round(x.part * 100)} %</b></li>)}</ul>
+              <p className="muted">Estimation : 5 pschitts par jour porté, flacon plein au départ. Corrige le niveau dans Ma collection › Modifier.</p>
+            </>}
             <h2 className="day">Prix par jour porté</h2>
             {costs.length ? <ul className="tasks">{costs.map((x) => <li key={x.item.id}><span className="grow">{x.item.name}</span><span className="muted">{x.days} j</span><b>{euros(x.each)}</b></li>)}</ul>
               : <p className="muted">Ajoute le prix d’un flacon (Ma collection › Modifier) pour voir ce que te coûte chaque jour où tu le portes.</p>}
@@ -262,6 +274,7 @@ export default function Parfums() {
       {(tab === 'collection' || tab === 'wishlist') && (
         <>
           <button className="add-wide" onClick={() => setEditing(blank(tab))}>+ Ajouter {tab === 'collection' ? 'un parfum' : 'à la wishlist'}</button>
+          {tab === 'collection' && ending.length > 0 && <p className="card">🫗 <b>Bientôt vide{ending.length > 1 ? 's' : ''} :</b> {ending.slice(0, 5).map((x) => `${x.p.name} (${x.days ? `encore ${x.days} jour${x.days > 1 ? 's' : ''}` : 'sûrement vide'})`).join(', ')}{ending.length > 5 ? ` et ${ending.length - 5} autres` : ''}</p>}
           {data.perfumes.filter((p) => p.list === tab && !p.finished).length ? (
             (tab === 'wishlist' ? [['tout', '']] as const : SIZE_GROUPS).map(([g, label]) => {
               const items = data.perfumes.filter((p) => p.list === tab && !p.finished && (tab === 'wishlist' || sizeGroup(p.size) === g)).sort((a, b) => a.name.localeCompare(b.name))
@@ -270,7 +283,7 @@ export default function Parfums() {
                   {label && <h2 className="day">{label} · {items.length}</h2>}
                   <ul className="list">
                     {items.map((p) => (
-                      <Card key={p.id} p={p} onEdit={() => setEditing(p)}
+                      <Card key={p.id} p={p} left={leftOf(p.id)} onEdit={() => setEditing(p)}
                         extra={tab === 'wishlist'
                           ? <button className="link" onClick={() => save({ ...p, list: 'collection', addedAt: today() })}>✓ Je l’ai acheté</button>
                           : <button className="link" onClick={() => confirm(`Tu as fini ton flacon de ${p.name} ?`) && save({ ...p, finished: { date: today(), rebuy: 'peut-etre' } })}>🫙 Flacon fini</button>} />

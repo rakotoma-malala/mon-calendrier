@@ -8,6 +8,9 @@ import { Radio } from './home/Radio'
 import { WeatherChip } from './home/WeatherChip'
 import { Shortcuts } from './home/Shortcuts'
 import { Reminders } from './home/Reminders'
+import { Countdowns } from './home/Countdowns'
+import { PronoCard } from './Pronos'
+import { YearCard } from './YearRecap'
 import { BackupReminder } from '../BackupReminder'
 import { RequestsBanner } from '../RequestsBanner'
 import { useStore } from '../store'
@@ -54,10 +57,13 @@ export default function Home() {
         </div>
       </header>
       <LiveBoard />
+      <YearCard />
+      <PronoCard />
       <BackupReminder />
       <RequestsBanner />
       <QuickAdd where="home" />
       <Shortcuts />
+      <Countdowns />
       <Reminders />
       {VIEWS.find((v) => v.id === view)!.el}
     </>

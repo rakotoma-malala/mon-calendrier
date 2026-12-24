@@ -5,12 +5,13 @@ import { addDays, dayKey, dayLabel, mondayOf } from '../dates'
 import { useToday } from '../clock'
 import type { WorkTask } from '../types'
 import MonthRecap from './MonthRecap'
+import YearRecap from './YearRecap'
 
 export default function Recap() {
   const { data } = useStore()
   useToday()
   const [copied, setCopied] = useState(false)
-  const [view, setView] = useState<'semaine' | 'mois'>('semaine')
+  const [view, setView] = useState<'semaine' | 'mois' | 'annee'>('semaine')
   // Bascule le samedi : à partir du samedi, « cette semaine » = celle qui vient.
   const thisMon = mondayOf(addDays(new Date(), 2))
   const lastMon = addDays(thisMon, -7)
@@ -30,11 +31,11 @@ export default function Recap() {
 
   return (
     <>
-      <Header title={view === 'semaine' ? 'Récap du lundi' : 'Bilan du mois'} action={view === 'semaine' && <button className="primary" onClick={copy}>{copied ? 'Copié ✓' : 'Copier'}</button>} />
+      <Header title={{ semaine: 'Récap du lundi', mois: 'Bilan du mois', annee: 'Bilan de l’année' }[view]} action={view === 'semaine' && <button className="primary" onClick={copy}>{copied ? 'Copié ✓' : 'Copier'}</button>} />
       <div className="seg">
-        {([['semaine', 'Travail de la semaine'], ['mois', 'Mon mois']] as const).map(([k, l]) => <button key={k} className={k === view ? 'on' : ''} aria-pressed={k === view} onClick={() => setView(k)}>{l}</button>)}
+        {([['semaine', 'Ma semaine'], ['mois', 'Mon mois'], ['annee', 'Mon année']] as const).map(([k, l]) => <button key={k} className={k === view ? 'on' : ''} aria-pressed={k === view} onClick={() => setView(k)}>{l}</button>)}
       </div>
-      {view === 'mois' ? <MonthRecap /> : parts.map((p) => (
+      {view === 'annee' ? <YearRecap /> : view === 'mois' ? <MonthRecap /> : parts.map((p) => (
         <section key={p.title} className="card recap">
           <h2>{p.icon} {p.title} <small className="muted">semaine du {dayLabel(p.from)}</small></h2>
           {p.tasks.length ? <ul>{p.tasks.map((t) => <li key={t.id}>{t.text}</li>)}</ul> : <p className="muted">{p.none}</p>}

@@ -6,7 +6,7 @@ import { Icon } from '../icons'
 import { dayLabel, keyToDate, monthLabel, today } from '../dates'
 import type { Recurring, Transaction, TxKind } from '../types'
 import { TxForm, cats, newTx as makeTx } from '../forms/TxForm'
-import { parseAmount, dailyLeft, euros, euros0, EXPENSE_CATEGORIES, limitState, monthSummary, monthly } from '../budget/logic'
+import { parseAmount, dailyLeft, euros, euros0, EXPENSE_CATEGORIES, limitState, monthSummary, monthly, subscriptions, yearly } from '../budget/logic'
 
 type Tab = 'mois' | 'recurrents'
 const FREQ = { mensuel: 'Tous les mois', hebdo: 'Toutes les semaines', annuel: 'Tous les ans', dates: 'Dates au choix (jours différents)' } as const
@@ -81,7 +81,7 @@ export default function Budget() {
   const txs = budget.transactions
   const recs = budget.recurrings
 
-  const saveTx = (t: Transaction) => { budget.saveTx(t); setTx(null) }
+  const saveTx = (t: Transaction, people: string[]) => { budget.saveTx(t, people); setTx(null) }
   const deleteTx = (t: Transaction) => { budget.deleteTx(t.id); setTx(null) }
   const saveRec = (r: Recurring) => { budget.saveRec(r); setRec(null) }
   const deleteRec = (r: Recurring) => { budget.deleteRec(r.id); setRec(null) }
@@ -104,6 +104,8 @@ export default function Budget() {
 
   const recIn = recs.filter((r) => r.kind === 'revenu'), recOut = recs.filter((r) => r.kind === 'depense')
   const mIn = recIn.reduce((n, r) => n + monthly(r), 0), mOut = recOut.reduce((n, r) => n + monthly(r), 0)
+
+  const subs = subscriptions(recs, now), subsYear = subs.reduce((n, x) => n + x.year, 0)
 
   return (
     <>
@@ -224,6 +226,14 @@ export default function Budget() {
             <div><span className="muted">Fixes / mois</span><b className="neg">{euros(mOut)}</b></div>
             <div><span className="muted">Reste à vivre</span><b className={mIn - mOut >= 0 ? 'pos' : 'neg'}>{euros(mIn - mOut)}</b></div>
           </div>
+          {subs.length > 0 && (
+            <section className="card subs">
+              <p className="daily"><b>{euros0(subsYear)}</b><span>par an d’abonnements, soit {euros(subsYear / 12)} par mois</span></p>
+              <ul className="cats">{subs.map(({ r, year }) => (
+                <li key={r.id} className="tx" onClick={() => setRec(r)}><span className="grow">{r.label}</span><b>{euros0(year)}</b><span className="bar"><i style={{ width: `${(year / subs[0].year) * 100}%` }} /></span></li>
+              ))}</ul>
+            </section>
+          )}
           <div className="row">
             <button className="add-wide grow" onClick={() => setRec(newRec('depense'))}>+ Dépense récurrente</button>
             <button className="add-wide grow" onClick={() => setRec(newRec('revenu'))}>+ Revenu</button>
@@ -235,7 +245,7 @@ export default function Budget() {
                 <ul className="tasks">
                   {list.map((r) => (
                     <li key={r.id} onClick={() => setRec(r)} className="tx">
-                      <span className="grow">{r.label}<small className="muted"> · {r.category} · {r.frequency === 'mensuel' && r.rule === 'dernier' ? 'fin de mois' : r.frequency === 'mensuel' && r.rule === 'dernier-ouvre' ? 'dernier jour ouvré' : r.frequency === 'mensuel' ? `le ${Number(r.start.slice(8))} du mois` : r.frequency === 'dates' ? `${r.dates?.length ?? 0} échéance(s)` : FREQ[r.frequency].toLowerCase()}</small></span>
+                      <span className="grow">{r.label}<small className="muted"> · {r.category} · {r.frequency === 'mensuel' && r.rule === 'dernier' ? 'fin de mois' : r.frequency === 'mensuel' && r.rule === 'dernier-ouvre' ? 'dernier jour ouvré' : r.frequency === 'mensuel' ? `le ${Number(r.start.slice(8))} du mois` : r.frequency === 'dates' ? `${r.dates?.length ?? 0} échéance(s)` : FREQ[r.frequency].toLowerCase()}{r.kind === 'depense' && r.frequency !== 'annuel' && ` · ${euros0(yearly(r, now))} par an`}</small></span>
                       <span className={r.kind === 'revenu' ? 'pos' : 'neg'}>{euros(r.amount)}</span>
                     </li>
                   ))}

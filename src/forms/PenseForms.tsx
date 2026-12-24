@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useCollection } from '../collections'
 import { uid, useStore } from '../store'
+import { useBudget } from '../budget/budget'
 import { Choice, FormButtons, PriceInput } from '../components'
 import { addDays, dayKey, keyToDate, today } from '../dates'
 import { BEFORE, birthdayEvent, birthdays, CHORE_IDEAS, doneOn, EVERY, isFor, PAPER_IDEAS, parseBirth } from '../pense'
@@ -94,12 +95,13 @@ export function GiftForm({ editing, who = '', onDone }: { editing?: Gift; who?: 
 
 export function DebtForm({ editing, onDone }: { editing?: Debt; onDone: () => void }) {
   const col = useCollection('debts')
+  const { saveDebt } = useBudget()
   const [d, setD] = useState<Omit<Debt, 'id'>>(editing ?? { who: '', amount: 0, mine: false, date: today() })
   const people = [...new Set(col.items.map((x) => x.who))]
   const save = () => {
     const x = { ...d, who: d.who.trim(), what: d.what?.trim() || undefined }
     if (!x.who || !x.amount) return
-    if (editing) col.save({ ...x, id: editing.id }); else col.add(x)
+    if (editing) saveDebt({ ...x, id: editing.id }); else col.add(x)
     onDone()
   }
   return (

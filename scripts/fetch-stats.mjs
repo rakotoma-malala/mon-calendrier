@@ -1,6 +1,6 @@
 // Classements et stats : F1 (Jolpica), MotoGP (Pulselive), foot (ESPN), actus PSG (Google Actualités).
 // Sortie : public/data/stats.json. Une section qui échoue garde sa version déjà en ligne.
-import { psgGames, psgScheduleUrl } from './lib/espnPsg.mjs'
+import { psgGames, psgScheduleUrl, psgYears } from './lib/espnPsg.mjs'
 import { writeFile } from 'node:fs/promises'
 import { loadPrevious } from './lib/previous.mjs'
 import { runSources } from './lib/sources.mjs'
@@ -30,10 +30,14 @@ async function f1() {
   const base = 'https://api.jolpi.ca/ergast/f1/current'
   const [d, c] = await Promise.all([get(`${base}/driverStandings.json`), get(`${base}/constructorStandings.json`)])
   const ds = d.MRData.StandingsTable.StandingsLists[0], cs = c.MRData.StandingsTable.StandingsLists[0]
+  const name = (x) => `${x.givenName} ${x.familyName}`
+  // Avant la 1re course, pas de classement : la liste des pilotes suffit pour les pronos
+  const grid = ds?.DriverStandings?.map((x) => name(x.Driver)) ?? await get(`${base}/drivers.json`).then((j) => j.MRData.DriverTable.Drivers.map(name), () => undefined)
   return {
     season: ds?.season, round: ds?.round,
-    drivers: (ds?.DriverStandings ?? []).map((x) => row({ pos: +x.position, name: `${x.Driver.givenName} ${x.Driver.familyName}`, team: x.Constructors?.[0]?.name, pts: +x.points, wins: +x.wins })),
+    drivers: (ds?.DriverStandings ?? []).map((x) => row({ pos: +x.position, name: name(x.Driver), team: x.Constructors?.[0]?.name, pts: +x.points, wins: +x.wins })),
     teams: (cs?.ConstructorStandings ?? []).map((x) => row({ pos: +x.position, name: x.Constructor.name, pts: +x.points, wins: +x.wins })),
+    grid,
   }
 }
 
@@ -163,13 +167,16 @@ async function foot() {
   await step('ldcTree', async () => bracket((await scoreboard('uefa.champions', new Date(Date.UTC(y + 1, 0, 15)), to)), roundLabel))
   await step('cdf', async () => bracket(await scoreboard('fra.coupe_de_france', new Date(Date.UTC(y, 10, 1)), to), (m) => (/seventh|eighth/.test(m.round) ? null : roundLabel(m))))
   await step('psg', async () => {
-    const [past, next] = await Promise.all([get(psgScheduleUrl(false)), get(psgScheduleUrl(true)).catch(() => ({}))])
+    const now = new Date(), season = now.getUTCFullYear() - (now.getUTCMonth() < 6 ? 1 : 0)
+    // La saison passée ne sert qu'au bilan de l'année : sans elle, pas de bilan plutôt qu'un bilan faux
+    const [past, next, last] = await Promise.all([get(psgScheduleUrl(false)), get(psgScheduleUrl(true)).catch(() => ({})), get(psgScheduleUrl(false, season - 1)).catch(() => null)])
     const games = psgGames(past.events).filter((g) => g.done && g.gf !== undefined && !Number.isNaN(g.gf))
       .map((g) => ({ date: g.date, comp: g.comp, opp: g.opp, home: g.atHome, gf: g.gf, ga: g.ga, done: true }))
       .sort((a, b) => b.date.localeCompare(a.date))
     const r = (g) => (g.gf > g.ga ? 'V' : g.gf < g.ga ? 'D' : 'N')
     const n = games.length
     return {
+      years: last ? psgYears(psgGames([...(last.events ?? []), ...(past.events ?? [])]), season) : undefined,
       form: games.slice(0, 5).map((g) => ({ ...g, r: r(g) })),
       stats: {
         joues: n, v: games.filter((g) => r(g) === 'V').length, n: games.filter((g) => r(g) === 'N').length, d: games.filter((g) => r(g) === 'D').length,

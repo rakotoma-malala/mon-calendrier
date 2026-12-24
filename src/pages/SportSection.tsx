@@ -6,6 +6,7 @@ import { dayLabel } from '../dates'
 import Lineup from './Lineup'
 import { FootStats, MotoStats } from './Stats'
 import { useLivePsg } from '../useLivePsg'
+import { Pronos } from './Pronos'
 
 export default function SportSection({ section }: { section: 'foot' | 'esport' | 'moto' }) {
   const { sports, sportsUpdatedAt } = useStore()
@@ -72,6 +73,7 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
   return (
     <>
       {tabs}
+      {section !== 'esport' && <Pronos section={section} />}
       {tags.length > 1 && (
         <div className="chips">
           {['all', ...tags].map((t) => (

@@ -15,9 +15,12 @@ import { WeatherSheet } from './forms/WeatherSheet'
 import { More, QuickDone, QuickShop } from './forms/More'
 import { ChoreForm, DebtForm, GiftForm, PaperForm } from './forms/PenseForms'
 import { PlaceForm } from './forms/PlaceForm'
+import { WishForm } from './forms/WishForm'
+import { TripForm } from './forms/TripForm'
+import { PredictForm } from './forms/PredictForm'
 
 /** Valeurs proposées à l'ouverture (« On y va » d'un resto) */
-export interface Preset { title?: string; time?: string }
+export interface Preset { title?: string; time?: string; /** Compte à rebours coché */ countdown?: boolean; /** Événement sportif à pronostiquer */ event?: string }
 export interface FormProps { date: string; setDate: (d: string) => void; close: () => void; preset?: Preset }
 interface AddAction {
   icon: string
@@ -42,6 +45,10 @@ export const ADD_ACTIONS = {
   dette: { icon: '🤝', label: 'Dette', color: '#46a2b8', on: [], form: ({ close }) => <DebtForm onDone={close} /> },
   papier: { icon: '📄', label: 'Papier', color: '#46a2b8', on: [], form: ({ close }) => <PaperForm onDone={close} /> },
   lieu: { icon: '🍽️', label: 'Lieu', color: '#ad7f58', on: [], form: ({ close }) => <PlaceForm onDone={close} /> },
+  envie: { icon: '💭', label: 'Envie', color: '#46a2b8', on: [], form: ({ close }) => <WishForm onDone={close} /> },
+  valise: { icon: '🧳', label: 'Valise', color: '#46a2b8', on: [], form: ({ close }) => <TripForm onDone={close} /> },
+  compte: { icon: '⏱️', label: 'Compte à rebours', color: '#30a46c', on: [], form: ({ date, close }) => <><h2>⏱️ Compte à rebours</h2><EventForm editing={null} date={date} preset={{ countdown: true }} onDone={close} /></> },
+  prono: { icon: '🔮', label: 'Prono', color: '#8e4ec6', on: [], form: ({ close, preset }) => <PredictForm id={preset?.event} onDone={close} /> },
   soir: { icon: '🎲', label: 'Ce soir', color: '#8e4ec6', on: [], form: ({ close }) => <Tonight onDone={close} /> },
   meteo: { icon: '⛅', label: 'Météo', color: '#0090ff', on: [], form: () => <WeatherSheet /> },
   partage: { icon: '🔗', label: 'Partage', color: '#3e63dd', on: [], form: () => <ShareSettings /> },

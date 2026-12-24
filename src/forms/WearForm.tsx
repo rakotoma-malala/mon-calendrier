@@ -1,41 +1,67 @@
 import { useRef, useState } from 'react'
+import { useStore, uid } from '../store'
 import { useCollection } from '../collections'
-import { Choice, FormButtons, PriceInput } from '../components'
+import { Choice, FormButtons, PriceInput, Stepper } from '../components'
+import { Swatch } from './Swatch'
 import { today } from '../dates'
+import { countOf, expandWears, groupWears, wearName, wearParts } from '../wardrobe'
 import type { Wear, WearKind } from '../types'
 
 export const WEAR_KINDS: [WearKind, string][] = [['sneakers', '👟 Sneakers'], ['veste', '🧥 Vestes'], ['haut', '👕 Hauts'], ['bas', '👖 Bas'], ['accessoire', '🧢 Accessoires']]
 
-/** Pièce : ajout, modification (`editing`), ou ajout déjà rempli avec les infos d'une autre (`copy`) */
+/**
+ * Pièce : ajout, modification (`editing`), ou ajout déjà rempli avec les infos d'une autre (`copy`, la couleur
+ * reste à dire). À l'ajout, des virgules dans le nom ou la couleur font plusieurs fiches.
+ */
 export function WearForm({ editing, copy, onDone }: { editing?: Wear; copy?: Wear; onDone: () => void }) {
+  const { data, update } = useStore()
   const col = useCollection('wears')
   const from = editing ?? copy
-  const [w, setW] = useState<Omit<Wear, 'id'>>(from ? { ...(({ id: _, ...x }) => x)(from), addedAt: editing ? from.addedAt : today() } : { name: '', kind: 'sneakers', addedAt: today() })
-  const [added, setAdded] = useState('')
-  const name = useRef<HTMLInputElement>(null)
-  const typed = w.name.trim()
-  const twin = !editing && col.items.some((x) => x.name.toLowerCase() === typed.toLowerCase() && x.kind === w.kind)
-  /** `more` : la fiche reste ouverte avec les mêmes infos, pour la pièce suivante */
+  const [w, setW] = useState(() => ({ kind: from?.kind ?? ('sneakers' as WearKind), brand: from?.brand ?? '', price: from?.price, count: editing ? countOf(editing) : 1, ...(from ? wearParts(from) : { name: '', color: '' }), ...(copy ? { color: '' } : {}) }))
+  const [added, setAdded] = useState<{ text: string; name: string }>()
+  const color = useRef<HTMLInputElement>(null)
+  const set = (p: Partial<typeof w>) => setW((x) => ({ ...x, ...p }))
+  const rest = { kind: w.kind, brand: w.brand.trim() || undefined, price: w.price }
+  const same = groupWears(data.wears.filter((x) => x.kind === w.kind && x.id !== editing?.id))
+  /** Déjà dans la collection : même vêtement, même couleur */
+  const owned = (p: { name: string; color: string }) => groupWears([{ ...p, id: '', kind: w.kind, addedAt: '' }]).some((g) => same.find((x) => x.key === g.key)?.items.some((i) => i.color.toLowerCase() === p.color.toLowerCase()))
+  const pieces = editing ? [{ name: w.name.trim(), color: w.color.trim(), count: w.count }] : expandWears(w.name, w.color, w.count)
+  const twins = pieces.filter(owned)
+  const colors = same.find((g) => g.key === (pieces[0] && groupWears([{ ...pieces[0], id: '', kind: w.kind, addedAt: '' }])[0].key))?.items.map((i) => i.color).filter(Boolean) ?? []
+  /** Rien de nouveau depuis l'ajout en chaîne : « Terminé » au lieu d'ajouter une pièce sans couleur */
+  const finished = !!added && added.name === w.name && !w.color.trim()
+  const off = !w.name.trim() || !pieces.length
+
+  /** `more` : la fiche reste ouverte avec les mêmes infos, pour la couleur suivante */
   const save = (more = false) => {
-    if (!typed) return
-    const x = { ...w, name: typed, brand: w.brand?.trim() || undefined }
-    if (editing) col.save({ ...x, id: editing.id }); else col.add(x)
+    if (off) return
+    const clean = (n?: number) => (n && n > 1 ? n : undefined)
+    if (editing) col.save({ ...editing, ...rest, name: w.name.trim(), color: w.color.trim(), count: clean(w.count) })
+    else update((d) => ({ ...d, wears: [...d.wears, ...pieces.map((p) => ({ id: uid(), ...rest, ...p, count: clean(p.count), addedAt: today() }))] }))
     if (!more) return onDone()
-    setAdded(typed)
-    name.current?.focus()
+    setAdded({ text: pieces.map(wearName).join(', '), name: w.name })
+    set({ color: '', count: 1 })
+    color.current?.focus()
   }
   return (
     <form className="form" onSubmit={(e) => (e.preventDefault(), save())}>
-      <h2>👟 {editing ? 'Modifier' : copy ? `Copie de ${copy.name}` : 'Ajouter une pièce'}</h2>
-      {added && <p className="added" role="status">✓ {added}. Change ce qui est différent pour la suivante.</p>}
-      <Choice options={WEAR_KINDS} value={w.kind} onChange={(kind) => setW({ ...w, kind })} />
-      <input ref={name} value={w.name} onChange={(e) => setW({ ...w, name: e.target.value })} aria-label="Nom" placeholder="Nom (ex. Jordan 1 Chicago)" autoFocus={!editing}
-        onFocus={(e) => e.target.setSelectionRange(e.target.value.length, e.target.value.length)} />
-      {twin && !added && <p className="muted">Tu as déjà une pièce à ce nom : change un détail pour les reconnaître.</p>}
-      <input value={w.brand ?? ''} onChange={(e) => setW({ ...w, brand: e.target.value })} aria-label="Marque" placeholder="Marque (facultatif)" />
-      <PriceInput value={w.price} onChange={(price) => setW({ ...w, price })} placeholder="Prix payé en € (pour le prix par porté)" />
-      <FormButtons off={!typed} finished={!!added && twin} onCancel={onDone} onDelete={editing && (() => { col.remove(editing.id); onDone() })} />
-      {!editing && <button type="button" disabled={!typed || twin} onClick={() => save(true)}>Ajouter et copier pour la suivante</button>}
+      <h2>👟 {editing ? 'Modifier' : copy ? `Copie : ${wearParts(copy).name}` : 'Ajouter une pièce'}</h2>
+      {added && <p className="added" role="status">✓ {added.text}. Écris la couleur suivante, ou change le vêtement.</p>}
+      <Choice options={WEAR_KINDS} value={w.kind} onChange={(kind) => set({ kind })} />
+      <label className="muted">Vêtement
+        <input value={w.name} onChange={(e) => set({ name: e.target.value })} placeholder={editing ? 'Ex. Hoodie' : 'Ex. Hoodie, ou plusieurs : Samba, Dunk Low'} autoFocus={!from} />
+      </label>
+      <label className="muted">Couleur
+        <input ref={color} value={w.color} onChange={(e) => set({ color: e.target.value })} placeholder={editing ? 'Ex. gris' : 'Ex. gris, ou plusieurs : gris, noir, bleu'} autoFocus={!!copy} autoCapitalize="none" />
+        {!editing && colors.length > 0 && <span className="wear-known">Déjà : {colors.map((c) => <span key={c}><Swatch color={c} />{c}</span>)}</span>}
+      </label>
+      <div className="stepper-line"><span>Exemplaires{pieces.length > 1 && <small className="muted"> de chaque</small>}</span><Stepper label="Exemplaires" value={w.count} min={1} onChange={(count) => set({ count })} /></div>
+      <input value={w.brand} onChange={(e) => set({ brand: e.target.value })} aria-label="Marque" placeholder="Marque (facultatif)" />
+      <PriceInput value={w.price} onChange={(price) => set({ price })} placeholder={w.count > 1 ? 'Prix payé pour un seul, en €' : 'Prix payé en € (pour le prix par porté)'} />
+      {pieces.length > 1 && <p className="muted">{pieces.length} pièces : {pieces.map((p) => `${wearName(p)}${p.count ? ` ×${p.count}` : ''}`).join(', ')}</p>}
+      {twins.length > 0 && !finished && <p className="muted">Tu as déjà {twins.map(wearName).join(', ')}. Si c’est la même pièce en plus, change plutôt son nombre d’exemplaires.</p>}
+      <FormButtons off={off} finished={finished} onCancel={onDone} onDelete={editing && (() => { col.remove(editing.id); onDone() })} />
+      {!editing && <button type="button" disabled={off || finished} onClick={() => save(true)}>Ajouter, puis une autre couleur</button>}
     </form>
   )
 }

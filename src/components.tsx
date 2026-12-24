@@ -90,3 +90,20 @@ export const FormButtons = ({ off, finished, onCancel, onDelete }: { off?: boole
 export const Choice = <K extends string>({ options, value, onChange }: { options: [K, string][]; value: K; onChange: (k: K) => void }) => (
   <div className="chips wrap">{options.map(([k, l]) => <button type="button" key={k} className={k === value ? 'on' : ''} aria-pressed={k === value} onClick={() => onChange(k)}>{l}</button>)}</div>
 )
+
+/** Petit nombre : − 1 + */
+export const Stepper = ({ label, value, min = 0, max = 99, onChange }: { label: string; value: number; min?: number; max?: number; onChange: (n: number) => void }) => (
+  <div className="stepper" role="group" aria-label={label}>
+    <button type="button" aria-label={`${label} : un de moins`} disabled={value <= min} onClick={() => onChange(value - 1)}>−</button>
+    <b aria-live="polite">{value}</b>
+    <button type="button" aria-label={`${label} : un de plus`} disabled={value >= max} onClick={() => onChange(value + 1)}>+</button>
+  </div>
+)
+
+/** Ligne : texte touchable (modifier) et une action à droite */
+export const Line = ({ title, detail, tone, onOpen, children }: { title: ReactNode; detail?: ReactNode; tone?: 'warn' | 'no'; onOpen: () => void; children?: ReactNode }) => (
+  <li>
+    <button type="button" className="line" onClick={onOpen}><span><b>{title}</b>{detail && <small className={tone}>{detail}</small>}</span></button>
+    {children}
+  </li>
+)
