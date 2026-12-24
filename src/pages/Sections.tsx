@@ -1,8 +1,12 @@
 import { useRef, useState } from 'react'
-import { exportData, readImport, useStore } from '../store'
+import { exportData, readImport, storage, useStore } from '../store'
 import { SECTIONS, sectionById } from '../sections'
-import { Header } from '../components'
+import { Empty, Header } from '../components'
 import type { SectionId } from '../types'
+import { dayLabel, keyToDate, today } from '../dates'
+import { useNav } from '../nav'
+import { useItemEditor } from '../ItemEditor'
+import { searchAll } from '../search'
 import SportSection from './SportSection'
 import Medias from './Medias'
 import Sorties from './Sorties'
@@ -12,54 +16,123 @@ import Parfums from './Parfums'
 import Lego from './Lego'
 import Budget from './Budget'
 
-export default function Sections() {
-  const [open, setOpen] = useState<SectionId | null>(null)
-  const { data, update } = useStore()
-  const file = useRef<HTMLInputElement>(null)
-
-  if (open) {
-    const back = () => setOpen(null)
-    const title = `${sectionById(open).emoji} ${sectionById(open).label}`
-    return (
-      <>
-        <Header title={title} back={back} />
-        {open === 'medias' ? <Medias /> : open === 'jeux' ? <Jeux /> : open === 'parfum' ? <Parfums /> : open === 'lego' ? <Lego /> : open === 'budget' ? <Budget /> : open === 'sorties' ? <Sorties /> : open === 'travail' ? <Travail /> : <SportSection section={open} />}
-      </>
-    )
+function Page({ id }: { id: SectionId }) {
+  switch (id) {
+    case 'medias': return <Medias />
+    case 'jeux': return <Jeux />
+    case 'parfum': return <Parfums />
+    case 'lego': return <Lego />
+    case 'budget': return <Budget />
+    case 'sorties': return <Sorties />
+    case 'travail': return <Travail />
+    default: return <SportSection key={id} section={id} />
   }
+}
 
+const shortDate = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00` : iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+
+function Results({ text }: { text: string }) {
+  const { data, sports } = useStore()
+  const { openSection } = useNav()
+  const editor = useItemEditor()
+  const found = searchAll(data, sports, text)
+  if (!found.length) return <Empty>Rien trouvé pour « {text.trim()} ».</Empty>
+  return (
+    <ul className="list">
+      {found.map((f) => {
+        const s = sectionById(f.section)
+        return (
+          <li key={f.section + f.id}>
+            <button className="found" style={{ '--c': s.color } as React.CSSProperties} onClick={() => (editor.editable(f.id) ? editor.open(f.id) : openSection(f.section))}>
+              <span>{f.title}</span>
+              <small className="muted">{[`${s.emoji} ${s.label}`, f.date && shortDate(f.date), f.detail].filter(Boolean).join(' · ')}</small>
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+function Backup() {
+  const { data, replace } = useStore()
+  const file = useRef<HTMLInputElement>(null)
+  const [last, setLast] = useState(storage.lastExport)
+  const copies = storage.copies()
+  const days = last ? Math.round((keyToDate(today()).getTime() - keyToDate(last).getTime()) / 86400e3) : undefined
   const onImport = async (f?: File) => {
     if (!f) return
     try {
       const d = await readImport(f)
-      if (confirm('Remplacer toutes tes données par celles du fichier ?')) update(() => d)
+      if (confirm('Remplacer toutes tes données par celles du fichier ?')) replace(d)
     } catch {
       alert("Ce fichier n'est pas une sauvegarde valide.")
     }
+    if (file.current) file.current.value = '' // le même fichier peut être rechoisi
   }
+  const restore = (day: string) => {
+    try {
+      const d = storage.readCopy(day)
+      if (confirm(`Revenir à tes données du ${dayLabel(keyToDate(day))} ? Ce que tu as saisi depuis sera remplacé.`)) replace(d)
+    } catch {
+      alert('Cette copie est abîmée.')
+    }
+  }
+  return (
+    <section className="card">
+      <h2>Sauvegarde</h2>
+      <p className="muted">
+        Tes données restent sur ce téléphone. Exporte‑les régulièrement dans iCloud Drive.{' '}
+        <b>{days === undefined ? 'Aucun export noté pour l’instant.' : days <= 0 ? 'Dernier export : aujourd’hui.' : `Dernier export : il y a ${days} jour${days > 1 ? 's' : ''}${days > 30 ? ' ⚠️' : ''}.`}</b>
+      </p>
+      <div className="row">
+        <button className="grow" onClick={async () => { if (await exportData(data)) setLast(storage.lastExport) }}>Exporter</button>
+        <button className="grow" onClick={() => file.current?.click()}>Importer</button>
+        <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => onImport(e.target.files?.[0])} />
+      </div>
+      {copies.length > 0 && (
+        <details>
+          <summary className="muted">Copies automatiques ({copies.length})</summary>
+          <ul className="tasks">
+            {copies.map((d) => (
+              <li key={d}><span className="grow">{dayLabel(keyToDate(d))}</span><button className="link" onClick={() => restore(d)}>Revenir à ce jour</button></li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <small className="muted">Version du {__BUILD__}</small>
+    </section>
+  )
+}
 
+export default function Sections() {
+  const { section, openSection, back } = useNav()
+  const [text, setText] = useState('')
+
+  if (section) return (
+    <>
+      <Header title={`${sectionById(section).emoji} ${sectionById(section).label}`} back={back} />
+      <Page id={section} />
+    </>
+  )
   return (
     <>
       <Header title="Sections" />
-      <ul className="sections">
-        {SECTIONS.map((s) => (
-          <li key={s.id}>
-            <button style={{ '--c': s.color } as React.CSSProperties} onClick={() => setOpen(s.id)}>
-              <span>{s.emoji}</span> {s.label} <span className="chev">›</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <section className="card">
-        <h2>Sauvegarde</h2>
-        <p className="muted">Tes données restent sur ce téléphone. Exporte‑les régulièrement dans iCloud Drive.</p>
-        <div className="row">
-          <button onClick={() => exportData(data)}>Exporter</button>
-          <span className="muted">Version du {__BUILD__}</span>
-          <button onClick={() => file.current?.click()}>Importer</button>
-          <input ref={file} type="file" accept="application/json" hidden onChange={(e) => onImport(e.target.files?.[0])} />
-        </div>
-      </section>
+      <input className="search" type="search" value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="search" aria-label="Chercher partout" placeholder="🔎 Chercher partout" />
+      {text.trim().length > 1 ? <Results text={text} /> : (
+        <>
+          <ul className="sections">
+            {SECTIONS.map((s) => (
+              <li key={s.id}>
+                <button style={{ '--c': s.color } as React.CSSProperties} onClick={() => openSection(s.id)}>
+                  <span aria-hidden="true">{s.emoji}</span> {s.label} <span className="chev" aria-hidden="true">›</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <Backup />
+        </>
+      )}
     </>
   )
 }

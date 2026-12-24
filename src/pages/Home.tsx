@@ -5,6 +5,8 @@ import Cartes from './home/Cartes'
 import Journee from './home/Journee'
 import { dayName } from './home/shared'
 import { RequestsBanner } from '../RequestsBanner'
+import { useToday } from '../clock'
+import { keyToDate } from '../dates'
 
 const VIEWS = [
   { id: 'fil', label: 'Fil', el: <Fil /> },
@@ -19,6 +21,7 @@ export default function Home() {
     const v = localStorage.getItem(KEY)
     return VIEWS.some((x) => x.id === v) ? (v as ViewId) : 'fil'
   })
+  const day = useToday()
   const choose = (v: ViewId) => {
     setView(v)
     localStorage.setItem(KEY, v)
@@ -28,7 +31,7 @@ export default function Home() {
     <>
       <header className="home-head">
         <div>
-          <p className="home-date">{dayName(new Date())}</p>
+          <p className="home-date">{dayName(keyToDate(day))}</p>
           <h1 className="home-h1">Aujourd’hui</h1>
         </div>
         <div className="seg" role="tablist" aria-label="Vue de l’accueil">

@@ -62,7 +62,7 @@ export default function Lineup({ start }: { start: string }) {
     // Fenêtre où les compos tombent : on revérifie toutes les 2 min tant que c'est ouvert.
     const timer = setInterval(() => Math.abs(kickoff - Date.now()) < 2 * 3600e3 && load(), 120e3)
     return () => { stop = true; clearInterval(timer) }
-  }, [start])
+  }, [start, kickoff])
 
   if (state.loading) return <p className="muted lineup">Recherche des compos…</p>
   if (!state.teams) return <p className="muted lineup">{state.msg}</p>

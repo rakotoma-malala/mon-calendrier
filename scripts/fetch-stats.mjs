@@ -88,7 +88,6 @@ async function table(league) {
   }).sort((a, b) => a.pos - b.pos)
 }
 
-const ymd = (d) => d.toISOString().slice(0, 10).replace(/-/g, '')
 async function scoreboard(league, from, to) {
   // ESPN : une requête par mois (format AAAAMM ; les périodes « du … au … » sont refusées)
   const ev = []
@@ -156,7 +155,7 @@ export const roundLabel = (m) => ROUNDS[m.round] ?? null
 async function foot() {
   const now = new Date()
   const y = now.getUTCMonth() >= 6 ? now.getUTCFullYear() : now.getUTCFullYear() - 1 // saison qui commence en juillet
-  const from = new Date(Date.UTC(y, 6, 1)), to = new Date(Date.UTC(y + 1, 5, 30))
+  const to = new Date(Date.UTC(y + 1, 5, 30))
   const res = {}
   const step = async (k, fn) => { try { res[k] = await fn() } catch (e) { console.warn(`  foot ${k} : ${e.message}`) } }
   await step('ligue1', () => table('fra.1'))

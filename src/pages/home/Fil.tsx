@@ -8,10 +8,12 @@ import type { AgendaItem } from '../../agenda'
 import { at, dayName, time } from './shared'
 import { CineGroup } from './CineGroup'
 import { TTToggle } from './TTToggle'
+import { useMinute } from '../../clock'
 
 export default function Fil() {
   const { data } = useStore()
   const agenda = useAgenda()
+  useMinute()
   const days = agenda.days(today(), 7)
   const tasks = data.tasks.filter((t) => t.date === today())
   const done = tasks.filter((t) => t.done).length

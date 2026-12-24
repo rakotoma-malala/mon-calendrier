@@ -23,7 +23,7 @@ export default function Sorties() {
   return (
     <>
       <p className="muted">Aujourd’hui : {todayLabel}</p>
-      <EventForm editing={editing} onDone={setEditing} />
+      <EventForm key={editing ?? 'new'} editing={editing} onDone={setEditing} />
       <h2 className="day">À venir</h2>
       {items.some((i) => !over(i)) ? (
         <ul className="list">{items.filter((i) => !over(i)).map((i) => <ItemRow key={i.id} item={i} onClick={() => edit(i.id)} />)}</ul>

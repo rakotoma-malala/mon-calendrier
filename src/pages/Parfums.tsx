@@ -4,6 +4,7 @@ import { uid, useStore } from '../store'
 import { Empty } from '../components'
 import { dayLabel, keyToDate, today } from '../dates'
 import type { Perfume } from '../types'
+import { dataFile } from '../dataFile'
 import { PerfumeOfDay } from '../forms/PerfumeOfDay'
 import { bySeason, frequency, topLayerings, wornOn } from '../perfumes/log'
 import { exactMatch, fillEmptyNotes, fromCatalog, norm, planImport, type CatalogEntry, type ImportEntry } from '../perfumes/reconcile'
@@ -92,7 +93,7 @@ function Editor({ initial, catalog, onSave, onCancel, onDelete }: { initial: Per
       <div className="row">
         <button>Enregistrer</button>
         <button type="button" onClick={onCancel}>Annuler</button>
-        {onDelete && <button type="button" className="danger" onClick={() => confirm('Supprimer ce parfum ?') && onDelete()}>Supprimer</button>}
+        {onDelete && <button type="button" className="danger" onClick={() => onDelete()}>Supprimer</button>}
       </div>
     </form>
   )
@@ -133,15 +134,16 @@ export default function Parfums() {
   const remove = (id: string) => { perfumeCol.remove(id); setEditing(null) }
   const [catalog, setCatalog] = useState<CatalogEntry[]>([])
   useEffect(() => {
-    fetch(`${import.meta.env.BASE_URL}data/parfums-catalogue.json`).then((r) => r.json()).then((j) => setCatalog((c) => [...c, ...(j.perfumes ?? [])])).catch(() => {})
+    dataFile<{ perfumes?: CatalogEntry[] }>('parfums-catalogue.json').then((j) => setCatalog((c) => [...c, ...(j.perfumes ?? [])])).catch(() => {})
   }, [])
   const [toImport, setToImport] = useState<ImportEntry[]>([])
   useEffect(() => {
-    fetch(`${import.meta.env.BASE_URL}data/parfums-import.json`).then((r) => r.json()).then((j) => { setToImport(j.perfumes ?? []); setCatalog((c) => [...(j.perfumes ?? []), ...c]) }).catch(() => {})
+    dataFile<{ perfumes?: ImportEntry[] }>('parfums-import.json').then((j) => { setToImport(j.perfumes ?? []); setCatalog((c) => [...(j.perfumes ?? []), ...c]) }).catch(() => {})
   }, [])
   // Déjà importés une fois : si tu en supprimes un, il ne revient pas.
+  // (ancien emplacement de la liste, lu une dernière fois ; elle voyage maintenant avec la sauvegarde)
   const DONE = 'mon-calendrier:parfums-importes'
-  const plan = planImport(data.perfumes, toImport, JSON.parse(localStorage.getItem(DONE) ?? '[]'), (p) => ({ ...p, id: uid(), addedAt: today() }))
+  const plan = planImport(data.perfumes, toImport, data.perfumesImported ?? JSON.parse(localStorage.getItem(DONE) ?? '[]'), (p) => ({ ...p, id: uid(), addedAt: today() }))
   const { missing, incomplete } = plan
   const importAll = () => update((d) => ({ ...d, perfumes: plan.result }))
   // Fiches existantes aux notes vides : complétées depuis la base (sans toucher à ce que tu as saisi).
@@ -155,7 +157,7 @@ export default function Parfums() {
   useEffect(() => {
     if (!toImport.length) return
     if (missing.length || incomplete.length) importAll()
-    localStorage.setItem(DONE, JSON.stringify(plan.done))
+    update((d) => ({ ...d, perfumesImported: plan.done }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toImport])
   const worn = wornOn(data.perfumeLog, today())

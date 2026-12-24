@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { describe, expect, it } from 'vitest'
 import { buildAgenda } from './agenda'
 import { blockHours, busySlots, dayBlocks, openBlocks, slotState, workLikeSpan } from './share'

@@ -29,13 +29,13 @@ export function TxForm({ initial, onSave, onCancel, onDelete }: { initial: Trans
       <select value={t.category} onChange={(e) => { setPicked(true); set({ category: e.target.value }) }}>
         {cats(t.kind).map((c) => <option key={c}>{c}</option>)}
       </select>
-      <input type="date" value={t.date} onChange={(e) => set({ date: e.target.value })} />
+      <input type="date" value={t.date} onChange={(e) => e.target.value && set({ date: e.target.value })} />
       <input value={t.note ?? ''} onChange={(e) => set({ note: e.target.value || undefined })} placeholder="Note (facultatif)" />
       {t.recurringId && <p className="muted">🔁 Créée automatiquement par une dépense récurrente.</p>}
       <div className="row">
         <button>Enregistrer</button>
         <button type="button" onClick={onCancel}>Annuler</button>
-        {onDelete && <button type="button" className="danger" onClick={() => confirm('Supprimer ?') && onDelete()}>Supprimer</button>}
+        {onDelete && <button type="button" className="danger" onClick={() => onDelete()}>Supprimer</button>}
       </div>
     </form>
   )

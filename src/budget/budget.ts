@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { uid, useStore } from '../store'
 import { today } from '../dates'
+import { useToday } from '../clock'
 import type { Recurring, Transaction } from '../types'
 import { materialize } from './logic'
 
@@ -35,25 +36,26 @@ export const budgetOps = {
 
 export function useBudget() {
   const { data, update } = useStore()
-  const run = (fn: (l: Ledger) => Ledger) => update((d) => {
+  const run = (fn: (l: Ledger) => Ledger, undoLabel?: string) => update((d) => {
     const l = fn({ transactions: d.transactions ?? [], recurrings: d.recurrings ?? [] })
     return { ...d, transactions: l.transactions, recurrings: l.recurrings }
-  })
+  }, undoLabel)
   return {
     transactions: data.transactions ?? [],
     recurrings: data.recurrings ?? [],
     saveTx: (t: Transaction) => run((l) => budgetOps.saveTx(l, t)),
-    deleteTx: (id: string) => run((l) => budgetOps.deleteTx(l, id)),
+    deleteTx: (id: string) => run((l) => budgetOps.deleteTx(l, id), 'Ligne supprimée'),
     saveRec: (r: Recurring) => run((l) => budgetOps.saveRec(l, r)),
-    deleteRec: (id: string) => run((l) => budgetOps.deleteRec(l, id)),
+    deleteRec: (id: string) => run((l) => budgetOps.deleteRec(l, id), 'Récurrence arrêtée'),
     catchUp: () => run((l) => budgetOps.catchUp(l, today())),
   }
 }
 
-/** À l'ouverture de l'app (quelle que soit la page) et à chaque changement de récurrence */
+/** À l'ouverture de l'app (quelle que soit la page), à chaque changement de jour et de récurrence */
 export function BudgetUpkeep() {
   const { recurrings, catchUp } = useBudget()
+  const day = useToday()
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { catchUp() }, [recurrings])
+  useEffect(() => { catchUp() }, [recurrings, day])
   return null
 }

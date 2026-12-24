@@ -107,6 +107,8 @@ export interface AppData {
   perfumes: Perfume[]
   /** Parfum du jour : AAAA-MM-JJ → id du parfum */
   perfumeLog: Record<string, string> // 'aucun' = pas de parfum
+  /** Parfums de la liste Fragrantica déjà importés : un parfum supprimé ne revient pas, même sur un autre téléphone */
+  perfumesImported?: string[]
   legos: Lego[]
   transactions: Transaction[]
   recurrings: Recurring[]

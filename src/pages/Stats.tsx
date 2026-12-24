@@ -1,6 +1,7 @@
 // Classements, arbres de coupe, forme du PSG et actus (public/data/stats.json, mis à jour chaque matin).
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Empty } from '../components'
+import { useDataFile } from '../dataFile'
 import type { CupRound, StatRow, StatTableRow, StatsFile } from '../types'
 
 type Row = StatRow
@@ -8,14 +9,9 @@ type TableRow = StatTableRow
 type Round = CupRound
 type Stats = StatsFile
 
-let cache: Promise<Stats> | null = null
-function useStats() {
-  const [s, setS] = useState<Stats | null>(null)
-  useEffect(() => {
-    cache ??= fetch(`${import.meta.env.BASE_URL}data/stats.json`).then((r) => r.json()).catch(() => ({}))
-    cache.then(setS)
-  }, [])
-  return s
+function useStats(): Stats | null {
+  const { data, failed } = useDataFile<Stats>('stats.json')
+  return data ?? (failed ? {} : null)
 }
 
 function Chips<T extends string>({ value, set, options }: { value: T; set: (v: T) => void; options: [T, string][] }) {

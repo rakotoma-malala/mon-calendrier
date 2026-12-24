@@ -39,6 +39,10 @@ export function ShareProvider({ children }: { children: ReactNode }) {
   const [lastSync, setLastSync] = useState<Date>()
   const eventsRef = useRef(data.events)
   eventsRef.current = data.events
+  /** RDV en cours d'acceptation : leur événement n'est pas encore dans l'agenda, il ne faut pas les croire supprimés */
+  const accepting = useRef(new Set<string>())
+  /** Dernier surnom et petit mot envoyés (inutile de les renvoyer à chaque changement d'agenda) */
+  const sent = useRef<string>(undefined)
 
   const refresh = useCallback(async () => {
     if (!share) return
@@ -48,7 +52,7 @@ export function ShareProvider({ children }: { children: ReactNode }) {
       const unbook = toUnbook(list, eventsRef.current)
       if (unbook.length) update((d) => ({ ...d, events: d.events.filter((e) => !unbook.includes(e.id)) }))
       // Rendez-vous accepté dont l'événement a été supprimé dans Paddock → annulé pour la personne
-      const gone = toCancel(list, eventsRef.current)
+      const gone = toCancel(list.filter((r) => !accepting.current.has(r.id)), eventsRef.current)
       for (const id of gone) await backend.setStatus(share, id, 'cancelled')
       // Rendez-vous accepté déplacé dans Paddock → nouvel horaire pour la personne
       const moved = toMove(list.filter((r) => !gone.includes(r.id)), eventsRef.current)
@@ -70,8 +74,12 @@ export function ShareProvider({ children }: { children: ReactNode }) {
     const t = setTimeout(async () => {
       try {
         await backend.publish(share, busySlots(agenda.items, new Date()))
-        await backend.setNickname(share, share.nickname ?? DEFAULT_NICK)
-        await backend.setNote(share, share.note ?? '')
+        const texts = JSON.stringify([share.id, share.nickname, share.note])
+        if (sent.current !== texts) {
+          await backend.setNickname(share, share.nickname ?? DEFAULT_NICK)
+          await backend.setNote(share, share.note ?? '')
+          sent.current = texts
+        }
         setLastSync(new Date())
         await refresh()
       } catch (e) {
@@ -112,14 +120,17 @@ export function ShareProvider({ children }: { children: ReactNode }) {
     },
     disable: async () => {
       if (!share) return
-      // Le lien est déplacé vers un id jeté : l'ancien ne mène plus à rien
-      await backend.publish(share, []).catch(() => {})
-      await backend.rotate(share, secret()).catch(() => {})
+      // Le lien est déplacé vers un id jeté : l'ancien ne mène plus à rien. Si ça échoue (hors ligne…), le partage
+      // reste affiché actif : sans la clé gardée ici, le lien ne pourrait plus jamais être coupé.
+      await backend.publish(share, [])
+      await backend.rotate(share, secret())
       update((d) => ({ ...d, share: undefined }))
       setRequests([])
     },
     accept: async (r) => {
-      await setStatus(r, 'accepted')
+      accepting.current.add(r.id)
+      try { await setStatus(r, 'accepted') } catch (e) { accepting.current.delete(r.id); throw e }
+      setTimeout(() => accepting.current.delete(r.id), 10_000)
       update((d) => ({
         ...d,
         events: [...d.events, {

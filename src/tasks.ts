@@ -21,13 +21,13 @@ export const tasksOps = {
 
 export function useTasks() {
   const { data, update } = useStore()
-  const set = (fn: (t: WorkTask[]) => WorkTask[]) => update((d) => ({ ...d, tasks: fn(d.tasks) }))
+  const set = (fn: (t: WorkTask[]) => WorkTask[], undoLabel?: string) => update((d) => ({ ...d, tasks: fn(d.tasks) }), undoLabel)
   return {
     tasks: data.tasks,
     byId: (id: string) => data.tasks.find((t) => t.id === id),
     add: (f: TaskFields, todayKey: string) => set((t) => tasksOps.add(t, f, todayKey)),
     edit: (id: string, f: TaskFields) => set((t) => tasksOps.edit(t, id, f)),
     toggle: (id: string) => set((t) => tasksOps.toggle(t, id)),
-    remove: (id: string) => set((t) => tasksOps.remove(t, id)),
+    remove: (id: string) => set((t) => tasksOps.remove(t, id), 'Tâche supprimée'),
   }
 }

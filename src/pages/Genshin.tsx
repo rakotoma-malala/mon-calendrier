@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useStore } from '../store'
 import { DAILY, MONTHLY, RESIN_MAX, WEEKLY, currentResin, daysUntil, periodKeys, type Chore } from '../genshin/routine'
 import { critValue, type GenshinAccount, type GenshinChar } from '../genshin/account'
 import { BUILDS } from '../genshin/builds'
 import { dayLabel } from '../dates'
+import { useDataFile } from '../dataFile'
 
 const ELEMENTS: Record<string, string> = { Fire: '🔥', Water: '💧', Wind: '🌪️', Electric: '⚡', Grass: '🌿', Ice: '❄️', Rock: '🪨' }
 const pct = (n: number) => `${(n * 100).toFixed(1)} %`
@@ -31,13 +32,9 @@ function advice(c: GenshinChar): string[] {
 export default function Genshin({ back }: { back: () => void }) {
   const { data, update } = useStore()
   const g = data.genshin
-  const [acc, setAcc] = useState<GenshinAccount>()
+  const { data: acc } = useDataFile<GenshinAccount>('genshin.json')
   const [resinInput, setResinInput] = useState('')
   const keys = periodKeys()
-
-  useEffect(() => {
-    fetch(`${import.meta.env.BASE_URL}data/genshin.json`).then((r) => r.json()).then(setAcc).catch(() => {})
-  }, [])
 
   const setG = (p: Partial<typeof g>) => update((d) => ({ ...d, genshin: { ...d.genshin, ...p } }))
   const isDone = (key: string, id: string) => g.checks[key]?.includes(id)
@@ -51,7 +48,7 @@ export default function Genshin({ back }: { back: () => void }) {
   }
   const resin = currentResin(g.resin)
 
-  const List = ({ title, items, keyOf, extra }: { title: string; items: Chore[]; keyOf: (c: Chore) => string; extra?: (c: Chore) => string }) => (
+  const list = ({ title, items, keyOf, extra }: { title: string; items: Chore[]; keyOf: (c: Chore) => string; extra?: (c: Chore) => string }) => (
     <section className="card">
       <h2>{title}</h2>
       <ul className="chores">
@@ -114,10 +111,9 @@ export default function Genshin({ back }: { back: () => void }) {
         </form>
       </section>
 
-      <List title="📅 Aujourd’hui" items={DAILY} keyOf={() => keys.day} />
-      <List title="🗓️ Cette semaine" items={WEEKLY} keyOf={() => keys.week} />
-      <List title="🌀 Ce mois‑ci" items={MONTHLY} keyOf={(c) => keys.month((c as (typeof MONTHLY)[number]).resetDay)}
-        extra={(c) => `encore ${daysUntil((c as (typeof MONTHLY)[number]).resetDay)} j`} />
+      {list({ title: '📅 Aujourd’hui', items: DAILY, keyOf: () => keys.day })}
+      {list({ title: '🗓️ Cette semaine', items: WEEKLY, keyOf: () => keys.week })}
+      {list({ title: '🌀 Ce mois‑ci', items: MONTHLY, keyOf: (c) => keys.month((c as (typeof MONTHLY)[number]).resetDay), extra: (c) => `encore ${daysUntil((c as (typeof MONTHLY)[number]).resetDay)} j` })}
 
       <h2 className="day">Mes personnages (vitrine)</h2>
       {acc?.characters?.length && acc.uid === g.uid ? (

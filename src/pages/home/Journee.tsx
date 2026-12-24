@@ -8,6 +8,7 @@ import { dayKey, today } from '../../dates'
 import { at, time } from './shared'
 import { CineGroup } from './CineGroup'
 import { TTToggle } from './TTToggle'
+import { useMinute } from '../../clock'
 
 import { JOURNEE, layoutDay } from '../../dayLayout'
 
@@ -16,6 +17,7 @@ const { start: START, end: END, hour: HOUR } = JOURNEE
 export default function Journee() {
   const { data } = useStore()
   const agenda = useAgenda()
+  useMinute()
   const tasks = data.tasks.filter((t) => t.date === today())
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return d })
   const [sel, setSel] = useState(0)
@@ -47,7 +49,7 @@ export default function Journee() {
         {days.map((d, i) => {
           const dots = [...new Set(agenda.day(dayKey(d)).all.map((it) => it.section))]
           return (
-            <button key={i} className={`jr-day${i === sel ? ' on' : ''}`} onClick={() => setSel(i)}>
+            <button key={i} className={`jr-day${i === sel ? ' on' : ''}`} aria-pressed={i === sel} onClick={() => setSel(i)}>
               <small>{d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</small>
               <strong>{d.getDate()}</strong>
               <span className="jr-dots">{dots.map((s) => <i key={s} style={{ background: sectionById(s).color }} />)}</span>

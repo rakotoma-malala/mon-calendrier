@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { Sheet } from './Sheet'
+import { ErrorBoundary } from './ErrorBoundary'
 import { useStore } from './store'
 import { today } from './dates'
 import { TaskForm } from './forms/TaskForm'
@@ -55,7 +56,7 @@ export function ItemEditorProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={api}>
       {children}
-      {form && <Sheet key={cur && ('id' in cur ? cur.id : cur.kind)} onClose={close}>{form}</Sheet>}
+      {form && <Sheet key={cur && ('id' in cur ? cur.id : cur.kind)} onClose={close}><ErrorBoundary>{form}</ErrorBoundary></Sheet>}
     </Ctx.Provider>
   )
 }

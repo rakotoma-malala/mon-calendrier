@@ -32,6 +32,7 @@ export default function Dispo({ id }: { id: string }) {
   const [motif, setMotif] = useState('')
   const [message, setMessage] = useState('')
   const [sent, setSent] = useState<string>()
+  const [sending, setSending] = useState(false)
   /** Demande en cours de modification (id), sinon nouvelle demande */
   const [editing, setEditing] = useState<string>()
   const [nick, setNick] = useState(DEFAULT_NICK)
@@ -53,6 +54,7 @@ export default function Dispo({ id }: { id: string }) {
       const s = await backend.get(id)
       if (!s) { setError('gone'); return }
       setSlots(s.slots)
+      setError(undefined)
       if (s.nickname) setNick(s.nickname)
       setUpdated(s.updatedAt)
       setNote(s.note)
@@ -67,9 +69,15 @@ export default function Dispo({ id }: { id: string }) {
       setError((e as Error).message)
     }
   }, [id])
-  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    void load()
+    // Page gardée ouverte : les créneaux et les réponses se remettent à jour au retour dessus
+    const onVisible = () => document.visibilityState === 'visible' && void load()
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [load])
 
-  if (error) return <main><h1>Oups</h1><p className="empty">{error === 'gone' ? line(LINES.dead) : `⚠️ ${error}`}</p></main>
+  if (error === 'gone' || (error && !slots)) return <main><h1>Oups</h1><p className="empty">{error === 'gone' ? line(LINES.dead) : `⚠️ ${error}`}</p>{error !== 'gone' && <button onClick={() => void load()}>Réessayer</button>}</main>
   if (!slots) return <main><h1>{DEFAULT_NICK}</h1><p className="muted">{line(LINES.loading)}</p></main>
 
   const today = dayKey(new Date())
@@ -102,7 +110,8 @@ export default function Dispo({ id }: { id: string }) {
   const todayRace = raceNote(sports, today, nick)
 
   const send = async () => {
-    if (!valid || state === 'busy' || !name.trim()) return
+    if (sending || !valid || state === 'busy' || !name.trim()) return
+    setSending(true) // un double appui n'envoie pas deux demandes
     try {
       memory.setName(name.trim())
       const r = { motif: motif.trim(), message: message.trim(), start: s!.toISOString(), end: e!.toISOString() }
@@ -113,6 +122,8 @@ export default function Dispo({ id }: { id: string }) {
       void load()
     } catch (err) {
       setSent(`⚠️ ${(err as Error).message}`)
+    } finally {
+      setSending(false)
     }
   }
 
@@ -141,7 +152,7 @@ export default function Dispo({ id }: { id: string }) {
           <textarea maxLength={500} value={message} onChange={(ev) => setMessage(ev.target.value)} placeholder="Un petit mot ? (facultatif)" />
           {race && <small className="muted">{race}</small>}
           {(egg ?? fun.wordMsg ?? habitNote ?? joke) && <small className="tease">{egg ?? fun.wordMsg ?? habitNote ?? joke}</small>}
-          <button disabled={!valid || state === 'busy' || !name.trim()}>{editing ? '✏️ Enregistrer la modification' : line(LINES.send)}</button>
+          <button disabled={sending || !valid || state === 'busy' || !name.trim()}>{editing ? '✏️ Enregistrer la modification' : line(LINES.send)}</button>
         </form>
   )
   return (
@@ -200,12 +211,12 @@ export default function Dispo({ id }: { id: string }) {
               <li key={r.id}>
                 <span className="grow">{r.motif || 'Rendez-vous'}<small className="muted" style={{ display: 'block' }}>{new Date(r.start_at).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} → {hm(new Date(r.end_at))}</small></span>
                 {STATUS_FUN[r.status]}{r.moved && r.status === 'accepted' && <small className="muted" style={{ display: 'block' }}>🕒 horaire modifié</small>}
-                {(r.status === 'pending' || r.status === 'accepted') && <button className="link" onClick={() => {
+                {(r.status === 'pending' || r.status === 'accepted') && new Date(r.start_at) > new Date() && <button className="link" onClick={() => {
                   const a = new Date(r.start_at), b = new Date(r.end_at)
                   setEditing(r.id); if (!name.trim()) setName(r.name); setMotif(r.motif); setMessage(r.message ?? ''); setOther(!!r.motif && !ACTIVITIES.some((x) => activityMotif(x) === r.motif))
                   choose(dayKey(a), hm(a), b.getDate() !== a.getDate() ? '23:59' : hm(b))
                 }}>Modifier</button>}
-                {r.status === 'pending' && <button className="link danger" onClick={async () => { await backend.withdraw(id, memory.token(), r.id); void load() }}>Retirer</button>}
+                {r.status === 'pending' && <button className="link danger" onClick={async () => { try { await backend.withdraw(id, memory.token(), r.id); void load() } catch (err) { setSent(`⚠️ ${(err as Error).message}`) } }}>Retirer</button>}
               </li>
             ))}
           </ul>

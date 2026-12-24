@@ -24,22 +24,31 @@ export default function Calendar() {
   const on = (k: string) => agenda.day(k).all.filter((i) => filter === 'all' || i.section === filter || (filter === 'vie' && (i.section === 'sorties' || i.section === 'travail')))
   const start = mondayOf(month)
   const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i))
+  /** Choisir un jour (d'un mois voisin : on y va) */
+  const choose = (k: string) => {
+    const d = keyToDate(k)
+    setSelected(k)
+    if (d.getMonth() !== month.getMonth()) setMonth(new Date(d.getFullYear(), d.getMonth(), 1))
+  }
+  const away = selected !== today() || dayKey(month).slice(0, 7) !== today().slice(0, 7)
   const shift = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1))
+
+  const shown = on(selected)
 
   return (
     <>
-      <Header title={monthLabel(month)} action={<button className="link" onClick={() => editor.create('partage')}>🔗</button>} />
+      <Header title={monthLabel(month)} action={<button className="link" aria-label="Mon lien de partage" onClick={() => editor.create('partage')}>🔗</button>} />
       <RequestsBanner />
       <div className="row">
-        <button onClick={() => shift(-1)}>‹</button>
-        <select value={filter} onChange={(e) => setFilter(e.target.value as SectionId | 'all' | 'vie')}>
+        <button aria-label="Mois précédent" onClick={() => shift(-1)}>‹</button>
+        <select aria-label="Filtrer" value={filter} onChange={(e) => setFilter(e.target.value as SectionId | 'all' | 'vie')}>
           <option value="all">Toutes les sections</option>
           <option value="vie">🙋💼 Perso + Travail</option>
           {SECTIONS.map((s) => (
             <option key={s.id} value={s.id}>{s.emoji} {s.label}</option>
           ))}
         </select>
-        <button onClick={() => shift(1)}>›</button>
+        <button aria-label="Mois suivant" onClick={() => shift(1)}>›</button>
       </div>
       <div className="grid">
         {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => <span key={i} className="dow">{d}</span>)}
@@ -50,7 +59,9 @@ export default function Calendar() {
             <button
               key={k}
               className={`cell${d.getMonth() !== month.getMonth() ? ' out' : ''}${k === selected ? ' sel' : ''}${k === today() ? ' now' : ''}`}
-              onClick={() => setSelected(k)}
+              aria-label={dayLabel(d)}
+              aria-pressed={k === selected}
+              onClick={() => choose(k)}
             >
               {d.getDate()}
               <span className="dots">{dots.map((s) => <i key={s} style={{ background: sectionById(s).color }} />)}</span>
@@ -58,10 +69,10 @@ export default function Calendar() {
           )
         })}
       </div>
-      <h2 className="day">{dayLabel(keyToDate(selected))}</h2>
+      <div className="day-head"><h2 className="day">{dayLabel(keyToDate(selected))}</h2>{away && <button className="link" onClick={() => choose(today())}>Aujourd’hui</button>}</div>
       <QuickAdd where="calendar" date={selected} />
-      {on(selected).length ? (
-        <ul className="list">{on(selected).map((it) => <ItemRow key={it.id} item={it} check={taskCheck(it.id)} onClick={editor.editable(it.id) ? () => editor.open(it.id) : undefined} />)}</ul>
+      {shown.length ? (
+        <ul className="list">{shown.map((it) => <ItemRow key={it.id} item={it} check={taskCheck(it.id)} onClick={editor.editable(it.id) ? () => editor.open(it.id) : undefined} />)}</ul>
       ) : (
         <Empty>Rien ce jour‑là.</Empty>
       )}

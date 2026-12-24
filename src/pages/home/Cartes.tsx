@@ -1,12 +1,13 @@
 // Vue « Cartes » : un événement à la une, puis une tuile par section.
 import { wornOn } from '../../perfumes/log'
-import { useEffect, useState } from 'react'
 import { useStore } from '../../store'
 import { TaskTitle } from '../../TaskTitle'
 import { useAgenda } from '../../useAgenda'
 import { SECTIONS, sectionById } from '../../sections'
 import { today } from '../../dates'
 import { monthSummary } from '../../budget/logic'
+import { useMinute } from '../../clock'
+import { useNav } from '../../nav'
 import { at, dayName, sameDay, time } from './shared'
 
 function countdown(d: Date) {
@@ -21,8 +22,8 @@ const when = (d: Date) =>
 export default function Cartes() {
   const { data } = useStore()
   const agenda = useAgenda()
-  const [, tick] = useState(0)
-  useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 30000); return () => clearInterval(t) }, [])
+  useMinute()
+  const { openSection } = useNav()
   // « À la une » et tuiles : les événements, pas les lignes du budget (qui a sa propre tuile)
   const upcoming = agenda.upcoming().filter((i) => i.section !== 'budget')
   // À la une : le prochain qui n'a pas encore commencé (un week-end en cours reste dans les tuiles)
@@ -84,10 +85,10 @@ export default function Cartes() {
               : <span className="tile-main muted">Rien de prévu</span>
           }
           return (
-            <div key={s.id} className="tile enter" style={{ ...stagger(), '--c': s.color } as React.CSSProperties}>
+            <button key={s.id} className="tile enter" onClick={() => openSection(s.id)} style={{ ...stagger(), '--c': s.color } as React.CSSProperties}>
               <span className="tile-head">{s.emoji} {s.label}</span>
               {body}
-            </div>
+            </button>
           )
         })}
       </div>

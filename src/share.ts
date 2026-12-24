@@ -28,12 +28,17 @@ export interface RdvRequest {
 
 export async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    signal: AbortSignal.timeout(15_000),
     method: 'POST',
     headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify(args),
-  })
+  }).catch(() => { throw new Error('serveur injoignable, vérifie ta connexion') })
   const text = await r.text()
-  if (!r.ok) throw new Error(JSON.parse(text || '{}').message ?? `Erreur ${r.status}`)
+  if (!r.ok) {
+    let message: string | undefined
+    try { message = JSON.parse(text).message } catch { /* page d'erreur, pas du JSON */ }
+    throw new Error(message ?? `Erreur ${r.status}`)
+  }
   return (text ? JSON.parse(text) : null) as T
 }
 

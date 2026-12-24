@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useCollection } from '../collections'
 import { uid, useStore } from '../store'
 import { Empty } from '../components'
+import { today } from '../dates'
+import { useDataFile } from '../dataFile'
 import type { Lego as LegoSet, LegoStatus } from '../types'
 
 const STATUS: [LegoStatus, string][] = [
@@ -12,11 +14,8 @@ const STATUS: [LegoStatus, string][] = [
   ['wishlist', '⭐ Wishlist'],
 ]
 const label = (s: LegoStatus) => STATUS.find(([k]) => k === s)![1]
-const today = () => new Date().toISOString().slice(0, 10)
 type CatalogSet = [num: string, name: string, year: number, theme: string, pieces: number]
 const norm = (s: string) => s.normalize('NFD').replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
-let catalogPromise: Promise<CatalogSet[]> | null = null
-const loadCatalog = () => (catalogPromise ??= fetch(`${import.meta.env.BASE_URL}data/lego-sets.json`).then((r) => r.json()).catch(() => []))
 // Les noms viennent de Rebrickable (en anglais) : on traduit les mots français courants pour la recherche.
 const FR_EN: Record<string, string> = {
   faucon: 'falcon', chateau: 'castle', maison: 'house', voiture: 'car', camion: 'truck', bateau: 'ship', navire: 'ship', avion: 'plane',
@@ -44,14 +43,13 @@ const blank = (): LegoSet => ({ id: uid(), name: '', status: 'a-construire', add
 function Editor({ initial, onSave, onCancel, onDelete }: { initial: LegoSet; onSave: (l: LegoSet) => void; onCancel: () => void; onDelete?: () => void }) {
   const [l, setL] = useState(initial)
   const set = (patch: Partial<LegoSet>) => setL((x) => ({ ...x, ...patch }))
-  const [cat, setCat] = useState<CatalogSet[]>([])
+  const { data: cat = [], failed } = useDataFile<CatalogSet[]>('lego-sets.json')
   const [query, setQuery] = useState('')
-  useEffect(() => { loadCatalog().then(setCat) }, [])
   const results = search(cat, query)
   const pick = ([num, name, year, theme, pieces]: CatalogSet) => { set({ name, setNumber: num, year, theme, pieces }); setQuery('') }
   return (
     <form className="card form" onSubmit={(e) => { e.preventDefault(); if (l.name.trim()) onSave({ ...l, name: l.name.trim() }) }}>
-      <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={cat.length ? '🔎 Chercher un set (n° ou nom)' : '🔎 Catalogue en chargement…'} autoFocus />
+      <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={failed ? '🔎 Catalogue injoignable : remplis à la main' : cat.length ? '🔎 Chercher un set (n° ou nom)' : '🔎 Catalogue en chargement…'} autoFocus />
       {results.length > 0 && (
         <ul className="suggest">
           {results.map((r) => (
@@ -70,7 +68,7 @@ function Editor({ initial, onSave, onCancel, onDelete }: { initial: LegoSet; onS
       <div className="row">
         <button>Enregistrer</button>
         <button type="button" onClick={onCancel}>Annuler</button>
-        {onDelete && <button type="button" className="danger" onClick={() => confirm('Supprimer ce set ?') && onDelete()}>Supprimer</button>}
+        {onDelete && <button type="button" className="danger" onClick={() => onDelete()}>Supprimer</button>}
       </div>
     </form>
   )

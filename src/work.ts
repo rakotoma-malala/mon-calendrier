@@ -19,7 +19,16 @@ export const defaultWork: WorkSettings = {
 export function normalizeWork(w: unknown): WorkSettings {
   const x = (w ?? {}) as Partial<WorkSettings>
   const rtt = x.rtt && 'taken' in x.rtt && 'perMonth' in x.rtt ? x.rtt : defaultWork.rtt
-  return { ...defaultWork, ...x, cp: { ...defaultWork.cp, ...x.cp }, rtt, days: x.days ?? {}, meetings: x.meetings ?? [] }
+  // Heure ou date vidée dans les réglages : sans valeur sûre, tout l'agenda planterait
+  const hour = (v: unknown, d: string) => (typeof v === 'string' && /^\d{2}:\d{2}$/.test(v) ? v : d)
+  const day = (v: unknown, d: string) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : d)
+  return {
+    ...defaultWork, ...x,
+    start: hour(x.start, defaultWork.start), end: hour(x.end, defaultWork.end),
+    cp: { ...defaultWork.cp, ...x.cp, baseDate: day(x.cp?.baseDate, defaultWork.cp.baseDate) },
+    rtt: { ...rtt, baseDate: day(rtt.baseDate, defaultWork.rtt.baseDate) },
+    days: x.days ?? {}, meetings: (x.meetings ?? []).map((m) => ({ ...m, start: hour(m.start, '10:00') })),
+  }
 }
 
 /** Dimanche de Pâques (algorithme de Meeus) */

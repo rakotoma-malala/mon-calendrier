@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useCollection } from '../collections'
 import { useStore } from '../store'
 import { Empty } from '../components'
-import { today } from '../dates'
+import { addDays, dayKey, keyToDate, mondayOf, today } from '../dates'
+import { useDataFile } from '../dataFile'
 import type { MediaKind, MediaStatus } from '../types'
 
 const KINDS: Record<MediaKind, string> = { serie: '📺 Série', film: '🎬 Film', livre: '📖 Livre' }
@@ -12,13 +13,16 @@ type Entry = [string, string, number, 'f' | 's', number]
 const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 const IGNORE = new Set(['le', 'la', 'les', 'l', 'the', 'a', 'de', 'et', 'and', 'of', 'du', 'des'])
 
+/** « Cette semaine · », « Semaine prochaine · », rien au-delà */
+function weekLabel(day: string) {
+  const week = dayKey(mondayOf(keyToDate(day)))
+  const now = mondayOf(new Date())
+  return week === dayKey(now) ? 'Cette semaine · ' : week === dayKey(addDays(now, 7)) ? 'Semaine prochaine · ' : ''
+}
+
 export default function Medias() {
-  const [catalog, setCatalog] = useState<{ e: Entry; n: string }[]>([])
-  useEffect(() => {
-    fetch(`${import.meta.env.BASE_URL}data/medias.json`).then((r) => r.json())
-      .then((l: Entry[]) => setCatalog(l.map((e) => ({ e, n: ` ${norm(e[0])} ${norm(e[1])} ` }))))
-      .catch(() => {})
-  }, [])
+  const { data: entries } = useDataFile<Entry[]>('medias.json')
+  const catalog = useMemo(() => (entries ?? []).map((e) => ({ e, n: ` ${norm(e[0])} ${norm(e[1])} ` })), [entries])
   const { data, sports } = useStore()
   const medias = useCollection('medias')
   const [tab, setTab] = useState<MediaStatus>('en-cours')
@@ -67,7 +71,7 @@ export default function Medias() {
           {[...new Set(films.map((f) => f.start.slice(0, 10)))].map((wed) => (
             <div key={wed}>
               <h3 className="cine-week">
-                {new Date(`${wed}T12:00:00`).getTime() > now ? 'Semaine prochaine' : 'Cette semaine'} · sortie le{' '}
+                {weekLabel(wed)}sortie le{' '}
                 {new Date(`${wed}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}
               </h3>
               <ul className="tasks">
@@ -121,7 +125,7 @@ export default function Medias() {
                     {[1, 2, 3, 4, 5].map((n) => (
                       <button key={n} onClick={() => patch(m.id, { rating: n })}>{n <= (m.rating ?? 0) ? '★' : '☆'}</button>
                     ))}
-                    {m.finishedAt && <span className="muted"> fini le {m.finishedAt}</span>}
+                    {m.finishedAt && <span className="muted"> fini le {keyToDate(m.finishedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</span>}
                   </span>
                   <textarea value={m.review ?? ''} placeholder="Ton avis" onChange={(e) => patch(m.id, { review: e.target.value })} />
                 </>
@@ -129,7 +133,7 @@ export default function Medias() {
               <div className="row">
                 {m.status !== 'en-cours' && m.status !== 'termine' && <button onClick={() => patch(m.id, { status: 'en-cours' })}>Commencer</button>}
                 {m.status !== 'termine' && <button onClick={() => patch(m.id, { status: 'termine', finishedAt: today() })}>Terminé ✓</button>}
-                <button className="danger" onClick={() => confirm('Supprimer ?') && remove(m.id)}>Supprimer</button>
+                <button className="danger" onClick={() => remove(m.id)}>Supprimer</button>
               </div>
             </li>
           ))}

@@ -23,10 +23,10 @@ export interface AgendaItem {
 const fmtD = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 const fmtT = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
-/** « jusqu'au 18 déc. », « → 18:00 », « → 18 déc. 10:00 » */
 /** Événement perso : « maybe » dans le titre → publié « peut-être libre », sinon occupé */
 export const persoDispo = (title: string): 'busy' | 'maybe' => (/\bmaybe\b/i.test(title) ? 'maybe' : 'busy')
 
+/** « jusqu'au 18 déc. », « → 18:00 », « → 18 déc. 10:00 » */
 export function rangeLabel(e: { start: string; end?: string; allDay?: boolean }) {
   if (!e.end) return e.allDay ? 'Toute la journée' : ''
   const sameDay = dayKey(new Date(e.start)) === dayKey(new Date(e.end))
@@ -75,10 +75,20 @@ export interface Agenda {
 
 const dayOfIso = (iso: string) => dayKey(new Date(iso))
 
-function touches(i: AgendaItem, key: string) {
-  const a = dayOfIso(i.start)
-  const b = i.end ? dayOfIso(i.end) : a
-  return a <= key && key <= (b < a ? a : b)
+/** Jour → éléments qui le touchent, calculé une fois (le calendrier lit 42 jours d'un coup) */
+function indexByDay(items: AgendaItem[]) {
+  const index = new Map<string, AgendaItem[]>()
+  for (const i of items) {
+    const a = dayOfIso(i.start)
+    const b = i.end ? dayOfIso(i.end) : a
+    for (let k = a; ; k = dayKey(addDays(keyToDate(k), 1))) {
+      const l = index.get(k)
+      if (l) l.push(i)
+      else index.set(k, [i])
+      if (k >= b) break
+    }
+  }
+  return index
 }
 
 export function buildAgenda({ events = [], sports = [], tasks = [], extra = [], budget }: AgendaSources): Agenda {
@@ -102,8 +112,15 @@ export function buildAgenda({ events = [], sports = [], tasks = [], extra = [], 
     ...(budget ? budgetItems(budget.transactions, budget.recurrings, budget.today, budget.until) : []),
   ].sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())
 
-  const day = (key: string): AgendaDay => {
-    const all = items.filter((i) => touches(i, key))
+  const index = indexByDay(items)
+  const known = new Map<string, AgendaDay>()
+  const day = (key: string) => {
+    const d = known.get(key) ?? compute(key)
+    known.set(key, d)
+    return d
+  }
+  const compute = (key: string): AgendaDay => {
+    const all = index.get(key) ?? []
     const rest = all.filter((i) => !i.cinema)
     // Événement sur plusieurs jours avec heures : le dernier jour, il occupe la frise de minuit à sa fin
     // (ex. « Journée Strasbourg » jusqu'au 23 à 18:00) ; les jours entiers du milieu restent « toute la journée ».

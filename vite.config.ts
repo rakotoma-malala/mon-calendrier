@@ -9,7 +9,7 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt', // appliquée toute seule par src/pwaUpdate.ts, jamais pendant une saisie
       injectRegister: false,
       includeAssets: ['icon.svg', 'apple-icon-v2.png'],
       manifest: {
@@ -32,7 +32,9 @@ export default defineConfig({
         // Calendriers sportifs : réseau d'abord, cache si hors ligne
         runtimeCaching: [
           { urlPattern: ({ request }) => request.mode === 'navigate', handler: 'NetworkFirst', options: { cacheName: 'pages', networkTimeoutSeconds: 4 } },
-          { urlPattern: /\/data\/.*\.json$/, handler: 'NetworkFirst' },
+          // Gros catalogues (recherche) : affichés tout de suite depuis le téléphone, rafraîchis derrière
+          { urlPattern: /\/data\/(medias|lego-sets|parfums-.*)\.json$/, handler: 'StaleWhileRevalidate', options: { cacheName: 'catalogues' } },
+          { urlPattern: /\/data\/.*\.json$/, handler: 'NetworkFirst', options: { cacheName: 'donnees', networkTimeoutSeconds: 4 } },
         ],
       },
     }),

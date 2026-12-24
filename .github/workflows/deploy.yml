@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '17 5 * * *' # chaque jour : rafraîchit les calendriers sportifs et le compte Genshin
+    - cron: '23 0 * * *' # chaque nuit : rafraîchit les données. GitHub lance avec 5 à 7 h de retard : prêt le matin.
   workflow_dispatch:
 
 permissions:

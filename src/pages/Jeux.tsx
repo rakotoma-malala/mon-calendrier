@@ -70,7 +70,7 @@ export default function Jeux() {
               <div className="row">
                 {g.status === 'a-jouer' && <button onClick={() => patch(g.id, { status: 'en-cours' })}>Commencer</button>}
                 {g.status !== 'termine' && <button onClick={() => patch(g.id, { status: 'termine', finishedAt: today() })}>Terminé ✓</button>}
-                <button className="danger" onClick={() => confirm('Supprimer ?') && remove(g.id)}>Supprimer</button>
+                <button className="danger" onClick={() => remove(g.id)}>Supprimer</button>
               </div>
             </li>
           ))}

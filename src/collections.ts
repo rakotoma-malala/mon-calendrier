@@ -15,15 +15,17 @@ export const collectionOps = {
   remove: <T extends { id: string }>(list: T[], id: string) => list.filter((y) => y.id !== id),
 }
 
+const REMOVED: Record<CollectionKey, string> = { medias: 'Titre supprimé', games: 'Jeu supprimé', legos: 'Set supprimé', perfumes: 'Parfum supprimé' }
+
 export function useCollection<K extends CollectionKey>(key: K) {
   const { data, update } = useStore()
-  const set = (f: (list: Item<K>[]) => Item<K>[]) => update((d) => ({ ...d, [key]: f((d[key] ?? []) as Item<K>[]) }))
+  const set = (f: (list: Item<K>[]) => Item<K>[], undoLabel?: string) => update((d) => ({ ...d, [key]: f((d[key] ?? []) as Item<K>[]) }), undoLabel)
   return {
     items: (data[key] ?? []) as Item<K>[],
     /** Nouvelle fiche (id créé ici) */
     add: (x: Omit<Item<K>, 'id'>) => set((l) => [...l, { ...x, id: uid() } as Item<K>]),
     save: (x: Item<K>) => set((l) => collectionOps.upsert(l, x)),
     patch: (id: string, p: Partial<Item<K>>) => set((l) => collectionOps.patch(l, id, p)),
-    remove: (id: string) => set((l) => collectionOps.remove(l, id)),
+    remove: (id: string) => set((l) => collectionOps.remove(l, id), REMOVED[key]),
   }
 }

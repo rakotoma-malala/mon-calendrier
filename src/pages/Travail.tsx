@@ -49,15 +49,15 @@ function Counters() {
       </div>
       <div className="row">
         <span className="grow">⏱️ RTT {b.rtt.year} : <b>{fmt(b.rtt.solde)} j</b><small className="muted"> (perdus au 1er janvier)</small>{b.rtt.poses ? <small className="muted"> · {fmt(b.rtt.prevu)} après {b.rtt.poses} posé{b.rtt.poses > 1 ? 's' : ''}</small> : null}</span>
-        <button className="link" onClick={() => setOpen(!open)}>⚙️</button>
+        <button className="link" aria-label="Réglages des compteurs" aria-expanded={open} onClick={() => setOpen(!open)}>⚙️</button>
       </div>
       {open && (
         <div className="stack">
-          <label>Journée <input type="time" value={w.start} onChange={(e) => set((x) => ({ ...x, start: e.target.value }))} /> → <input type="time" value={w.end} onChange={(e) => set((x) => ({ ...x, end: e.target.value }))} /></label>
-          <label>Solde congés {num(w.cp.base, (n) => set((x) => ({ ...x, cp: { ...x.cp, base: n } })))} au <input type="date" value={w.cp.baseDate} onChange={(e) => set((x) => ({ ...x, cp: { ...x.cp, baseDate: e.target.value } }))} /></label>
+          <label>Journée <input type="time" value={w.start} onChange={(e) => e.target.value && set((x) => ({ ...x, start: e.target.value }))} /> → <input type="time" value={w.end} onChange={(e) => e.target.value && set((x) => ({ ...x, end: e.target.value }))} /></label>
+          <label>Solde congés {num(w.cp.base, (n) => set((x) => ({ ...x, cp: { ...x.cp, base: n } })))} au <input type="date" value={w.cp.baseDate} onChange={(e) => e.target.value && set((x) => ({ ...x, cp: { ...x.cp, baseDate: e.target.value } }))} /></label>
           <label>Acquis par mois {num(w.cp.perMonth, (n) => set((x) => ({ ...x, cp: { ...x.cp, perMonth: n } })))}</label>
           <label>RTT acquis par mois {num(w.rtt.perMonth, (n) => set((x) => ({ ...x, rtt: { ...x.rtt, perMonth: n } })))}</label>
-          <label>RTT déjà pris cette année {num(w.rtt.taken, (n) => set((x) => ({ ...x, rtt: { ...x.rtt, taken: n } })))} au <input type="date" value={w.rtt.baseDate} onChange={(e) => set((x) => ({ ...x, rtt: { ...x.rtt, baseDate: e.target.value } }))} /></label>
+          <label>RTT déjà pris cette année {num(w.rtt.taken, (n) => set((x) => ({ ...x, rtt: { ...x.rtt, taken: n } })))} au <input type="date" value={w.rtt.baseDate} onChange={(e) => e.target.value && set((x) => ({ ...x, rtt: { ...x.rtt, baseDate: e.target.value } }))} /></label>
           <small className="muted">Les jours marqués Congé / RTT après ces dates sont décomptés automatiquement ; congés s'ajoutent le 1er de chaque mois (mois écoulé), RTT au début de chaque mois et repartent de zéro en janvier.</small>
         </div>
       )}
@@ -87,7 +87,7 @@ function Meetings() {
             <li key={m.id}>
               <span className="grow">👥 {m.title}<small className="muted" style={{ display: 'block' }}>{ruleLabel(m)} · {m.start}{m.end ? `–${m.end}` : ''}
                 {Object.keys(m.exceptions ?? {}).length > 0 && <> · {Object.keys(m.exceptions!).length} exception(s) <button className="link" onClick={() => set((x) => ({ ...x, meetings: x.meetings.map((y) => (y.id === m.id ? { ...y, exceptions: {} } : y)) }))}>tout rétablir</button></>}</small></span>
-              <button className="link danger" onClick={() => set((x) => ({ ...x, meetings: x.meetings.filter((y) => y.id !== m.id) }))}>✕</button>
+              <button className="link danger" aria-label={`Supprimer ${m.title}`} onClick={() => set((x) => ({ ...x, meetings: x.meetings.filter((y) => y.id !== m.id) }), 'Réunion supprimée')}>✕</button>
             </li>
           ))}
         </ul>
@@ -99,7 +99,7 @@ function Meetings() {
           <select className="grow" value={weekday} onChange={(e) => setWeekday(+e.target.value)}>{[1, 2, 3, 4, 5].map((d) => <option key={d} value={d}>{WEEKDAYS[d]}</option>)}</select>
         </div>
         <div className="row">
-          <input type="time" value={start} onChange={(e) => setStart(e.target.value)} /> → <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} />
+          <input type="time" value={start} onChange={(e) => e.target.value && setStart(e.target.value)} /> → <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} />
           <button className="grow">Ajouter</button>
         </div>
       </form>
@@ -120,9 +120,9 @@ export default function Travail() {
   return (
     <>
       <div className="row">
-        <button onClick={() => go(-1)}>‹</button>
+        <button aria-label="Jour précédent" onClick={() => go(-1)}>‹</button>
         <strong className="grow center">{dayLabel(keyToDate(date))}</strong>
-        <button onClick={() => go(1)}>›</button>
+        <button aria-label="Jour suivant" onClick={() => go(1)}>›</button>
       </div>
       <DayStatusPicker date={date} />
       <TaskForm key={editing?.id ?? 'new'} date={date} setDate={setDate} editing={editing ?? undefined} onDone={() => setEditing(null)} />
@@ -130,14 +130,14 @@ export default function Travail() {
         <ul className="tasks">
           {list.map((t) => (
             <li key={t.id}>
-              <button className="link" onClick={() => toggle(t.id)}>{t.done ? '✅' : '⬜'}</button>
+              <button className="link" aria-label={t.done ? 'Marquer à faire' : 'Marquer comme faite'} onClick={() => toggle(t.id)}>{t.done ? '✅' : '⬜'}</button>
               <span className="grow" onClick={() => edit(t)}>
                 {t.start && <small className="muted">{t.start}{t.end ? `–${t.end}` : ''}{duree(t.start, t.end) ? ` · ${duree(t.start, t.end)}` : ''} </small>}
                 {t.text}
                 {t.note && <small className="muted" style={{ display: 'block', whiteSpace: 'pre-wrap' }}>{t.note}</small>}
               </span>
-              <button className="link" onClick={() => edit(t)}>✏️</button>
-              <button className="link danger" onClick={() => remove(t.id)}>✕</button>
+              <button className="link" aria-label="Modifier" onClick={() => edit(t)}>✏️</button>
+              <button className="link danger" aria-label="Supprimer" onClick={() => remove(t.id)}>✕</button>
             </li>
           ))}
         </ul>
