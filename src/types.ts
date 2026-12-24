@@ -7,6 +7,8 @@ export interface Section {
   color: string
 }
 
+export type Repeat = 'semaine' | 'quinzaine' | 'mois' | 'an'
+
 /** Événement saisi par toi (sortie, etc.) — planifié ou ajouté après coup */
 export interface UserEvent {
   id: string
@@ -18,6 +20,11 @@ export interface UserEvent {
   note?: string
   /** Rendez-vous accepté depuis le lien partagé : id de la demande */
   rdv?: string
+  /** Revient tout seul à partir de `start` (règles : src/repeat.ts) */
+  repeat?: Repeat
+  repeatUntil?: string // AAAA-MM-JJ, inclus
+  /** Fois supprimées ou modifiées à part (AAAA-MM-JJ) */
+  skip?: string[]
 }
 
 /** Étiquette posée par la source ciné : c'est elle (et rien d'autre) qui range une ligne dans « Sorties ciné » */
@@ -112,6 +119,10 @@ export interface AppData {
   legos: Lego[]
   transactions: Transaction[]
   recurrings: Recurring[]
+  /** Plafond de dépenses par mois : catégorie → euros */
+  limits: Record<string, number>
+  /** Meilleur départ au jeu des 5 feux (ms) */
+  reaction?: number
   work: WorkSettings
   /** Partage occupé/libre : id du lien secret et clé du propriétaire (gardée ici seulement) */
   share?: { id: string; owner: string; nickname?: string; note?: string }

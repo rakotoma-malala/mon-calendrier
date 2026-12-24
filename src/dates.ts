@@ -24,4 +24,10 @@ const fmtMonth = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeri
 export const timeLabel = (iso: string) => fmtTime.format(new Date(iso))
 export const dayLabel = (d: Date) => fmtDay.format(d)
 export const monthLabel = (d: Date) => fmtMonth.format(d)
+/** Jour d'un mois (0 = janvier ; peut dépasser 11), ramené au dernier jour si le mois est plus court (31 → 30/28…) */
+export const dayInMonth = (y: number, m: number, d: number) => {
+  const first = new Date(y, m, 1)
+  const last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
+  return dayKey(new Date(first.getFullYear(), first.getMonth(), Math.min(d, last)))
+}
 export const keyToDate = (k: string) => new Date(`${k}T00:00:00`)

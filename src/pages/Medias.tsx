@@ -5,6 +5,7 @@ import { Empty } from '../components'
 import { addDays, dayKey, keyToDate, mondayOf, today } from '../dates'
 import { useDataFile } from '../dataFile'
 import type { MediaKind, MediaStatus } from '../types'
+import { nextEpisode, nextSeason } from '../progress'
 
 const KINDS: Record<MediaKind, string> = { serie: '📺 Série', film: '🎬 Film', livre: '📖 Livre' }
 const STATUS: Record<MediaStatus, string> = { 'a-voir': 'À voir', 'en-cours': 'En cours', termine: 'Terminé' }
@@ -118,6 +119,12 @@ export default function Medias() {
               <strong>{KINDS[m.kind]} · {m.title}{m.year ? <small className="muted"> ({m.year})</small> : null}</strong>
               {m.status === 'en-cours' && (
                 <input value={m.progress ?? ''} placeholder="Progression (S2E5, p. 120…)" onChange={(e) => patch(m.id, { progress: e.target.value })} />
+              )}
+              {m.status === 'en-cours' && m.kind === 'serie' && (
+                <div className="row">
+                  <button type="button" className="grow plus-one" onClick={() => patch(m.id, { progress: nextEpisode(m.progress) })}>{m.progress?.trim() ? '+1 épisode' : 'Commencer au S1E1'}</button>
+                  {nextSeason(m.progress) && <button type="button" onClick={() => patch(m.id, { progress: nextSeason(m.progress)! })}>Saison suivante</button>}
+                </div>
               )}
               {m.status === 'termine' && (
                 <>

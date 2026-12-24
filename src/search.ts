@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------------------
 import type { AppData, SectionId, SportEvent } from './types'
 import { euros } from './budget/logic'
+import { repeatLabel } from './repeat'
 
 export interface Found {
   id: string
@@ -18,7 +19,7 @@ const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
 const join = (...p: (string | false | undefined)[]) => p.filter(Boolean).join(' · ') || undefined
 
 function* rows(d: AppData, sports: SportEvent[]): Generator<Found & { more?: string }> {
-  for (const e of d.events) yield { id: e.id, section: e.section, title: e.title, detail: e.note, date: e.start }
+  for (const e of d.events) yield { id: e.id, section: e.section, title: e.title, detail: join(e.repeat && `🔁 ${repeatLabel(e)}`, e.note), date: e.start }
   for (const t of d.tasks) yield { id: t.id, section: 'travail', title: `${t.done ? '✅' : '⬜'} ${t.text}`, detail: t.note, date: t.date }
   for (const m of d.work.meetings) yield { id: m.id, section: 'travail', title: `👥 ${m.title}`, detail: 'Réunion récurrente' }
   for (const t of d.transactions) if (!t.ignored) yield { id: t.id, section: 'budget', title: t.label, detail: join(`${t.kind === 'revenu' ? '+' : '−'}${euros(t.amount)}`, t.category, t.note), date: t.date }

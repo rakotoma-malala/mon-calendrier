@@ -6,10 +6,11 @@
 import type { AppData } from './types'
 import { dayKey } from './dates'
 import { normalizeWork } from './work'
+import { REPEATS } from './repeat'
 
 export const emptyData = (): AppData => ({
   version: 1, events: [], tasks: [], medias: [], games: [], genshin: { checks: {} }, perfumes: [], perfumeLog: {},
-  legos: [], transactions: [], recurrings: [], work: normalizeWork(undefined),
+  legos: [], transactions: [], recurrings: [], limits: {}, work: normalizeWork(undefined),
 })
 
 /** AAAA-MM-JJ qui existe vraiment */
@@ -32,6 +33,7 @@ export function normalizeData(raw: unknown, today = dayKey(new Date())): AppData
     ...emptyData(), ...j, version: 1,
     events: rows<AppData['events'][number]>(j.events).map((e) => ({
       ...e, title: e.title ?? '', start: isIso(e.start) ? e.start : new Date(`${today}T12:00`).toISOString(), end: isIso(e.end) ? e.end : undefined,
+      ...(e.repeat ? { repeat: e.repeat in REPEATS ? e.repeat : undefined, repeatUntil: isDay(e.repeatUntil) ? e.repeatUntil : undefined, skip: (e.skip ?? []).filter(isDay) } : {}),
     })),
     tasks: rows<AppData['tasks'][number]>(j.tasks).map((t) => ({ ...t, text: t.text ?? '', date: day(t.date), start: time(t.start), end: time(t.end) })),
     transactions: rows<AppData['transactions'][number]>(j.transactions).map((t) => ({ ...t, label: t.label ?? '', date: day(t.date), amount: Number(t.amount) || 0 })),
@@ -46,6 +48,8 @@ export function normalizeData(raw: unknown, today = dayKey(new Date())): AppData
     })),
     perfumeLog: Object.fromEntries(Object.entries(j.perfumeLog ?? {}).filter(([d, v]) => isDay(d) && typeof v === 'string')),
     genshin: { ...j.genshin, checks: j.genshin?.checks ?? {} },
+    limits: Object.fromEntries(Object.entries(j.limits ?? {}).filter(([, v]) => typeof v === 'number' && v > 0)),
+    reaction: typeof j.reaction === 'number' && j.reaction > 0 ? j.reaction : undefined,
     work: normalizeWork(j.work),
   }
 }

@@ -2,41 +2,7 @@
 // directement depuis le téléphone : elles sont publiées environ 1 h avant le coup d'envoi.
 import { useEffect, useState } from 'react'
 import { pitchLines, shortName } from '../lineupLayout'
-
-const API = 'https://site.api.espn.com/apis/site/v2/sports/soccer'
-const PSG_ESPN = 160
-
-interface Player { name: string; num?: string; pos?: string; place?: number; starter: boolean }
-interface Team { name: string; formation?: string; players: Player[] }
-
-async function get(url: string) {
-  const r = await fetch(url)
-  if (!r.ok) throw new Error(`HTTP ${r.status}`)
-  return r.json()
-}
-
-/** Retrouve le match ESPN le plus proche de l'heure prévue (à 6 h près) */
-async function findEvent(start: string): Promise<string | null> {
-  const t = new Date(start).getTime()
-  const lists = await Promise.allSettled([get(`${API}/all/teams/${PSG_ESPN}/schedule?fixture=true`), get(`${API}/all/teams/${PSG_ESPN}/schedule`)])
-  const events = lists.flatMap((l) => (l.status === 'fulfilled' ? l.value.events ?? [] : []))
-  if (!events.length && lists.every((l) => l.status === 'rejected')) throw (lists[0] as PromiseRejectedResult).reason
-  const best = events
-    .map((e: { id: string; date: string }) => ({ id: e.id, d: Math.abs(new Date(e.date).getTime() - t) }))
-    .sort((a: { d: number }, b: { d: number }) => a.d - b.d)[0]
-  return best && best.d < 6 * 3600e3 ? best.id : null
-}
-
-async function lineups(id: string): Promise<Team[]> {
-  const j = await get(`${API}/all/summary?event=${id}`)
-  return (j.rosters ?? []).map((r: any) => ({
-    name: r.team?.displayName ?? '',
-    formation: r.formation,
-    players: (r.roster ?? []).map((p: any) => ({
-      name: p.athlete?.displayName ?? '?', num: p.jersey, pos: p.position?.abbreviation, place: p.formationPlace ? +p.formationPlace : undefined, starter: !!p.starter,
-    })),
-  })).filter((t: Team) => t.players.length)
-}
+import { findPsgMatch, lineups, type Player, type Team } from '../espn'
 
 export default function Lineup({ start }: { start: string }) {
   const [state, setState] = useState<{ teams?: Team[]; msg?: string; loading?: boolean }>({ loading: true })
@@ -46,7 +12,7 @@ export default function Lineup({ start }: { start: string }) {
     let stop = false
     const load = async () => {
       try {
-        const id = await findEvent(start)
+        const id = await findPsgMatch(start)
         if (stop) return
         if (!id) return setState({ msg: 'Match introuvable chez ESPN.' })
         const teams = await lineups(id)

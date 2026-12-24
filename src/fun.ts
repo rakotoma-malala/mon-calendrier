@@ -293,6 +293,18 @@ export function withReaction(message: string, ms: number, max = 500): string {
   return `${rest.slice(0, max - line.length - 1)}${rest ? '\n' : ''}${line}`
 }
 
+/** Record lu dans un petit mot (ms), null s'il n'y en a pas */
+export function readReaction(message = ''): number | null {
+  const m = message.match(/🚦 Mon départ : (\d+),(\d{3}) s/u)
+  return m ? +m[1] * 1000 + +m[2] : null
+}
+/** Meilleur départ de chaque personne, du plus rapide au plus lent */
+export function rivals(rows: { name: string; message?: string }[]): { name: string; ms: number }[] {
+  const best = new Map<string, number>()
+  for (const r of rows) { const ms = readReaction(r.message); if (ms) best.set(r.name, Math.min(ms, best.get(r.name) ?? Infinity)) }
+  return [...best].map(([name, ms]) => ({ name, ms })).sort((a, b) => a.ms - b.ms)
+}
+
 /** Durée de l'arrêt au stand */
 export const pitVerdict = (s: number) =>
   s > 4 ? 'Un écrou coincé. Ferrari prend des notes.' : s < 2 ? 'Record du monde en danger.' : 'Propre. Elle repart en tendres.'

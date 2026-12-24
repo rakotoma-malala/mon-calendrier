@@ -1,18 +1,11 @@
 import type { Recurring, Transaction, TxKind } from '../types'
+import { dayInMonth as key } from '../dates'
 
 export const EXPENSE_CATEGORIES = [
   '🏠 Logement', '🧾 Factures', '🛒 Courses', '🍽️ Restaurants', '🚗 Transport', '📱 Abonnements',
   '🎉 Sorties', '🛍️ Shopping', '🌸 Parfums', '🧱 Lego', '🕹️ Jeux vidéo', '💊 Santé', '✈️ Voyages', '🎁 Cadeaux', '💰 Épargne', '📦 Autre',
 ]
 export const INCOME_SOURCES = ['💼 Salaire', '⭐ Prime', '🧑‍💻 Freelance', '🔁 Remboursement', '🎁 Cadeau', '📈 Placements', '📦 Autre']
-
-const pad = (n: number) => String(n).padStart(2, '0')
-const key = (y: number, m: number, d: number) => {
-  // m peut dépasser 11 (mois suivants) : on normalise, puis on borne au dernier jour du mois (31 → 30/28…)
-  const first = new Date(y, m, 1)
-  const last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
-  return `${first.getFullYear()}-${pad(first.getMonth() + 1)}-${pad(Math.min(d, last))}`
-}
 
 /** Toutes les échéances d'une récurrence entre start et `until` (inclus) */
 export function occurrences(r: Recurring, until: string): string[] {
@@ -100,6 +93,26 @@ export function monthSummary(month: string, txs: Transaction[], recs: Recurring[
     /** Jours (du plus récent) qui ont des lignes réelles */
     days: [...new Set(done.map((t) => t.date))].sort().reverse(),
   }
+}
+
+/**
+ * Ce qu'il reste à dépenser par jour, aujourd'hui compris, pour finir le mois à zéro : revenus du mois (reçus et
+ * prévus) moins dépenses (faites et prévues). null sans revenu connu : le chiffre ne voudrait rien dire.
+ */
+export function dailyLeft(m: { revenus: number; revPrevu: number; soldeFin: number }, today: string) {
+  if (m.revenus + m.revPrevu <= 0) return null
+  const [y, mo, d] = today.split('-').map(Number)
+  const days = new Date(y, mo, 0).getDate() - d + 1
+  return { perDay: m.soldeFin / days, days, left: m.soldeFin }
+}
+
+/** Montant sans centimes, pour les moyennes et les bilans */
+export const euros0 = (n: number) => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
+
+/** Plafond d'une catégorie : part utilisée, et couleur à partir de 80 % */
+export function limitState(spent: number, limit: number) {
+  const share = limit > 0 ? spent / limit : 1
+  return { share, over: Math.max(0, spent - limit), level: share > 1 ? 'over' as const : share >= 0.8 ? 'near' as const : 'ok' as const }
 }
 
 const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase()

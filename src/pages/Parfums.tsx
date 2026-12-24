@@ -196,9 +196,7 @@ export default function Parfums() {
             <ul className="list">{todayPs.map((p) => <Card key={p.id} p={p} onEdit={() => setEditing(p)} />)}</ul>
           ) : worn?.length === 0 ? (
             <p className="empty">Pas de parfum aujourd’hui.</p>
-          ) : (
-            <p className="empty">{collection.length ? 'Choisis le parfum que tu portes aujourd’hui :' : 'Ajoute d’abord tes parfums dans « Ma collection ».'}</p>
-          )}
+          ) : null}
           <PerfumeOfDay />
           {history.length > 0 && (
             <>

@@ -125,6 +125,21 @@ label.grow input { flex: 1; }
 .home-h1 b { color: var(--brand); }
 .home-date { margin: 0; color: var(--muted); font-size: 15px; white-space: nowrap; }
 @media (prefers-color-scheme: dark) { .home-h1 b { color: #ff4d57; } }
+/* Ingénieur radio */
+.radio { width: 100%; display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px; padding: 10px 14px; border-radius: 16px; background: var(--well); box-shadow: none; text-align: left; font-weight: 400; font-size: 15px; line-height: 1.38; white-space: normal; }
+.radio q { quotes: none; padding-top: 1px; text-wrap: pretty; }
+/* Soir de PSG, jour de course, anniversaire : l'en-tête prend les couleurs du jour, bord à bord */
+.home-head.special { margin: calc(-8px - env(safe-area-inset-top)) -16px 16px; padding: calc(env(safe-area-inset-top) + 20px) 16px 2px; color: #fff; background: var(--day) #10131f; }
+/* La bande reste à droite du titre le plus long (« Dimanche 27 »), même sur un petit écran */
+.special.psg { --x: max(100% - 78px, 304px); --day: linear-gradient(90deg, transparent var(--x), #fff 0 calc(var(--x) + 6px), #d8121f 0 calc(var(--x) + 56px), #fff 0 calc(var(--x) + 62px), transparent 0), linear-gradient(#06245f, #001a4d); }
+.special.gp { --day: linear-gradient(#e10600, #e10600) 0 100% / 100% 4px no-repeat, linear-gradient(to right, #14161f 50%, rgb(20 22 31 / .55)), repeating-conic-gradient(#fff 0 25%, #14161f 0 50%) 100% 0 / 36px 36px; }
+.special.fete { --day: linear-gradient(120deg, #35186a 30%, #b02a63 75%, #ef8a1c); }
+.home-head.special > div:first-child { flex-direction: column; gap: 2px; }
+.special .home-h1 b { color: inherit; }
+.special .home-date { color: rgb(255 255 255 / .86); }
+.special .radio { color: #fff; background: rgb(8 12 30 / .88); }
+.special .seg { background: rgb(8 12 30 / .88); }
+.special .seg button:not(.on) { color: rgb(255 255 255 / .84); }
 
 /* ---------- Sélecteurs ---------- */
 .seg { display: flex; padding: 3px; gap: 2px; border-radius: 14px; background: var(--well); margin-bottom: 14px; overflow-x: auto; scrollbar-width: none; }
@@ -160,6 +175,34 @@ label.grow input { flex: 1; }
 .board-text small { font-size: 14px; color: rgb(255 255 255 / .78); overflow-wrap: anywhere; }
 .board-kicker { font-size: 13px; font-weight: 600; color: rgb(255 255 255 / .82); }
 .board-time { font: italic 800 42px/.9 var(--display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
+/* Direct du PSG : un tableau de score */
+.live { --c: #0b3fa8; cursor: pointer; }
+.live-in { padding: 12px 18px 16px; }
+.live .board-kicker { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+.live .board-kicker span { margin-left: auto; font-weight: 400; text-align: right; }
+.live-dot { width: 9px; height: 9px; border-radius: 50%; background: #ff4048; animation: live-dot 1.6s ease-in-out infinite; }
+@keyframes live-dot { 50% { opacity: .35; } }
+.live-team { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 14px; padding: 8px 0; }
+.live-team + .live-team { border-top: 1px solid rgb(255 255 255 / .16); }
+.live-team strong { font-size: 18px; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
+.live-team.us strong { font-weight: 700; }
+.live-team b { font: italic 800 38px/1 var(--display); font-variant-numeric: tabular-nums; }
+.live-team b small { font-size: 18px; }
+.live-team > small { grid-column: 1; font-size: 13.5px; line-height: 1.4; color: rgb(255 255 255 / .8); }
+.live-title { font-size: 20px; }
+.live-error { margin: 8px 0 0; font-size: 13px; color: rgb(255 255 255 / .8); }
+/* Rappel de sauvegarde */
+.backup { background: var(--warn-bg); color: var(--warn); }
+.backup p { display: grid; gap: 4px; margin: 0 0 12px; }
+.backup p small { color: inherit; }
+.backup button:not(.primary) { color: var(--fg); }
+/* Drapeau à damier : dernière tâche du jour cochée */
+.finish { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; overflow: hidden; pointer-events: none; }
+.finish i { position: absolute; left: -30%; width: 160%; height: 46vh; background: repeating-conic-gradient(#10131f 0 25%, #fff 0 50%) 0 0 / 84px 84px; box-shadow: 0 0 60px rgb(0 0 0 / .4); animation: finish-flag 2.4s cubic-bezier(.35, .1, .3, 1) both; }
+.finish p { position: relative; margin: 0; padding: 18px 26px; border-radius: 22px; display: grid; gap: 4px; text-align: center; color: #fff; background: #10131f; box-shadow: var(--float); animation: finish-text 2.6s var(--ease-out) both; }
+.finish b { font: italic 800 38px/1 var(--display); letter-spacing: -0.02em; }
+@keyframes finish-flag { from { transform: translateX(-105%) rotate(-8deg) skewX(-6deg); } 35%, 62% { transform: translateX(0) rotate(-8deg) skewX(0); } to { transform: translateX(105%) rotate(-8deg) skewX(6deg); } }
+@keyframes finish-text { from, 12% { opacity: 0; transform: scale(.8); } 28%, 84% { opacity: 1; transform: none; } to { opacity: 0; transform: none; } }
 
 /* ---------- Fil ---------- */
 .fil-work-top { display: flex; align-items: center; gap: 14px; }
@@ -193,6 +236,8 @@ label.grow input { flex: 1; }
 .tile-main small { font-weight: 400; color: var(--muted); font-size: 13px; letter-spacing: 0; }
 .bar { height: 7px; border-radius: 4px; background: var(--well); overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--c, var(--accent)); border-radius: 4px; }
+.bar.near i { background: var(--warn-solid); }
+.bar.over i { background: var(--no-solid); }
 .enter { animation: rise 260ms var(--ease-out) both; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 
@@ -271,6 +316,19 @@ label.grow input { flex: 1; }
 .genshin-entry { width: 100%; display: grid; grid-template-columns: 1fr auto; text-align: left; padding: 16px; margin-bottom: 14px; border-radius: 18px; background: linear-gradient(120deg, color-mix(in srgb, #12a594 28%, var(--card)), var(--card) 75%); }
 .genshin-entry small { grid-row: 2; color: var(--muted); font-weight: 400; }
 .genshin-entry .chev { grid-row: 1 / 3; grid-column: 2; align-self: center; }
+.start-entry { background: linear-gradient(120deg, color-mix(in srgb, #e5484d 26%, var(--card)), var(--card) 75%); }
+/* Parfum proposé */
+.pick { display: grid; gap: 4px; background: linear-gradient(150deg, color-mix(in srgb, #d6409f 20%, var(--card)), var(--card) 80%); animation: rise 220ms var(--ease-out); }
+.pick small { color: var(--muted); }
+.pick strong { font: italic 800 26px/1.1 var(--display); overflow-wrap: anywhere; }
+.pick .row { margin-top: 10px; }
+/* Bilan du mois */
+.month { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.month-card { padding: 16px; border-radius: 20px; background: linear-gradient(150deg, color-mix(in srgb, var(--c) 24%, var(--card)), var(--card) 85%); box-shadow: var(--lift), inset 0 0 0 1px var(--edge); }
+.month-card:first-child, .month-card:last-child:nth-child(even) { grid-column: 1 / -1; }
+.month-card:first-child b { font-size: clamp(24px, 7.6vw, 30px); }
+.month-card b { display: block; font: italic 800 clamp(19px, 6.2vw, 25px)/1.05 var(--display); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.month-card p { margin: 8px 0 0; font-size: 14px; line-height: 1.38; color: var(--muted); }
 .genshin-title { font-size: 22px; margin: 8px 0 12px; }
 .chores li { display: flex; gap: 14px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .chores li.done .grow { color: var(--muted); text-decoration: line-through; }
@@ -313,6 +371,9 @@ label.grow input { flex: 1; }
 /* ---------- Budget ---------- */
 .month-nav { margin-bottom: 12px; }
 .budget-hero { padding: 18px; }
+.daily { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; font-size: 14px; line-height: 1.35; color: var(--muted); }
+.daily b { font: italic 800 28px/1 var(--display); color: var(--fg); white-space: nowrap; }
+.daily.over b { color: var(--neg); }
 .big { display: block; font: italic 800 40px/1.1 var(--display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin: 2px 0 14px; }
 .split { display: block; height: 10px; border-radius: 5px; overflow: hidden; background: var(--ok-solid); margin-bottom: 14px; }
 .split i { display: block; height: 100%; background: var(--no-solid); box-shadow: 2px 0 0 var(--card); }
@@ -323,6 +384,10 @@ label.grow input { flex: 1; }
 .cats { padding-block: 14px; display: grid; gap: 16px; }
 .cats li { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
 .cats .bar { flex-basis: 100%; }
+.cats b small { font-weight: 400; }
+.limit { flex-basis: 100%; font-size: 13px; }
+.limit.near { color: var(--warn); }
+.limit.over { color: var(--neg); font-weight: 600; }
 .cat-detail { flex-basis: 100%; margin: 4px 0 6px 8px; font-size: 14px; }
 .tx { cursor: pointer; }
 .tx-day { margin: 16px 0 2px; font-size: 13px; }
@@ -535,6 +600,8 @@ label.grow input { flex: 1; }
   button, .item, .board, .jr-caret, .ring .ring-on, .tick span { transition: none; }
   button:active:not(:disabled), .item:active, .board:active { transform: none; opacity: .7; }
   .dispo.quake, .pit-car i, .stamp { animation: none; }
+  .live-dot, .pick, .finish p { animation: none; }
+  .finish i { display: none; }
   .enter, .snack, .dispo-form, .dispo-face.drop, .tick.on span, .dispo-pills button.on { animation: none; }
   .lights i { animation: none; background: #ff2a2a; }
   .lights.out i { background: #2b3042; }

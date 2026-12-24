@@ -1,20 +1,25 @@
 import { useState } from 'react'
 import { uid, useStore } from '../store'
-import type { UserEvent } from '../types'
+import type { Repeat, UserEvent } from '../types'
+import { findEvent, occurrenceOf, repeatOps, REPEATS } from '../repeat'
 import { availability } from '../work'
-import { dayKey } from '../dates'
+import { dayKey, dayLabel, keyToDate } from '../dates'
 
 /** Valeur d'un champ date + heure (heure locale) */
 const local = (d = new Date()) => `${dayKey(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 const plus = (v: string, ms: number) => local(new Date(new Date(v).getTime() + ms))
 
 /**
- * Formulaire d'un événement perso : ajout, ou modification si `editing` est l'id d'un événement.
+ * Formulaire d'un événement perso : ajout, ou modification si `editing` est l'id d'un événement (ou d'une
+ * seule fois d'un événement qui se répète : le choix « cette fois / toutes les fois » apparaît alors).
  * À remonter avec une `key` différente quand `editing` change.
  */
 export function EventForm({ editing, onDone, date }: { editing: string | null; onDone: (id: null) => void; date?: string }) {
   const { data, update } = useStore()
-  const old = editing ? data.events.find((x) => x.id === editing) : undefined
+  const hit = editing ? findEvent(data.events, editing) : undefined
+  /** Jour de la fois touchée, si l'événement se répète */
+  const day = hit?.event.repeat ? hit.day : undefined
+  const old = hit && (day ? { ...occurrenceOf(hit.event, day), id: hit.event.id } : hit.event)
   /** Début proposé : maintenant, ou à la même heure le jour choisi */
   const initial = () => (old ? local(new Date(old.start)) : date ? `${date}${local().slice(10)}` : local())
   const [title, setTitle] = useState(old?.title ?? '')
@@ -22,6 +27,8 @@ export function EventForm({ editing, onDone, date }: { editing: string | null; o
   const [start, setStart] = useState(initial)
   const [end, setEnd] = useState(old?.end ? local(new Date(old.end)) : '')
   const [note, setNote] = useState(old?.note ?? '')
+  const [repeat, setRepeat] = useState<Repeat | ''>(old?.repeat ?? '')
+  const [until, setUntil] = useState(old?.repeatUntil ?? '')
 
   const startDate = start.slice(0, 10)
   const endDate = end.slice(0, 10) || startDate
@@ -32,7 +39,7 @@ export function EventForm({ editing, onDone, date }: { editing: string | null; o
     if (end) setEnd(plus(end, new Date(v).getTime() - new Date(start).getTime()))
     setStart(v)
   }
-  const reset = () => { setTitle(''); setNote(''); setEnd(''); setStart(initial()); onDone(null) }
+  const reset = () => { setTitle(''); setNote(''); setEnd(''); setRepeat(''); setUntil(''); setStart(initial()); onDone(null) }
 
   const remove = () => {
     if (!old || (old.rdv && !confirm('Supprimer ce rendez-vous ? La personne le verra « annulé ».'))) return
@@ -40,7 +47,9 @@ export function EventForm({ editing, onDone, date }: { editing: string | null; o
     update((d) => ({ ...d, events: d.events.filter((e) => e.id !== old.id) }), old.rdv ? undefined : 'Événement supprimé')
     reset()
   }
-  const save = () => {
+  const skipOnce = () => { update((d) => ({ ...d, events: repeatOps.skip(d.events, old!.id, day!) }), 'Supprimé pour cette fois'); reset() }
+  /** `once` : seulement la fois touchée ; sinon l'événement entier (toutes les fois) */
+  const save = (once = false) => {
     if (!title.trim() || wrongEnd) return
     const ev: UserEvent = {
       id: old?.id ?? uid(), section: 'sorties', title: title.trim(),
@@ -49,16 +58,27 @@ export function EventForm({ editing, onDone, date }: { editing: string | null; o
         : { start: new Date(start).toISOString(), end: end ? new Date(end).toISOString() : undefined }),
       ...(note.trim() ? { note: note.trim() } : {}),
       ...(old?.rdv ? { rdv: old.rdv } : {}),
+      ...(repeat ? { repeat, ...(until ? { repeatUntil: until } : {}), ...(old?.skip ? { skip: old.skip } : {}) } : {}),
     }
-    update((d) => ({ ...d, events: old ? d.events.map((e) => (e.id === old.id ? ev : e)) : [...d.events, ev] }))
+    update((d) => ({
+      ...d,
+      events: !old ? [...d.events, ev]
+        : !day ? d.events.map((e) => (e.id === old.id ? ev : e))
+        : once ? repeatOps.detach(d.events, old.id, day, { ...ev, id: uid() })
+        : repeatOps.editAll(d.events, old.id, day, ev),
+    }))
     reset()
   }
   const dispo = availability(data.work, new Date(allDay ? `${startDate}T12:00` : start).toISOString(), end && !allDay && !wrongEnd ? new Date(end).toISOString() : undefined, allDay)
 
+  /** Fréquence changée : ça ne peut plus concerner une seule fois */
+  const onceOk = day && repeat === (old?.repeat ?? '') && until === (old?.repeatUntil ?? '')
+  const off = !title.trim() || wrongEnd
+
   return (
     <>
-      {old && <p className="muted">✏️ Modification de l'événement</p>}
-      <form className="card form" onSubmit={(e) => (e.preventDefault(), save())}>
+      {old && <p className="muted">✏️ {day ? `Événement qui se répète · ${dayLabel(keyToDate(day))}` : "Modification de l'événement"}</p>}
+      <form className="card form" onSubmit={(e) => (e.preventDefault(), save(!!onceOk))}>
         <input value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Titre" placeholder="Ex. Resto avec Léa, week-end à Lyon…" />
         <label className="check">
           <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} /> Toute la journée
@@ -80,15 +100,36 @@ export function EventForm({ editing, onDone, date }: { editing: string | null; o
           )}
         </label>
         {wrongEnd ? <p className="danger">La fin est avant le début.</p> : dispo && <p className="muted">{dispo}</p>}
+        {!old?.rdv && (
+          <label className="muted">
+            Se répète
+            <select value={repeat} onChange={(e) => setRepeat(e.target.value as Repeat | '')}>
+              <option value="">Jamais</option>
+              {Object.entries(REPEATS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+          </label>
+        )}
+        {repeat && repeat !== 'an' && <label className="muted">Jusqu'au (facultatif) <input type="date" value={until} min={startDate} onChange={(e) => setUntil(e.target.value)} /></label>}
+        {repeat === 'an' && allDay && <p className="muted">🎂 Un anniversaire ne te met pas « occupé » sur ton lien partagé.</p>}
         <input value={note} onChange={(e) => setNote(e.target.value)} aria-label="Note" placeholder="Note (facultatif)" />
-        {old ? (
+        {day ? (
+          <>
+            {onceOk && <button disabled={off}>Seulement ce jour-là</button>}
+            <button type={onceOk ? 'button' : 'submit'} disabled={off} onClick={onceOk ? () => save() : undefined}>{onceOk ? 'Toutes les fois' : 'Enregistrer pour toutes les fois'}</button>
+            <div className="row">
+              <button type="button" className="grow" onClick={skipOnce}>🚫 Pas cette fois</button>
+              <button type="button" className="danger grow" onClick={remove}>Tout supprimer</button>
+            </div>
+            <button type="button" className="link" onClick={reset}>Annuler</button>
+          </>
+        ) : old ? (
           <div className="row">
-            <button disabled={!title.trim() || wrongEnd}>Enregistrer</button>
+            <button disabled={off}>Enregistrer</button>
             <button type="button" onClick={reset}>Annuler</button>
             <button type="button" className="danger" onClick={remove}>Supprimer</button>
           </div>
         ) : (
-          <button disabled={!title.trim() || wrongEnd}>Ajouter</button>
+          <button disabled={off}>Ajouter</button>
         )}
       </form>
     </>

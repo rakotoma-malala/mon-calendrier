@@ -19,6 +19,15 @@ export const tasksOps = {
   remove: (tasks: WorkTask[], id: string) => tasks.filter((t) => t.id !== id),
 }
 
+/** Tâches d'un jour : combien, et combien restent */
+export interface Tally { day: string; total: number; todo: number }
+export const tally = (tasks: WorkTask[], day: string): Tally => {
+  const l = tasks.filter((t) => t.date === day)
+  return { day, total: l.length, todo: l.filter((t) => !t.done).length }
+}
+/** Dernière tâche du jour cochée (pas supprimée, pas ajoutée déjà faite, pas un changement de jour) */
+export const finishLine = (a: Tally, b: Tally) => a.day === b.day && a.total === b.total && a.todo > 0 && b.todo === 0
+
 export function useTasks() {
   const { data, update } = useStore()
   const set = (fn: (t: WorkTask[]) => WorkTask[], undoLabel?: string) => update((d) => ({ ...d, tasks: fn(d.tasks) }), undoLabel)

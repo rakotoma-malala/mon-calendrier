@@ -7,6 +7,7 @@ import { TaskForm } from './forms/TaskForm'
 import { EventForm } from './forms/EventForm'
 import { MeetingForm } from './forms/MeetingForm'
 import { parseMeetingItemId } from './work'
+import { findEvent } from './repeat'
 
 // ---------------------------------------------------------------------------
 // Éditeur d'élément : seul endroit qui sait quel formulaire ouvrir pour un id
@@ -31,7 +32,7 @@ export function ItemEditorProvider({ children }: { children: ReactNode }) {
   const [cur, setCur] = useState<Open>(null)
   const [date, setDate] = useState(today())
   const task = cur && 'id' in cur ? data.tasks.find((t) => t.id === cur.id) : undefined
-  const isEvent = (id: string) => data.events.some((e) => e.id === id)
+  const isEvent = (id: string) => !!findEvent(data.events, id)
   const meeting = (id: string) => {
     const p = parseMeetingItemId(id)
     return p && data.work.meetings.some((m) => m.id === p.id) ? p : null

@@ -4,16 +4,11 @@ import { useEffect, useRef, useState, type PointerEvent, type TouchEvent } from 
 import { comeback, dateEgg, fanEgg, KONAMI_LENGTH, konamiStep, LINES, marathon, MASCOT, nb, pick, rollMask, SECRET_TOTAL, secretCount, SECRETS, swipe, timeEgg, UNICORN, withReaction, wordEgg, type Mood, type SecretId } from '../fun'
 import type { visitorMemory } from '../visitorMemory'
 import { PitStop } from './dispo/PitStop'
-import { StartGame } from './dispo/StartGame'
+import { StartGame } from '../StartGame'
+import { Rain } from '../Rain'
 
 /** Hauteur cachée par le clavier (iOS ne redimensionne pas la page) : la bulle se pose au-dessus */
 const keyboard = () => { const v = window.visualViewport; return v ? Math.max(0, innerHeight - v.height - v.offsetTop) : 0 }
-
-/** Pluie d'emojis */
-function Rain({ emoji }: { emoji: string }) {
-  const [drops] = useState(() => Array.from({ length: 28 }, (_, i) => ({ i, x: Math.random() * 100, d: Math.random() * 0.8, s: 0.8 + Math.random() * 0.8 })))
-  return <div className="rain" aria-hidden>{drops.map((p) => <span key={p.i} style={{ left: `${p.x}%`, animationDelay: `${p.d}s`, fontSize: `${p.s * 24}px` }}>{emoji}</span>)}</div>
-}
 
 export function useDispoFun({ name, message, nick, date, start, end, away, memory, setMessage }: {
   name: string; message: string; nick: string; date?: string; start: string; end: string

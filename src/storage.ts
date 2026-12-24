@@ -12,7 +12,14 @@ export const KEY = 'mon-calendrier:v1'
 export const COPY = 'mon-calendrier:copie:'
 const BROKEN = 'mon-calendrier:illisible'
 const LAST_EXPORT = 'mon-calendrier:dernier-export'
+const SNOOZE = 'mon-calendrier:rappel'
 const KEEP = 3
+
+/** Faut-il rappeler de sauvegarder ? Jamais fait, ou il y a 15 jours et plus, sauf si repoussé */
+export function backupDue(lastExport: string | undefined, snoozedUntil: string | undefined, today: string) {
+  if (snoozedUntil && today < snoozedUntil) return false
+  return !lastExport || Date.parse(today) - Date.parse(lastExport) >= 15 * 86400e3
+}
 
 type Box = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>
 
@@ -62,6 +69,8 @@ export function dataStorage(given?: Box, today: () => string = () => dayKey(new 
       if (raw) copy(raw)
     },
     get lastExport() { return box().getItem(LAST_EXPORT) ?? undefined },
+    get snoozedUntil() { return box().getItem(SNOOZE) ?? undefined },
+    snooze(until: string) { tryPut(SNOOZE, until) },
     exported() { tryPut(LAST_EXPORT, today()) },
   }
 }

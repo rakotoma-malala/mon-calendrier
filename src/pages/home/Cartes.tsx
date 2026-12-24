@@ -5,7 +5,7 @@ import { NextUp } from './NextUp'
 import { useAgenda } from '../../useAgenda'
 import { SECTIONS } from '../../sections'
 import { today } from '../../dates'
-import { monthSummary } from '../../budget/logic'
+import { dailyLeft, euros0, monthSummary } from '../../budget/logic'
 import { useMinute } from '../../clock'
 import { useNav } from '../../nav'
 import { at, sameDay, time } from './shared'
@@ -46,9 +46,9 @@ export default function Cartes() {
           } else if (s.id === 'budget') {
             // Même calcul que la page Budget : réel à ce jour (les lignes futures sont du prévu)
             const m = monthSummary(today().slice(0, 7), data.transactions ?? [], data.recurrings ?? [], today())
-            const solde = m.revenus - m.depenses, dep = m.depenses
+            const solde = m.revenus - m.depenses, dep = m.depenses, day = dailyLeft(m, today())
             body = m.done.length
-              ? <span className="tile-main">{solde.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })}<small>{dep.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })} dépensés ce mois</small></span>
+              ? <span className="tile-main">{euros0(solde)}<small>{day && day.left > 0 ? `${euros0(Math.floor(day.perDay))} par jour d’ici fin du mois` : `${euros0(dep)} dépensés ce mois`}</small></span>
               : <span className="tile-main muted">Rien ce mois</span>
           } else if (s.id === 'lego') {
             const todo = data.legos.filter((l) => l.status === 'a-construire' || l.status === 'en-cours')

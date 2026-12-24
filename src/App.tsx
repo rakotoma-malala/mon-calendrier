@@ -4,6 +4,7 @@ import Calendar from './pages/Calendar'
 import Sections from './pages/Sections'
 import Recap from './pages/Recap'
 import { Icon, type IconName } from './icons'
+import { Finish } from './Finish'
 import { ErrorBoundary } from './ErrorBoundary'
 import { useToday } from './clock'
 import { useNav, type TabId } from './nav'
@@ -21,6 +22,7 @@ export default function App() {
   const cur = TABS.find((t) => t.id === tab)!
   return (
     <>
+      <Finish />
       {/* Accueil et Calendrier repartent sur aujourd'hui quand le jour change ; ailleurs, une saisie en cours est gardée */}
       <main key={cur.daily ? tab + day : tab}><ErrorBoundary key={tab + (section ?? '')}>{cur.el}</ErrorBoundary></main>
       <nav className="tabbar" aria-label="Onglets">

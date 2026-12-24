@@ -47,6 +47,9 @@ export function useBudget() {
     deleteTx: (id: string) => run((l) => budgetOps.deleteTx(l, id), 'Ligne supprimée'),
     saveRec: (r: Recurring) => run((l) => budgetOps.saveRec(l, r)),
     deleteRec: (id: string) => run((l) => budgetOps.deleteRec(l, id), 'Récurrence arrêtée'),
+    limits: data.limits,
+    /** Plafond mensuel d'une catégorie (0 = l'enlever) */
+    setLimit: (category: string, amount: number) => update((d) => { const { [category]: _, ...rest } = d.limits; return { ...d, limits: amount > 0 ? { ...rest, [category]: amount } : rest } }),
     catchUp: () => run((l) => budgetOps.catchUp(l, today())),
   }
 }

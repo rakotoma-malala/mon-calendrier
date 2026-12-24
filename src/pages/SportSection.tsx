@@ -5,12 +5,16 @@ import { Empty, ItemRow } from '../components'
 import { dayLabel } from '../dates'
 import Lineup from './Lineup'
 import { FootStats, MotoStats } from './Stats'
+import { useLivePsg } from '../useLivePsg'
 
 export default function SportSection({ section }: { section: 'foot' | 'esport' | 'moto' }) {
   const { sports, sportsUpdatedAt } = useStore()
   const [tag, setTag] = useState('all')
   const [open, setOpen] = useState<string | null>(null)
   const [view, setView] = useState<'matchs' | 'classements' | 'coupes' | 'psg' | 'actus'>('matchs')
+  const { event: liveEv, live } = useLivePsg()
+  /** Pas encore de résultat dans les données du matin : celui du direct */
+  const liveScore = (id: string) => (liveEv?.id === id && live && (live.state === 'in' || live.state === 'post') ? `${live.home.score}–${live.away.score}` : undefined)
   const byId = new Map(sports.map((s) => [s.id, s]))
   const row = (i: (typeof items)[number]) => {
     const ev = byId.get(i.id)
@@ -37,7 +41,7 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
     )
     return section === 'foot' ? (
       <div key={i.id}>
-        <ItemRow dated score={sc ? ev?.result : undefined} item={{ ...i, detail: `${detail} · ${open === i.id ? '▾' : '▸'} compos` }} onClick={() => setOpen(open === i.id ? null : i.id)} />
+        <ItemRow dated score={sc ? ev?.result : liveScore(i.id)} item={{ ...i, detail: `${liveScore(i.id) && live?.state === 'in' ? `🔴 ${live.clock || 'En direct'} · ` : ''}${detail} · ${open === i.id ? '▾' : '▸'} compos` }} onClick={() => setOpen(open === i.id ? null : i.id)} />
         {open === i.id && <Lineup start={i.start} />}
       </div>
     ) : <ItemRow key={i.id} dated score={sc ? ev?.result : undefined} item={{ ...i, detail }} />

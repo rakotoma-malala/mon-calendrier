@@ -5,17 +5,28 @@ import { Empty } from '../components'
 import { today } from '../dates'
 import type { GameStatus } from '../types'
 import Genshin from './Genshin'
+import { StartGame } from '../StartGame'
+import { useShare } from '../ShareProvider'
+import { fmtReaction, rivals } from '../fun'
 
 const STATUS: Record<GameStatus, string> = { 'a-jouer': 'À jouer', 'en-cours': 'En cours', termine: 'Terminé' }
 const PLATFORMS = ['PC', 'PS5', 'Xbox', 'Switch', 'Mobile']
 
 export default function Jeux() {
-  const { data } = useStore()
+  const { data, update } = useStore()
+  const share = useShare()
+  const [start, setStart] = useState(false)
   const games = useCollection('games')
   const [genshin, setGenshin] = useState(false)
   const [tab, setTab] = useState<GameStatus>('en-cours')
   const [title, setTitle] = useState('')
   const [platform, setPlatform] = useState('PC')
+
+  // Records reçus dans les petits mots : demandes en cours et RDV acceptés (« RDV · Sam · … »)
+  const times = rivals([...share.requests, ...data.events.filter((e) => e.rdv).map((e) => ({ name: e.title.split(' · ')[1] ?? '?', message: e.note }))])
+  const best = data.reaction
+  /** Le plus proche devant toi, sinon le premier derrière */
+  const rival = [...times].reverse().find((t) => best === undefined || t.ms < best) ?? times[0]
 
   if (genshin) return <Genshin back={() => setGenshin(false)} />
 
@@ -36,6 +47,18 @@ export default function Jeux() {
         <small>Priorités du jour, ton compte, builds</small>
         <span className="chev">›</span>
       </button>
+      <button className="genshin-entry start-entry" onClick={() => setStart(true)}>
+        <span>🚦 Départ arrêté</span>
+        <small>{[best ? `Ton record : ${fmtReaction(best)}` : 'Cinq feux, un réflexe', rival && (best && best < rival.ms ? `devant ${rival.name}` : `à battre : ${rival.name}, ${fmtReaction(rival.ms)}`)].filter(Boolean).join(' · ')}</small>
+        <span className="chev">›</span>
+      </button>
+      {times.length > 1 && (
+        <details className="card">
+          <summary>🏆 Classement des départs</summary>
+          <ul className="tasks">{[...times, ...(best ? [{ name: 'Toi', ms: best }] : [])].sort((a, b) => a.ms - b.ms).map((t, i) => <li key={t.name + i}><b>P{i + 1}</b><span className="grow">{t.name}</span>{fmtReaction(t.ms)}</li>)}</ul>
+        </details>
+      )}
+      {start && <StartGame best={best} rival={rival} onClose={() => setStart(false)} onResult={(ms) => update((d) => ({ ...d, reaction: Math.min(ms, d.reaction ?? Infinity) }))} />}
       <div className="chips">
         {(Object.keys(STATUS) as GameStatus[]).map((s) => (
           <button key={s} className={s === tab ? 'on' : ''} onClick={() => setTab(s)}>{STATUS[s]}</button>

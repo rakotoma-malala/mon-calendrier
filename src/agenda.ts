@@ -2,6 +2,7 @@ import type { WorkTask, Recurring, SectionId, SportEvent, Transaction, UserEvent
 import { CINEMA_TAG } from './types'
 import { euros, upcomingOccurrences } from './budget/logic'
 import { addDays, dayKey, keyToDate } from './dates'
+import { repeatLabel } from './repeat'
 
 /** Élément affiché dans le calendrier : événement perso ou match/course */
 export interface AgendaItem {
@@ -97,8 +98,9 @@ export function buildAgenda({ events = [], sports = [], tasks = [], extra = [], 
   const items: AgendaItem[] = [
     ...events.map((e) => ({
       id: e.id, section: e.section, title: e.title, start: e.start, end: e.end, allDay: e.allDay,
-      dispo: e.section === 'sorties' ? persoDispo(e.title) : undefined,
-      detail: [rangeLabel(e), e.note].filter(Boolean).join(' · ') || undefined,
+      // Un anniversaire (toute la journée, chaque année) ne rend pas occupé
+      dispo: e.section === 'sorties' && !(e.repeat === 'an' && e.allDay) ? persoDispo(e.title) : undefined,
+      detail: [rangeLabel(e), e.repeat && `🔁 ${repeatLabel(e)}`, e.note].filter(Boolean).join(' · ') || undefined,
     })),
     ...sports.map((s) => ({
       id: s.id, section: s.section, title: s.title, start: s.start,

@@ -1,8 +1,16 @@
 // Jeu caché : les cinq feux s'allument, s'éteignent au hasard, il faut toucher l'écran le plus vite possible.
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
-import { fmtReaction, startVerdict } from '../../fun'
+import { fmtReaction, startVerdict } from './fun'
 
-export function StartGame({ best, onResult, onAdd, onClose }: { best?: number; onResult: (ms: number) => void; onAdd: (ms: number) => void; onClose: () => void }) {
+export function StartGame({ best, rival, onResult, onAdd, onClose }: {
+  best?: number
+  /** Temps à battre (envoyé par quelqu'un depuis le lien partagé) */
+  rival?: { name: string; ms: number }
+  onResult: (ms: number) => void
+  /** Page partagée : mettre le record dans la demande */
+  onAdd?: (ms: number) => void
+  onClose: () => void
+}) {
   const box = useRef<HTMLDialogElement>(null)
   const timers = useRef<number[]>([])
   const out = useRef(0) // instant où l'extinction est à l'écran (0 = pas encore)
@@ -49,10 +57,10 @@ export function StartGame({ best, onResult, onAdd, onClose }: { best?: number; o
         {phase === 'done' ? <><b>{ms === null ? 'Faux départ' : fmtReaction(ms)}</b><p>{startVerdict(ms)}</p></>
           : <><b>{phase === 'go' ? 'GO !' : 'Attends…'}</b><p>Touche l’écran dès que les feux s’éteignent.</p></>}
       </div>
-      <p className="game-best">{best !== undefined ? `Ton record : ${fmtReaction(best)}` : ' '}</p>
+      <p className="game-best">{[best !== undefined && `Ton record : ${fmtReaction(best)}`, rival && (best !== undefined && best < rival.ms ? `${rival.name} est derrière (${fmtReaction(rival.ms)})` : `À battre : ${rival.name}, ${fmtReaction(rival.ms)}`)].filter(Boolean).join(' · ') || '\u00a0'}</p>
       <div className="game-acts">
         {ready && <button type="button" className="primary" onClick={start}>Rejouer</button>}
-        {ready && best !== undefined && <button type="button" onClick={() => onAdd(best)}>Mettre mon record dans ma demande</button>}
+        {ready && onAdd && best !== undefined && <button type="button" onClick={() => onAdd(best)}>Mettre mon record dans ma demande</button>}
         <button type="button" className="link" onClick={onClose}>Retour au stand</button>
       </div>
     </dialog>

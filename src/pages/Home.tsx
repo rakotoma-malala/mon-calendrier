@@ -3,7 +3,12 @@ import { useState } from 'react'
 import Fil from './home/Fil'
 import Cartes from './home/Cartes'
 import Journee from './home/Journee'
+import { LiveBoard } from './home/LiveBoard'
+import { Radio } from './home/Radio'
+import { BackupReminder } from '../BackupReminder'
 import { RequestsBanner } from '../RequestsBanner'
+import { useStore } from '../store'
+import { specialDay } from '../special'
 import { useToday } from '../clock'
 import { keyToDate } from '../dates'
 
@@ -20,7 +25,10 @@ export default function Home() {
     const v = localStorage.getItem(KEY)
     return VIEWS.some((x) => x.id === v) ? (v as ViewId) : 'fil'
   })
-  const d = keyToDate(useToday())
+  const { sports } = useStore()
+  const day = useToday()
+  const d = keyToDate(day)
+  const special = specialDay(day, sports)
   const choose = (v: ViewId) => {
     setView(v)
     localStorage.setItem(KEY, v)
@@ -28,11 +36,12 @@ export default function Home() {
 
   return (
     <>
-      <header className="home-head">
+      <header className={`home-head${special ? ` special ${special.kind}` : ''}`}>
         <div>
           <h1 className="home-h1">{d.toLocaleDateString('fr-FR', { weekday: 'long' })} <b>{d.getDate()}</b></h1>
           <p className="home-date">{d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</p>
         </div>
+        <Radio day={day} special={special} />
         <div className="seg" role="tablist" aria-label="Vue de l’accueil">
           {VIEWS.map((v) => (
             <button key={v.id} role="tab" aria-selected={v.id === view} className={v.id === view ? 'on' : ''} onClick={() => choose(v.id)}>
@@ -41,6 +50,8 @@ export default function Home() {
           ))}
         </div>
       </header>
+      <LiveBoard />
+      <BackupReminder />
       <RequestsBanner />
       <QuickAdd where="home" />
       {VIEWS.find((v) => v.id === view)!.el}

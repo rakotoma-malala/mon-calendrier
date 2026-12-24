@@ -6,7 +6,7 @@ import { Icon } from '../icons'
 import { dayLabel, keyToDate, monthLabel, today } from '../dates'
 import type { Recurring, Transaction, TxKind } from '../types'
 import { TxForm, cats, newTx as makeTx, parseAmount } from '../forms/TxForm'
-import { euros, monthSummary, monthly } from '../budget/logic'
+import { dailyLeft, euros, euros0, EXPENSE_CATEGORIES, limitState, monthSummary, monthly } from '../budget/logic'
 
 type Tab = 'mois' | 'recurrents'
 const FREQ = { mensuel: 'Tous les mois', hebdo: 'Toutes les semaines', annuel: 'Tous les ans', dates: 'Dates au choix (jours différents)' } as const
@@ -76,6 +76,7 @@ export default function Budget() {
   const [rec, setRec] = useState<Recurring | null>(null)
   const [openCat, setOpenCat] = useState<string | null>(null)
   const [openLabel, setOpenLabel] = useState<string | null>(null)
+  const [limit, setLimit] = useState<{ category: string; amount: string } | null>(null)
   const budget = useBudget()
   const txs = budget.transactions
   const recs = budget.recurrings
@@ -94,6 +95,11 @@ export default function Budget() {
   const now = today()
   const { inMonth, upcoming, plannedTx, revenus, depenses, revPrevu, depPrevu, soldeFin, categories, days } = monthSummary(month, txs, recs, now)
   const max = categories[0]?.total ?? 1
+  const left = month === now.slice(0, 7) ? dailyLeft({ revenus, revPrevu, soldeFin }, now) : null
+  // Une catégorie plafonnée reste affichée, même sans dépense ce mois-ci
+  const limits = budget.limits
+  const cards = [...categories, ...Object.keys(limits).filter((c) => !categories.some((x) => x.name === c)).map((name) => ({ name, total: 0, groups: [] as typeof categories[number]['groups'] }))]
+  const openLimit = (category: string) => setLimit({ category, amount: limits[category] ? String(limits[category]).replace('.', ',') : '' })
   const go = (n: number) => { const [y, m] = month.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); setMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`) }
 
   const recIn = recs.filter((r) => r.kind === 'revenu'), recOut = recs.filter((r) => r.kind === 'depense')
@@ -124,6 +130,12 @@ export default function Budget() {
               {(revPrevu > 0 || depPrevu > 0) && <div><span className="muted">Fin de mois</span><b className={soldeFin >= 0 ? '' : 'neg'}>{euros(soldeFin)}</b></div>}
             </div>
           </div>
+          {left && (
+            <p className={`card daily${left.left < 0 ? ' over' : ''}`}>
+              {left.left >= 0 ? <><b>{euros0(Math.floor(left.perDay))}</b><span>par jour d’ici la fin du mois{left.days > 1 ? ` (${left.days} jours)` : ''}, dépenses prévues déjà déduites</span></>
+                : <><b>{euros(-left.left)}</b><span>de trop par rapport à tes revenus du mois, dépenses prévues comprises</span></>}
+            </p>
+          )}
           <div className="row">
             <button className="add-wide grow" onClick={() => setTx(newTx('depense'))}><span className="neg">−</span> Dépense</button>
             <button className="add-wide grow" onClick={() => setTx(newTx('revenu'))}><span className="pos">+</span> Revenu</button>
@@ -142,14 +154,15 @@ export default function Budget() {
             </>
           )}
 
-          {categories.length > 0 && (
+          {cards.length > 0 && (
             <>
               <h2 className="day">Dépenses par catégorie</h2>
               <ul className="cats">
-                {categories.map(({ name: c, total: n, groups }) => (
+                {cards.map(({ name: c, total: n, groups }) => { const lim = limits[c], st = lim ? limitState(n, lim) : undefined; return (
                   <li key={c} className="tx" onClick={() => setOpenCat(openCat === c ? null : c)}>
-                    <span className="grow">{c} <small className="muted">{openCat === c ? '▾' : '▸'}</small></span><b>{euros(n)}</b>
-                    <span className="bar"><i style={{ width: `${(n / max) * 100}%` }} /></span>
+                    <span className="grow">{c} <small className="muted">{openCat === c ? '▾' : '▸'}</small></span><b>{euros(n)}{lim && <small className="muted"> / {euros(lim)}</small>}</b>
+                    <span className={`bar${st ? ` ${st.level}` : ''}`}><i style={{ width: `${st ? Math.min(100, st.share * 100) : (n / max) * 100}%` }} /></span>
+                    {st && st.level !== 'ok' && <small className={`limit ${st.level}`}>{st.level === 'over' ? `Plafond dépassé de ${euros(st.over)}` : `Plus que ${euros(lim - n)} avant ton plafond`}</small>}
                     {openCat === c && (
                       <ul className="tasks cat-detail" onClick={(e) => e.stopPropagation()}>
                         {groups.map((g) => (
@@ -170,13 +183,22 @@ export default function Budget() {
                             )}
                           </li>
                         ))}
+                        <li><button type="button" className="link" onClick={() => openLimit(c)}>{lim ? 'Changer le plafond' : 'Fixer un plafond par mois'}</button></li>
                       </ul>
                     )}
                   </li>
-                ))}
+                ) })}
               </ul>
             </>
           )}
+
+          {limit ? (
+            <form className="card form" onSubmit={(e) => { e.preventDefault(); budget.setLimit(limit.category, parseAmount(limit.amount) || 0); setLimit(null) }}>
+              <label className="muted">Catégorie <select value={limit.category} onChange={(e) => openLimit(e.target.value)}>{EXPENSE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></label>
+              <label className="muted">Maximum par mois (€) <input value={limit.amount} inputMode="decimal" placeholder={limits[limit.category] ? 'Vide pour l’enlever' : 'Ex. 150'} autoFocus onChange={(e) => setLimit({ ...limit, amount: e.target.value })} /></label>
+              <div className="row"><button className="grow">Enregistrer</button><button type="button" onClick={() => setLimit(null)}>Annuler</button></div>
+            </form>
+          ) : <button className="add-wide" onClick={() => openLimit(categories[0]?.name ?? EXPENSE_CATEGORIES[3])}>Fixer un plafond par catégorie</button>}
 
           <h2 className="day">Détail</h2>
           {days.length ? days.map((d) => (
