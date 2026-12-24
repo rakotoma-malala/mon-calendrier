@@ -40,7 +40,7 @@ export function normalizeData(raw: unknown, today = dayKey(new Date())): AppData
     ...emptyData(), ...j, version: 1,
     events: rows<AppData['events'][number]>(j.events).map((e) => ({
       ...e, title: e.title ?? '', start: isIso(e.start) ? e.start : new Date(`${today}T12:00`).toISOString(), end: isIso(e.end) ? e.end : undefined,
-      ...(e.repeat ? { repeat: e.repeat in REPEATS ? e.repeat : undefined, repeatUntil: isDay(e.repeatUntil) ? e.repeatUntil : undefined, skip: (e.skip ?? []).filter(isDay) } : {}),
+      ...(e.repeat ? { repeat: e.repeat in REPEATS ? e.repeat : undefined, repeatUntil: isDay(e.repeatUntil) ? e.repeatUntil : undefined, skip: (e.skip ?? []).filter(isDay), born: Number.isInteger(e.born) ? e.born : undefined } : {}),
     })),
     tasks: rows<AppData['tasks'][number]>(j.tasks).map((t) => ({ ...t, text: t.text ?? '', date: day(t.date), start: time(t.start), end: time(t.end) })),
     transactions: rows<AppData['transactions'][number]>(j.transactions).map((t) => ({ ...t, label: t.label ?? '', date: day(t.date), amount: Number(t.amount) || 0 })),

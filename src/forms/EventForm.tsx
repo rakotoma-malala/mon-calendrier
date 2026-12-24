@@ -58,7 +58,7 @@ export function EventForm({ editing, onDone, date, preset }: { editing: string |
         : { start: new Date(start).toISOString(), end: end ? new Date(end).toISOString() : undefined }),
       ...(note.trim() ? { note: note.trim() } : {}),
       ...(old?.rdv ? { rdv: old.rdv } : {}),
-      ...(repeat ? { repeat, ...(until ? { repeatUntil: until } : {}), ...(old?.skip ? { skip: old.skip } : {}) } : {}),
+      ...(repeat ? { repeat, ...(until ? { repeatUntil: until } : {}), ...(old?.skip ? { skip: old.skip } : {}), ...(repeat === 'an' && old?.born ? { born: old.born } : {}) } : {}),
     }
     update((d) => ({
       ...d,

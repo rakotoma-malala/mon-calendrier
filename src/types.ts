@@ -25,6 +25,8 @@ export interface UserEvent {
   repeatUntil?: string // AAAA-MM-JJ, inclus
   /** Fois supprimées ou modifiées à part (AAAA-MM-JJ) */
   skip?: string[]
+  /** Anniversaire : année de naissance, si elle est connue (pour l'âge) */
+  born?: number
 }
 
 /** Étiquette posée par la source ciné : c'est elle (et rien d'autre) qui range une ligne dans « Sorties ciné » */

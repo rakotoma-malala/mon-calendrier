@@ -5,7 +5,7 @@
 import type { AgendaItem } from './agenda'
 import type { AppData, Chore, Debt, Gift, Paper, UserEvent } from './types'
 import { addDays, dayKey, daysBetween, keyToDate, since, span, until } from './dates'
-import { repeatDays } from './repeat'
+import { repeatDays, shiftIso } from './repeat'
 
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 
@@ -59,13 +59,14 @@ const BIRTHDAY = /anniv|🎂/i
 /** « Anniversaire de Léa » → « Léa » */
 export const personOf = (title: string) => title.replace(/🎂/gu, '').replace(/^\s*anniv(ersaire)?['’.]?\s*(de la |de l['’]|du |des |de |d['’])?/i, '').trim()
 
-export interface Birthday { id: string; title: string; who: string; day: string; days: number }
+export interface Birthday { id: string; title: string; who: string; day: string; days: number; /** Âge fêté ce jour-là, si l'année de naissance est connue */ age?: number }
 /** Prochains anniversaires (événements perso qui reviennent tous les ans), du plus proche au plus loin */
 export function birthdays(events: UserEvent[], day: string): Birthday[] {
   const end = dayKey(addDays(keyToDate(day), 366))
   return events.filter((e) => e.repeat === 'an' && (e.allDay || BIRTHDAY.test(e.title))).flatMap((e) => {
     const next = repeatDays(e, day, end)[0]
-    return next ? [{ id: e.id, title: e.title, who: personOf(e.title), day: next, days: daysBetween(day, next) }] : []
+    const age = next && e.born ? Number(next.slice(0, 4)) - e.born : 0
+    return next ? [{ id: e.id, title: e.title, who: personOf(e.title), day: next, days: daysBetween(day, next), ...(age > 0 ? { age } : {}) }] : []
   }).sort((a, b) => a.days - b.days)
 }
 /** Chaque mot du prénom noté se retrouve dans l'anniversaire (« Léa » ↔ « Anniversaire de Léa M. ») */
@@ -73,11 +74,39 @@ export function isFor(who: string, title: string) {
   const words = plain(title).split(/[^\p{L}\p{N}]+/u), mine = plain(who).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
   return mine.length > 0 && mine.every((w) => words.includes(w))
 }
-/** Anniversaire à créer pour quelqu'un (l'année n'a pas d'importance) */
-export const birthdayEvent = (id: string, who: string, day: string): UserEvent => ({
-  id, section: 'sorties', title: `🎂 Anniversaire ${who.trim()}`, repeat: 'an', allDay: true,
+
+export interface Birth { /** AAAA-MM-JJ d'où partent les anniversaires */ day: string; born?: number }
+/** Année de départ quand celle de naissance n'est pas connue : passée, et bissextile (29 février) */
+const NO_YEAR = 2024
+/** Saisie au pavé numérique : « 0201 » → « 02/01 », « 02011998 » → « 02/01/1998 » */
+export function birthMask(text: string) {
+  const n = text.replace(/(^|\D)(\d)(?=\/)/g, '$10$2').replace(/\D/g, '').slice(0, 8)
+  return [n.slice(0, 2), n.slice(2, 4), n.slice(4)].filter(Boolean).join('/')
+}
+/** « 02/01 » ou « 02/01/1998 » ; date impossible ou pas finie : rien */
+export function parseBirth(text: string, today: string): Birth | undefined {
+  const m = /^(\d\d)\/(\d\d)(?:\/(\d{4}))?$/.exec(text)
+  if (!m) return undefined
+  const born = m[3] ? Number(m[3]) : undefined, day = `${born ?? NO_YEAR}-${m[2]}-${m[1]}`
+  const d = new Date(`${day}T00:00`)
+  if (Number.isNaN(d.getTime()) || dayKey(d) !== day || (born && (born < 1900 || day > today))) return undefined
+  return born ? { day, born } : { day }
+}
+/** Date déjà enregistrée, telle qu'on la saisit */
+export function birthText(e: UserEvent) {
+  const [, m, d] = dayKey(new Date(e.start)).split('-')
+  return `${d}/${m}${e.born ? `/${e.born}` : ''}`
+}
+
+export const birthdayEvent = (id: string, who: string, { day, born }: Birth): UserEvent => ({
+  id, section: 'sorties', title: `🎂 Anniversaire ${who.trim()}`, repeat: 'an', allDay: true, ...(born ? { born } : {}),
   start: new Date(`${day}T00:00`).toISOString(), end: new Date(`${day}T23:59`).toISOString(),
 })
+/** Prénom ou date changés : l'heure, la note et un titre écrit à la main (« Anniv de Léa ») restent */
+export function editBirthday(e: UserEvent, who: string, b: Birth): UserEvent {
+  const n = daysBetween(dayKey(new Date(e.start)), b.day)
+  return { ...e, title: who.trim() === personOf(e.title) ? e.title : `🎂 Anniversaire ${who.trim()}`, start: shiftIso(e.start, n), end: e.end && shiftIso(e.end, n), born: b.born, skip: undefined }
+}
 
 // --- Qui doit quoi ---------------------------------------------------------
 
@@ -99,7 +128,7 @@ export function reminders(d: Pick<AppData, 'chores' | 'papers' | 'gifts' | 'even
     // Cadeau déjà offert ces dernières semaines : plus rien à rappeler
     if (b.days > 14 || (!BIRTHDAY.test(b.title) && !mine.length) || mine.some((g) => g.givenAt && daysBetween(g.givenAt, day) <= 45)) return []
     const ideas = mine.filter((g) => !g.givenAt).map((g) => g.idea)
-    return [{ id: b.id, kind: 'cadeaux', title: `🎁 ${b.title.replace(/🎂\s*/gu, '')} ${until(b.day, day)}`, detail: ideas.length ? `Tes idées : ${ideas.join(', ')}` : 'Aucune idée notée pour l’instant' }]
+    return [{ id: b.id, kind: 'cadeaux', title: `🎁 ${b.title.replace(/🎂\s*/gu, '')} ${until(b.day, day)}`, detail: [b.age && `${b.age} ans`, ideas.length ? `Tes idées : ${ideas.join(', ')}` : 'Aucune idée notée pour l’instant'].filter(Boolean).join(' · ') }]
   }
   return [
     ...d.papers.map((p) => ({ p, s: paperState(p, day) })).filter((x) => x.s.soon).sort((a, b) => a.s.left - b.s.left)

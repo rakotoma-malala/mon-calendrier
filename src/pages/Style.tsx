@@ -18,7 +18,7 @@ export default function Style() {
   const { items } = useCollection('wears')
   const day = useToday()
   const [tab, setTab] = useState<'jour' | 'stats' | 'collection'>('jour')
-  const [form, setForm] = useState<Wear | 'new' | null>(null)
+  const [form, setForm] = useState<{ edit?: Wear; copy?: Wear } | null>(null)
   const [seen, setSeen] = useState<string[]>([])
   const worn = wornOn(data.wearLog, day) ?? []
   const toggle = (id: string) => update((d) => ({ ...d, wearLog: toggleWorn(d.wearLog, day, id) }))
@@ -34,7 +34,7 @@ export default function Style() {
   return (
     <>
       <div className="chips">{([['jour', 'Aujourd’hui'], ['stats', '📊 Mes habitudes'], ['collection', `Ma collection (${items.length})`]] as const).map(([k, l]) => <button key={k} className={k === tab ? 'on' : ''} aria-pressed={k === tab} onClick={() => setTab(k)}>{l}</button>)}</div>
-      {(tab === 'collection' || !items.length) && <button className="add-wide" onClick={() => setForm('new')}>+ Ajouter une pièce</button>}
+      {(tab === 'collection' || !items.length) && <button className="add-wide" onClick={() => setForm({})}>+ Ajouter une pièce</button>}
       {!items.length && <Empty>Ajoute tes paires et tes pièces préférées, puis coche ce que tu portes.</Empty>}
 
       {tab === 'jour' && items.length > 0 && <>
@@ -69,10 +69,12 @@ export default function Style() {
       {tab === 'collection' && groups.map((g) => (
         <section key={g.k}>
           <h2 className="day">{g.l} · {g.list.length}</h2>
-          <ul className="tasks">{g.list.map((w) => <Line key={w.id} title={w.name} detail={[w.brand, w.price && euros(w.price), price.has(w.id) && `${euros(price.get(w.id)!.each)} par jour porté`].filter(Boolean).join(' · ') || undefined} onOpen={() => setForm(w)} />)}</ul>
+          <ul className="tasks">{g.list.map((w) => <Line key={w.id} title={w.name} detail={[w.brand, w.price && euros(w.price), price.has(w.id) && `${euros(price.get(w.id)!.each)} par jour porté`].filter(Boolean).join(' · ') || undefined} onOpen={() => setForm({ edit: w })}>
+            <button type="button" className="do" aria-label={`Copier ${w.name}`} onClick={() => setForm({ copy: w })}>Copier</button>
+          </Line>)}</ul>
         </section>
       ))}
-      {form && <Sheet onClose={() => setForm(null)}><WearForm editing={form === 'new' ? undefined : form} onDone={() => setForm(null)} /></Sheet>}
+      {form && <Sheet onClose={() => setForm(null)}><WearForm editing={form.edit} copy={form.copy} onDone={() => setForm(null)} /></Sheet>}
     </>
   )
 }

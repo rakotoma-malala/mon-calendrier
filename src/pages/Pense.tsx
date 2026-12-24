@@ -10,11 +10,14 @@ import { keyToDate, since, until } from '../dates'
 import { euros } from '../budget/logic'
 import { birthdays, choreState, debtLabel, debtTotals, isFor, paperState } from '../pense'
 import { ChoreForm, DebtForm, GiftForm, PaperForm } from '../forms/PenseForms'
+import { BirthdayForm } from '../forms/BirthdayForm'
 import type { Gift } from '../types'
 
 const TABS = [['refaire', '⏳ À refaire'], ['papiers', '📄 Papiers'], ['cadeaux', '🎁 Cadeaux'], ['dettes', '🤝 Qui doit quoi']] as const
 export type PenseTab = (typeof TABS)[number][0]
 const date = (k: string) => keyToDate(k).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+
+const dayMonth = (k: string) => keyToDate(k).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
 
 /** Ligne : texte touchable (modifier) et une action à droite */
 export const Line = ({ title, detail, tone, onOpen, children }: { title: ReactNode; detail?: ReactNode; tone?: 'warn' | 'no'; onOpen: () => void; children?: ReactNode }) => (
@@ -66,13 +69,20 @@ export default function Pense() {
       ...[...new Set(data.gifts.filter((g) => !bs.some((b) => isFor(g.who, b.title))).map((g) => g.who))].map((who) => ({ key: who, who, when: '', list: data.gifts.filter((g) => g.who === who), near: false }))]
       .filter((p) => p.list.length || p.near)
     return <>
-      <button className="add-wide" onClick={() => open((x) => <GiftForm onDone={x} />)}>+ Ajouter une idée</button>
+      <div className="row two">
+        <button onClick={() => open((x) => <GiftForm onDone={x} />)}>+ Idée cadeau</button>
+        <button onClick={() => open((x) => <BirthdayForm onDone={x} />)}>+ Anniversaire</button>
+      </div>
       {people.length ? people.map((p) => (
         <section key={p.key}>
-          <h2 className="day">{p.who} {p.when && <small className="muted">{p.when}</small>}</h2>
+          <h2 className="day">{p.who} {p.when ? <small className="muted">{p.when}</small> : <button type="button" className="link" onClick={() => open((x) => <BirthdayForm who={p.who} onDone={x} />)}>Ajouter son anniversaire</button>}</h2>
           {p.list.length ? <ul className="tasks">{p.list.map(line)}</ul> : <button className="add-wide" onClick={() => open((x) => <GiftForm who={p.who} onDone={x} />)}>Pas encore d’idée : en noter une</button>}
         </section>
       )) : <Empty>Note une idée quand quelqu’un en parle. Elle ressort 2 semaines avant son anniversaire.</Empty>}
+      {bs.length > 0 && <>
+        <h2 className="day">🎂 Anniversaires ({bs.length})</h2>
+        <ul className="tasks">{bs.map((b) => <Line key={b.id} title={b.who || b.title} detail={[dayMonth(b.day), until(b.day, day), b.age && `${b.age} ans`].filter(Boolean).join(' · ')} onOpen={() => open((x) => <BirthdayForm editing={data.events.find((e) => e.id === b.id)} onDone={x} />)} />)}</ul>
+      </>}
     </>
   }
 

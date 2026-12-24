@@ -75,9 +75,9 @@ export function PriceInput({ value, onChange, placeholder, autoFocus }: { value?
   return <input value={text} inputMode="decimal" placeholder={placeholder} aria-label={placeholder} autoFocus={autoFocus} onChange={(e) => { setText(e.target.value); onChange(parseAmount(e.target.value) || undefined) }} />
 }
 
-/** Bas d'une fiche : Ajouter, ou Enregistrer / Annuler / Supprimer */
-export const FormButtons = ({ off, onCancel, onDelete }: { off?: boolean; onCancel: () => void; onDelete?: () => void }) => (
-  onDelete ? (
+/** Bas d'une fiche : Ajouter (Terminé si `finished` : rien de nouveau après un ajout en chaîne), ou Enregistrer / Annuler / Supprimer */
+export const FormButtons = ({ off, finished, onCancel, onDelete }: { off?: boolean; finished?: boolean; onCancel: () => void; onDelete?: () => void }) => (
+  finished ? <button type="button" className="primary" onClick={onCancel}>Terminé</button> : onDelete ? (
     <div className="row">
       <button disabled={off}>Enregistrer</button>
       <button type="button" onClick={onCancel}>Annuler</button>

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildAgenda } from './agenda'
 import { emptyData, normalizeData } from './data'
 import { since, span, until } from './dates'
-import { birthdayEvent, birthdays, choreState, debtTotals, doneOn, isFor, paperItems, paperState, personOf, reminders } from './pense'
+import { birthdayEvent, birthdays, birthMask, birthText, choreState, debtTotals, doneOn, editBirthday, parseBirth, isFor, paperItems, paperState, personOf, reminders } from './pense'
 import { complimentRank, neglected, pricePerWear } from './perfumes/log'
 import { rankPerfumes } from './perfumes/suggest'
 import { drawOther } from './draw'
@@ -47,13 +47,13 @@ describe('pense-bête', () => {
   })
   it('anniversaires : prénom lu dans le titre, prochaine date, année suivante', () => {
     expect(['Anniversaire de Léa', '🎂 Anniversaire Léa', 'Anniv’ Léa', 'anniv de la cousine', "Anniversaire d'Inès"].map(personOf)).toEqual(['Léa', 'Léa', 'Léa', 'cousine', 'Inès'])
-    const l = birthdays([birthdayEvent('a', 'Léa', '1998-01-02'), birthdayEvent('b', 'Sam', '2026-12-20')], D)
+    const l = birthdays([birthdayEvent('a', 'Léa', { day: '1998-01-02' }), birthdayEvent('b', 'Sam', { day: '2026-12-20' })], D)
     expect(l.map((b) => [b.who, b.day, b.days])).toEqual([['Léa', '2027-01-02', 9], ['Sam', '2027-12-20', 361]])
     expect([isFor('lea', '🎂 Anniversaire Léa M.'), isFor('Lé', '🎂 Anniversaire Léa'), isFor('', 'x')]).toEqual([true, false, false])
   })
   it('accueil : papiers, cadeaux 2 semaines avant, choses à refaire ; rien de trop', () => {
     const d = (p: Partial<AppData>) => ({ ...emptyData(), ...p })
-    const events = [birthdayEvent('a', 'Léa', '1998-01-02'), birthdayEvent('b', 'Sam', '1999-02-20')]
+    const events = [birthdayEvent('a', 'Léa', { day: '1998-01-02' }), birthdayEvent('b', 'Sam', { day: '1999-02-20' })]
     const gift = { id: 'g', who: 'Léa', idea: 'Un livre', addedAt: D }
     expect(reminders(d({ events, gifts: [gift] }), D)).toEqual([{ id: 'a', kind: 'cadeaux', title: '🎁 Anniversaire Léa dans 9 jours', detail: 'Tes idées : Un livre' }])
     expect(reminders(d({ events }), D)[0].detail).toMatch(/Aucune idée/)
@@ -194,5 +194,28 @@ describe('données d’une vieille sauvegarde', () => {
   it('neige annoncée : pas appelée « pluie »', () => {
     const w = parseWeather({ current: { temperature_2m: 1, weather_code: 3 }, hourly: { time: ['2026-12-24T18:00'], temperature_2m: [0], precipitation_probability: [80], weather_code: [73] } })!
     expect(rainToday(w, '2026-12-24', 9)).toEqual({ at: 18, snow: true })
+  })
+})
+
+describe('anniversaires des proches', () => {
+  it('saisie au pavé numérique, année facultative, dates impossibles refusées', () => {
+    expect(['0', '02', '020', '0201', '02011998', '2/', '02/', '02/01/'].map(birthMask)).toEqual(['0', '02', '02/0', '02/01', '02/01/1998', '02', '02', '02/01'])
+    expect(parseBirth('02/01', D)).toEqual({ day: '2024-01-02' })
+    expect(parseBirth('02/01/1998', D)).toEqual({ day: '1998-01-02', born: 1998 })
+    expect(parseBirth('29/02', D)).toEqual({ day: '2024-02-29' })
+    expect(['02', '02/0', '31/02', '00/01', '01/13', '29/02/1999', '02/01/19', '02/01/1850', '02/01/2030'].map((t) => parseBirth(t, D))).toEqual(Array(9).fill(undefined))
+  })
+  it('âge fêté seulement si l’année est connue ; né un 29 février : fêté le 28', () => {
+    const l = birthdays([birthdayEvent('a', 'Léa', { day: '1998-01-02', born: 1998 }), birthdayEvent('b', 'Sam', { day: '2024-02-29' })], D)
+    expect(l.map((b) => [b.who, b.day, b.age])).toEqual([['Léa', '2027-01-02', 29], ['Sam', '2027-02-28', undefined]])
+    expect(reminders({ ...emptyData(), events: [birthdayEvent('a', 'Léa', { day: '1998-01-02', born: 1998 })] }, D)[0].detail).toMatch(/^29 ans · /)
+  })
+  it('modifier : date et prénom changent, la note, l’heure et un titre écrit à la main restent', () => {
+    const e = { ...birthdayEvent('a', 'Léa', { day: '2024-01-02' }), title: 'Anniv de Léa', note: 'aime le thé', skip: ['2025-01-02'] }
+    const x = editBirthday(e, 'Léa', { day: '1998-03-05', born: 1998 })
+    expect([x.title, x.note, birthText(x), x.skip, x.repeat, x.allDay]).toEqual(['Anniv de Léa', 'aime le thé', '05/03/1998', undefined, 'an', true])
+    expect(birthText(editBirthday(x, 'Lou', { day: '2024-03-06' }))).toBe('06/03')
+    expect(editBirthday(x, 'Lou', { day: '2024-03-06' }).title).toBe('🎂 Anniversaire Lou')
+    expect(normalizeData({ version: 1, events: [x] }).events[0].born).toBe(1998)
   })
 })

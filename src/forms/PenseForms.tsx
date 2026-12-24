@@ -4,7 +4,8 @@ import { useCollection } from '../collections'
 import { uid, useStore } from '../store'
 import { Choice, FormButtons, PriceInput } from '../components'
 import { addDays, dayKey, keyToDate, today } from '../dates'
-import { BEFORE, birthdayEvent, birthdays, CHORE_IDEAS, doneOn, EVERY, isFor, PAPER_IDEAS } from '../pense'
+import { BEFORE, birthdayEvent, birthdays, CHORE_IDEAS, doneOn, EVERY, isFor, PAPER_IDEAS, parseBirth } from '../pense'
+import { BirthInput } from './BirthdayForm'
 import type { Chore, Debt, Gift, Paper } from '../types'
 
 export function ChoreForm({ editing, onDone }: { editing?: Chore; onDone: () => void }) {
@@ -65,6 +66,7 @@ export function GiftForm({ editing, who = '', onDone }: { editing?: Gift; who?: 
   const col = useCollection('gifts')
   const [g, setG] = useState<Omit<Gift, 'id'>>(editing ?? { who, idea: '', addedAt: today() })
   const [born, setBorn] = useState('')
+  const birth = parseBirth(born, today())
   const known = birthdays(data.events, today())
   const hit = known.find((b) => isFor(g.who, b.title))
   const people = [...new Set([...known.map((b) => b.who), ...data.gifts.map((x) => x.who)])].filter(Boolean)
@@ -72,7 +74,7 @@ export function GiftForm({ editing, who = '', onDone }: { editing?: Gift; who?: 
     const x = { ...g, who: g.who.trim(), idea: g.idea.trim() }
     if (!x.who || !x.idea) return
     if (editing) col.save({ ...x, id: editing.id }); else col.add(x)
-    if (born && !hit) { const id = uid(); update((d) => ({ ...d, events: [...d.events, birthdayEvent(id, x.who, born)] })) }
+    if (birth && !hit) { const id = uid(); update((d) => ({ ...d, events: [...d.events, birthdayEvent(id, x.who, birth)] })) }
     onDone()
   }
   return (
@@ -84,8 +86,8 @@ export function GiftForm({ editing, who = '', onDone }: { editing?: Gift; who?: 
       <PriceInput value={g.price} onChange={(price) => setG({ ...g, price })} placeholder="Prix en € (facultatif)" />
       {g.who.trim() && (hit
         ? <p className="muted">🎂 Anniversaire le {keyToDate(hit.day).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} : l’idée ressortira 2 semaines avant.</p>
-        : <label className="muted">Son anniversaire (facultatif, pour te le rappeler 2 semaines avant) <input type="date" value={born} onChange={(e) => setBorn(e.target.value)} /></label>)}
-      <FormButtons off={!g.who.trim() || !g.idea.trim()} onCancel={onDone} onDelete={editing && (() => { col.remove(editing.id); onDone() })} />
+        : <BirthInput label="Son anniversaire (facultatif)" value={born} onChange={setBorn} />)}
+      <FormButtons off={!g.who.trim() || !g.idea.trim() || (!!born && !hit && !birth)} onCancel={onDone} onDelete={editing && (() => { col.remove(editing.id); onDone() })} />
     </form>
   )
 }
