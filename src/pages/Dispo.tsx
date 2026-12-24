@@ -4,7 +4,9 @@ import { addDays, dayKey, keyToDate, mondayOf } from '../dates'
 import { blockHours, dayBlocks, daySegments, hourLabel, workLikeSpan, openBlocks, SHARE_DAYS, slotState, type Slot } from '../share'
 import { backend, type VisitorRequest } from '../shareClient'
 import { visitorMemory } from '../visitorMemory'
-import { habit, liveMatch, timeEgg } from '../fun'
+import { Hunt } from './dispo/Hunt'
+import { Pass } from './dispo/Pass'
+import { habit, liveMatch, nb } from '../fun'
 import { badge, dateEgg, greeting, raceNote, type FollowedEvent, type Mood } from '../fun'
 import { ACTIVITIES, activityMotif, DEFAULT_NICK, LINES, pick, STATUS_FUN, tease } from '../fun'
 
@@ -12,12 +14,10 @@ import { ACTIVITIES, activityMotif, DEFAULT_NICK, LINES, pick, STATUS_FUN, tease
 // Aucune donnée de Paddock ici : seulement les créneaux publiés (sans texte).
 
 const memory = visitorMemory()
+const away = memory.daysAway() // une fois par ouverture de la page
 const fmtDow = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' })
 const fmtDay = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 const hm = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-
-/** Espace insécable avant « : ; ! ? » : la ponctuation ne part pas seule à la ligne */
-const nb = (t: string) => t.replace(/ ([:;!?»])/g, '\u00a0$1')
 
 const LEGEND: Record<string, string> = { free: 'libre', maybe: 'peut-être', busy: 'occupé', pending: 'déjà demandé' }
 const LEGEND_GP: Record<string, string> = { free: 'piste libre', maybe: 'drapeau jaune', busy: 'au stand', pending: 'en qualif' }
@@ -51,7 +51,7 @@ export default function Dispo({ id }: { id: string }) {
     fetch(`${import.meta.env.BASE_URL}data/sports.json`).then((r) => r.json()).then((d: { events: FollowedEvent[] }) => setSports(d.events)).catch(() => {})
   }, [])
   const [visits] = useState(memory.visit)
-  const fun = useDispoFun({ name, message, nick })
+  const fun = useDispoFun({ name, message, nick, date, start, end, away, memory, setMessage })
   const { gp, party, flash } = fun
   const [t] = useState(() => ({ seed: Math.random() }))
   const line = <T,>(l: readonly T[]) => l[Math.floor(t.seed * l.length)]
@@ -114,7 +114,8 @@ export default function Dispo({ id }: { id: string }) {
   const egg = date ? dateEgg(date, name, nick) : null
   const lastReq = [...mine].sort((x, y) => x.start_at.localeCompare(y.start_at)).at(-1)?.start_at
   const habitNote = date && valid ? habit(lastReq, s!) : null
-  const topEgg = liveMatch(sports, new Date(), nick) ?? timeEgg(new Date())
+  const tip = egg ?? fun.wordMsg ?? fun.long ?? habitNote ?? joke
+  const topEgg = liveMatch(sports, new Date(), nick) ?? fun.hello
   const race = date ? raceNote(sports, date, nick) : null
   const weekFree = days.slice(0, 7).every((k) => !daySegments(slots, k).length)
   const selHours = blockHours(openBlocks(slots, date ?? today))
@@ -132,7 +133,7 @@ export default function Dispo({ id }: { id: string }) {
       if (editing) await backend.edit(id, memory.token(), editing, r)
       else await backend.request(id, memory.token(), { name: name.trim(), ...r })
       setSent(editing ? `✏️ Demande modifiée : ${nick} va la (re)voir.` : pick(LINES.sent(nick)))
-      setDate(undefined); setMotif(''); setMessage(''); setOther(false); setEditing(undefined); party('🎉'); flash('sent')
+      setDate(undefined); setMotif(''); setMessage(''); setOther(false); setEditing(undefined); party('🎉'); flash('sent'); fun.sent()
       void load()
     } catch (err) {
       setSent(`⚠️ ${(err as Error).message}`)
@@ -166,25 +167,21 @@ export default function Dispo({ id }: { id: string }) {
           {other && <input maxLength={80} enterKeyHint="next" autoCapitalize="sentences" value={motif} onChange={(ev) => setMotif(ev.target.value)} placeholder="Dis-moi tout" autoFocus />}
           <textarea maxLength={500} value={message} onChange={(ev) => setMessage(ev.target.value)} placeholder="Un petit mot ? (facultatif)" />
           {race && <small className="muted">{race}</small>}
-          {(egg ?? fun.wordMsg ?? habitNote ?? joke) && <small className="tease">{egg ?? fun.wordMsg ?? habitNote ?? joke}</small>}
-          <button className="go" disabled={sending || !valid || state === 'busy' || !name.trim()}>{editing ? '✏️ Enregistrer la modification' : line(LINES.send)}</button>
+          {fun.pit || (tip && <small className="tease">{tip}</small>)}
+          <button className="go" disabled={sending || !valid || state === 'busy' || !name.trim()}>{fun.quake ? 'Demande refusée ❌' : fun.om ? 'Mais non, je rigole. Envoyer 😌' : editing ? '✏️ Enregistrer la modification' : line(LINES.send)}</button>
         </form>
   )
   return (
-    <main className={`dispo${gp ? ' gp' : ''}`} {...fun.pageTouch}>
-      {fun.overlay}
-      <div className="strap" aria-hidden="true" />
-      <section className="pass" onClick={fun.tapHero}>
-        <div className="pass-in">
+    <>
+    <main className={`dispo${gp ? ' gp' : ''}${fun.quake ? ' quake' : ''}`} {...fun.pageTouch}>
+      <Pass {...fun.pass}>
           {fun.mascot(baseMood)}
           <h1>{gp ? `🏁 Grille de départ de ${nick}` : line(LINES.title(nick))}</h1>
-          <p className="greet"><span>{greeting(new Date(), nick, name.trim(), accepted)}</span>{myBadge && <span className="badge">{myBadge}</span>}{visits >= 100 && <span className="badge">💯 Fan n°1</span>}</p>
+          <p className="greet"><span>{greeting(new Date(), nick, name.trim(), accepted)}</span>{myBadge && <span className="badge">{myBadge}</span>}{visits >= 100 && <span className="badge">💯 Fan n°1</span>}{fun.complete && <span className="badge">🕵️ Grand commissaire</span>}</p>
           {note && <p className="dispo-quote">« {nb(note)} »</p>}
-        </div>
-      </section>
+      </Pass>
       {answer && <p className="card answer">{answer}</p>}
       {topEgg && <p className="card">{topEgg}</p>}
-      {fun.toast}
       {todayRace && sel !== today && <p className="dispo-info">Aujourd'hui · {todayRace}</p>}
       <div className="dispo-strip">
         {days.map((k) => {
@@ -206,9 +203,9 @@ export default function Dispo({ id }: { id: string }) {
         return blocks.some((x) => !('taken' in x)) ? (
           <>
             <div className="dispo-pills">{blocks.map((x) => 'taken' in x ? (
-              <button key={x.h} className="busy" disabled aria-label={`${x.title} ${legend.busy}`}><b>{x.title}</b><small>{legend.busy}</small></button>
+              <button key={x.h} className="busy" aria-disabled="true" aria-label={`${x.title} ${legend.busy}`} onClick={() => fun.insist(`${sel}${x.h}`)}><b>{x.title}</b><small>{legend.busy}</small></button>
             ) : (
-              <button key={x.h} className={`${x.k}${date === sel && start === x.start ? ' on' : ''}`} onClick={() => choose(sel, x.start, x.end)}>
+              <button key={x.h} className={`${x.k}${date === sel && start === x.start ? ' on' : ''}`} onClick={() => { fun.hesitate(`${sel}${x.start}`); choose(sel, x.start, x.end) }}>
                 <b>{x.title}</b><span>{x.label}</span><small>{legend[x.k]}</small>
               </button>
             ))}</div>
@@ -228,7 +225,7 @@ export default function Dispo({ id }: { id: string }) {
               const a = new Date(r.start_at), b = new Date(r.end_at)
               const open = (r.status === 'pending' || r.status === 'accepted') && a > new Date()
               return (
-                <li key={r.id} className="ticket">
+                <li key={r.id} className="ticket" onClick={r.status === 'accepted' ? (ev) => { if (!(ev.target as Element).closest('button')) fun.stamp(r.id) } : undefined}>
                   <span className="ticket-day">{fmtDow.format(a)}<b>{a.getDate()}</b>{a.toLocaleDateString('fr-FR', { month: 'short' })}</span>
                   <div className="ticket-in">
                     <strong>{r.motif || 'Rendez-vous'}</strong>
@@ -242,12 +239,16 @@ export default function Dispo({ id }: { id: string }) {
                       {r.status === 'pending' && <button className="link danger" onClick={async () => { try { await backend.withdraw(id, memory.token(), r.id); void load() } catch (err) { setSent(`⚠️ ${(err as Error).message}`) } }}>Retirer</button>}
                     </div>}
                   </div>
+                  {fun.stamped.has(r.id) && <span className="stamp" aria-hidden="true">Vu par les<br />commissaires</span>}
                 </li>
               )
             })}
           </ul>
         </>
       )}
+      <Hunt found={fun.found} />
     </main>
+    {fun.overlay}
+    </>
   )
 }

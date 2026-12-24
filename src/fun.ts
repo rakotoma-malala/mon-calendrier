@@ -54,6 +54,14 @@ export const LINES = {
     '⚠️ Peut-être libre, peut-être pas. Même moi je ne sais pas. Tu tentes à tes risques et périls.',
   ],
   invalid: ['Une heure de fin après le début, dans le futur. La machine à remonter le temps est en panne.'],
+  scratch: [
+    'Accès VIP : autorise à annuler à la dernière minute, sans excuse.',
+    'Bon pour un tour gratuit. Non échangeable, non remboursable, non réel.',
+    'Ticket perdant. Retente ta chance en 2031.',
+    'Bravo, tu viens d’abîmer un pass tout neuf.',
+    'Le code secret, c’est qu’il n’y a pas de code. Mais bien gratté.',
+  ],
+  insist: ['Occupé.', 'Toujours occupé.', 'Tu veux que je te fasse un dessin ?', 'Voilà le dessin : 🟥🙅', 'Bon, tu cliques pour le plaisir. Je respecte.'],
   mine: ['Mes demandes', 'Mes tentatives', 'Le suivi de mes demandes'],
 }
 
@@ -65,15 +73,24 @@ export const STATUS_FUN = {
   withdrawn: '↩️ retirée',
 }
 
+/** Espace insécable avant « : ; ! ? » : la ponctuation ne part pas seule à la ligne */
+export const nb = (t: string) => t.replace(/ ([:;!?»])/g, '\u00a0$1')
+
+/** Une passion de la maison citée par la personne */
+const FANS: [RegExp, string][] = [
+  [/\bpsg\b|paris/, 'Ici c\'est Paris ⭐⭐'],
+  [/\bkc\b|karmine/, 'KCORP KCORP KCORP 💙'],
+  [/gentlemates|\bm8\b/, 'Gentlemates gang 🎩'],
+  [/\bf1\b|verstappen|hamilton|leclerc/, 'Lights out and away we go 🏎️'],
+  [/lego/, 'Attention à pas marcher sur une brique 🧱'],
+  [/parfum|perfume|nez/, 'Ça sent la bonne idée 🌸'],
+]
+export const fanEgg = (text: string): string | null => FANS.find(([re]) => re.test(text.toLowerCase()))?.[1] ?? null
+
 /** Taquinerie à partir de ce que la personne a saisi (null = rien à dire) */
 export function tease(p: { name: string; message?: string; start?: Date; sameWeek?: number }): string | null {
-  const text = `${p.name} ${p.message ?? ''}`.toLowerCase()
-  if (/\bpsg\b|paris/.test(text)) return 'Ici c\'est Paris ⭐⭐'
-  if (/\bkc\b|karmine/.test(text)) return 'KCORP KCORP KCORP 💙'
-  if (/gentlemates|\bm8\b/.test(text)) return 'Gentlemates gang 🎩'
-  if (/\bf1\b|verstappen|hamilton|leclerc/.test(text)) return 'Lights out and away we go 🏎️'
-  if (/lego/.test(text)) return 'Attention à pas marcher sur une brique 🧱'
-  if (/parfum|perfume|nez/.test(text)) return 'Ça sent la bonne idée 🌸'
+  const fan = fanEgg(`${p.name} ${p.message ?? ''}`)
+  if (fan) return fan
   if (p.start) {
     const h = p.start.getHours()
     if (h >= 1 && h < 6) return 'À cette heure-là ? T\'es sérieux ? 🦉'
@@ -167,22 +184,26 @@ export function newAnswers(mine: { id: string; status: string }[], seen: Record<
 // --- Easter eggs, saison 2 ------------------------------------------------------------------
 
 /** Mots magiques tapés par la personne : message, pluie éventuelle, mode GP */
-export function wordEgg(text: string, nick: string): { msg: string; rain?: string; gp?: boolean } | null {
+export function wordEgg(text: string, nick: string): { id: SecretId; msg: string; rain?: string; gp?: boolean } | null {
   const t = text.toLowerCase()
-  if (/je t'?aime|jtm|je t’aime/.test(t)) return { msg: `${nick} rougit 😳`, rain: '💖' }
-  if (/\bvroum|\bdrs\b/.test(t)) return { msg: 'DRS ouvert, mode GP activé 🏎️💨', rain: '🏁', gp: true }
-  if (/siu+\b/.test(t)) return { msg: 'SIUUUU 🐐', rain: '⚽' }
-  if (/kebab|tacos|sushi/.test(t)) return { msg: 'Bonne idée, ça c\'est un vrai motif 🤤' }
-  if (/flemme/.test(t)) return { msg: 'Toi aussi ? On est pareils 😴' }
+  // « OM » en majuscules seulement : quelqu'un qui tape « Omar » ne déclenche rien
+  if (/\bmarseille\b/.test(t) || /\bOM\b/.test(text)) return { id: 'om', msg: 'Ce mot fait trembler la page. Littéralement.' }
+  if (/\bbox,? ?box\b/.test(t)) return { id: 'boxbox', msg: 'Box, box !' }
+  if (/\bgta\b/.test(t)) return { id: 'gta', msg: `Niveau de recherche ⭐⭐⭐⭐⭐ ${nick} se planque à Vice City, réponse dès que ça se calme.`, rain: '🌴' }
+  if (/je t'?aime|jtm|je t’aime/.test(t)) return { id: 'amour', msg: `${nick} rougit 😳`, rain: '💖' }
+  if (/\bvroum|\bdrs\b/.test(t)) return { id: 'vroum', msg: 'DRS ouvert, mode GP activé 🏎️💨', rain: '🏁', gp: true }
+  if (/siu+\b/.test(t)) return { id: 'siu', msg: 'SIUUUU 🐐', rain: '⚽' }
+  if (/kebab|tacos|sushi/.test(t)) return { id: 'faim', msg: 'Bonne idée, ça c\'est un vrai motif 🤤' }
+  if (/flemme/.test(t)) return { id: 'flemme', msg: 'Toi aussi ? On est pareils 😴' }
   return null
 }
 
 /** Moments spéciaux à l'ouverture */
-export function timeEgg(now: Date): string | null {
+export function timeEgg(now: Date): { id: SecretId; msg: string } | null {
   const h = now.getHours(), m = now.getMinutes()
-  if (h === 0 && m === 0) return 'Minuit pile, fais un vœu ✨'
-  if ((h === 4 || h === 16) && m === 20) return '4h20… on ne juge pas 🌿'
-  if (now.getDate() === 13 && now.getDay() === 5) return 'Vendredi 13… cette page est peut-être hantée 👻'
+  if (h === 0 && m === 0) return { id: 'minuit', msg: 'Minuit pile, fais un vœu ✨' }
+  if ((h === 4 || h === 16) && m === 20) return { id: 'quatre20', msg: '4h20… on ne juge pas 🌿' }
+  if (now.getDate() === 13 && now.getDay() === 5) return { id: 'vendredi13', msg: 'Vendredi 13… cette page est peut-être hantée 👻' }
   return null
 }
 
@@ -204,3 +225,84 @@ export function habit(lastStart: string | undefined, start: Date | undefined): s
 export const MASKS = ['😎', '🤠', '🥸', '👽', '🤖', '🤡', '🥳']
 export const UNICORN = '🦄'
 export const rollMask = (i: number, rnd = Math.random) => (rnd() < 0.02 ? UNICORN : MASKS[i % MASKS.length])
+
+// --- Saison 3 : le pass, le jeu des feux, le carnet de chasse ---------------------------------
+
+export type SecretId = 'feux' | 'gratter' | 'cordon' | 'taps' | 'masque' | 'chute' | 'sieste' | 'haut' | 'konami' | 'insiste' | 'indecis' | 'marathon'
+  | 'moi' | 'fan' | 'vroum' | 'boxbox' | 'om' | 'gta' | 'siu' | 'amour' | 'faim' | 'flemme'
+  | 'licorne' | 'tampon' | 'revenant' | 'minuit' | 'quatre20' | 'vendredi13' | 'anniv'
+interface Secret { emoji: string; name: string; hint: string; word?: boolean; rare?: boolean }
+
+/**
+ * Tous les secrets. `hint` = indice du carnet ; `word` = à écrire dans une demande ;
+ * `rare` = dépend de la chance ou de la date : montré une fois trouvé, jamais compté dans le total.
+ */
+export const SECRETS: Record<SecretId, Secret> = {
+  feux: { emoji: '🚦', name: 'Le départ arrêté', hint: 'Le trait rouge du pass : appuie dessus, longtemps.' },
+  gratter: { emoji: '🪙', name: 'Le pass à gratter', hint: 'Et si on frottait le pass, de gauche à droite ?' },
+  cordon: { emoji: '🎗️', name: 'Le cordon', hint: 'Un cordon, c’est fait pour être tiré.' },
+  taps: { emoji: '👆', name: 'Les sept coups', hint: 'Toque sept fois sur le pass.' },
+  masque: { emoji: '🎭', name: 'Le masque', hint: 'Garde le doigt sur la mascotte.' },
+  chute: { emoji: '🤕', name: 'La chute', hint: 'La mascotte ne tient pas très bien. Tire-la vers le bas.' },
+  sieste: { emoji: '💤', name: 'La sieste', hint: 'Ne touche à rien pendant une minute, puis réveille-la.' },
+  haut: { emoji: '👀', name: 'Là-haut', hint: 'Tout en haut de la page, tire encore vers le bas.' },
+  konami: { emoji: '🕹️', name: 'Le code Konami', hint: '↑ ↑ ↓ ↓ ← → ← → avec le doigt, puis deux petites tapes.' },
+  insiste: { emoji: '🙅', name: 'Insister', hint: 'Occupé, c’est occupé. Même au troisième essai ?' },
+  indecis: { emoji: '🤌', name: 'La stratégie Ferrari', hint: 'Change de créneau. Encore. Encore.' },
+  marathon: { emoji: '🕰️', name: 'Le marathon', hint: 'Demande un rendez-vous vraiment très long.' },
+  moi: { emoji: '🪞', name: 'L’usurpation', hint: 'Une seule personne n’a pas besoin de réserver. Fais-toi passer pour elle.', word: true },
+  fan: { emoji: '💙', name: 'Vrai fan', hint: 'Cite une équipe ou une passion de la maison.', word: true },
+  vroum: { emoji: '🏎️', name: 'Le mode GP', hint: 'Le bruit que fait une F1.', word: true },
+  boxbox: { emoji: '🛞', name: 'L’arrêt au stand', hint: 'Ce que l’ingénieur dit à la radio, toujours deux fois.', word: true },
+  om: { emoji: '🫨', name: 'Le séisme', hint: 'La ville à ne surtout pas écrire ici.', word: true },
+  gta: { emoji: '🌴', name: 'Vice City', hint: 'Trois lettres et beaucoup de voitures volées.', word: true },
+  siu: { emoji: '🐐', name: 'Le cri', hint: 'Le cri d’un certain numéro 7.', word: true },
+  amour: { emoji: '💖', name: 'La déclaration', hint: 'Trois mots qui font rougir.', word: true },
+  faim: { emoji: '🌮', name: 'Le vrai motif', hint: 'Un bon motif, ça se mange avec les doigts.', word: true },
+  flemme: { emoji: '😴', name: 'La flemme', hint: 'Avoue que tu n’as pas envie de bouger.', word: true },
+  licorne: { emoji: '🦄', name: 'La licorne', hint: '', rare: true },
+  tampon: { emoji: '🎫', name: 'Le billet composté', hint: '', rare: true },
+  revenant: { emoji: '👻', name: 'Le revenant', hint: '', rare: true },
+  minuit: { emoji: '✨', name: 'Minuit pile', hint: '', rare: true },
+  quatre20: { emoji: '🌿', name: '4h20', hint: '', rare: true },
+  vendredi13: { emoji: '🕸️', name: 'Vendredi 13', hint: '', rare: true },
+  anniv: { emoji: '🎂', name: 'L’anniversaire', hint: '', rare: true },
+}
+export const SECRET_IDS = Object.keys(SECRETS) as SecretId[]
+export const SECRET_TOTAL = SECRET_IDS.filter((id) => !SECRETS[id].rare).length
+export const secretCount = (found: Iterable<SecretId>) => [...found].filter((id) => SECRETS[id] && !SECRETS[id].rare).length
+
+/** « 0,243 s » */
+export const fmtReaction = (ms: number) => `${(ms / 1000).toFixed(3).replace('.', ',')} s`
+
+/** Verdict du départ arrêté (null = faux départ) */
+export function startVerdict(ms: number | null): string {
+  if (ms === null) return 'Pénalité de 5 secondes. Les commissaires ont tout vu.'
+  if (ms < 200) return 'Meilleur que Leclerc. Ferrari va t’appeler.'
+  if (ms < 260) return 'Niveau pilote : tu gagnes deux places avant le premier virage.'
+  if (ms < 330) return 'Bon départ, tu gardes ta position.'
+  if (ms < 450) return 'Milieu de peloton. Solide, sans plus.'
+  if (ms < 700) return 'Tu répondais à un message ?'
+  return 'Le peloton est déjà au virage 3.'
+}
+
+/** Record ajouté au petit mot (une seule ligne, remplacée si elle y est déjà), dans la limite de longueur */
+export function withReaction(message: string, ms: number, max = 500): string {
+  const line = `🚦 Mon départ : ${fmtReaction(ms)}`
+  const rest = message.replace(/\n?🚦 Mon départ : [\d,]+ s/u, '')
+  return `${rest.slice(0, max - line.length - 1)}${rest ? '\n' : ''}${line}`
+}
+
+/** Durée de l'arrêt au stand */
+export const pitVerdict = (s: number) =>
+  s > 4 ? 'Un écrou coincé. Ferrari prend des notes.' : s < 2 ? 'Record du monde en danger.' : 'Propre. Elle repart en tendres.'
+
+/** Rendez-vous de plus de 8 h (« HH:MM ») */
+export function marathon(start: string, end: string): string | null {
+  const m = (x: string) => +x.slice(0, 2) * 60 + +x.slice(3, 5)
+  return m(end) - m(start) > 8 * 60 ? 'C’est un rendez-vous ou un CDI ?' : null
+}
+
+/** Retour après une longue absence */
+export const comeback = (days: number): string | null =>
+  days >= 30 ? `Un revenant 👻 ${days} jours sans nouvelles, on allait donner ton baquet à quelqu’un d’autre.` : null

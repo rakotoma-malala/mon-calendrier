@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ACTIVITIES, activityMotif, konamiStep, KONAMI_LENGTH, requestHeadline, swipe, tease, type Move, raceNote, badge, dateEgg, newAnswers, wordEgg, timeEgg, liveMatch, habit, rollMask, UNICORN } from './fun'
+import { ACTIVITIES, activityMotif, konamiStep, KONAMI_LENGTH, requestHeadline, swipe, tease, type Move, raceNote, badge, dateEgg, newAnswers, wordEgg, timeEgg, liveMatch, habit, rollMask, UNICORN, comeback, fmtReaction, marathon, secretCount, SECRET_IDS, SECRET_TOTAL, SECRETS, startVerdict, withReaction } from './fun'
 
 describe('page partagée fun', () => {
   it('code tactile : la bonne séquence gagne, une erreur repart de zéro', () => {
@@ -55,8 +55,8 @@ describe('easter eggs saison 2', () => {
     expect(wordEgg('Sam', 'Mololo')).toBeNull()
   })
   it('moments', () => {
-    expect(timeEgg(new Date('2026-12-16T00:00:30'))).toMatch(/Minuit/)
-    expect(timeEgg(new Date('2026-11-13T12:00'))).toMatch(/hantée/)
+    expect(timeEgg(new Date('2026-12-16T00:00:30'))?.msg).toMatch(/Minuit/)
+    expect(timeEgg(new Date('2026-11-13T12:00'))?.msg).toMatch(/hantée/)
     expect(timeEgg(new Date('2026-12-16T12:00'))).toBeNull()
   })
   it('match en direct', () => {
@@ -79,5 +79,44 @@ describe('note des matchs du jour', () => {
       { section: 'esport', title: 'Gentle Mates – Team Liquid', tag: 'Valorant', start: new Date('2026-12-19T17:00').toISOString() },
     ] as never
     expect(raceNote(ev, '2026-12-19', 'Mololo')).toBe("🎮 Valorant à 17:00, puis ⚽ PSG à 21:00 : grosse journée d'écran pour Mololo, prévois l'ambiance")
+  })
+})
+
+describe('easter eggs saison 3', () => {
+  it('« OM » en majuscules ou « Marseille », jamais « Omar » en cours de frappe', () => {
+    expect(wordEgg('Allez OM', 'Mololo')?.id).toBe('om')
+    expect(wordEgg('je viens de marseille', 'Mololo')?.id).toBe('om')
+    expect(wordEgg('Om', 'Mololo')).toBeNull()
+    expect(wordEgg('Omar', 'Mololo')).toBeNull()
+  })
+  it('box box, GTA', () => {
+    expect(wordEgg('Box, box', 'Mololo')?.id).toBe('boxbox')
+    expect(wordEgg('box', 'Mololo')).toBeNull()
+    expect(wordEgg('on joue à gta ?', 'Mololo')?.msg).toMatch(/Mololo se planque/)
+  })
+  it('départ : faux départ, verdicts, temps à la française', () => {
+    expect(startVerdict(null)).toMatch(/Pénalité/)
+    expect(startVerdict(180)).toMatch(/Leclerc/)
+    expect(startVerdict(1200)).toMatch(/virage 3/)
+    expect(fmtReaction(243.4)).toBe('0,243 s')
+  })
+  it('record dans le petit mot : une seule ligne, le texte de la personne gardé, limite respectée', () => {
+    const a = withReaction('On se voit ?', 243)
+    expect(a).toBe('On se voit ?\n🚦 Mon départ : 0,243 s')
+    expect(withReaction(a, 201)).toBe('On se voit ?\n🚦 Mon départ : 0,201 s')
+    expect(withReaction('', 201)).toBe('🚦 Mon départ : 0,201 s')
+    expect(withReaction('x'.repeat(500), 201)).toHaveLength(500)
+  })
+  it('marathon au-delà de 8 h ; revenant après 30 jours', () => {
+    expect(marathon('10:00', '18:00')).toBeNull()
+    expect(marathon('10:00', '18:30')).toMatch(/CDI/)
+    expect(marathon('', '')).toBeNull()
+    expect(comeback(29)).toBeNull()
+    expect(comeback(41)).toMatch(/41 jours/)
+  })
+  it('carnet : les rares ne comptent pas, chaque secret à trouver a un indice', () => {
+    expect(secretCount(['feux', 'licorne'])).toBe(1)
+    expect(SECRET_IDS.filter((id) => !SECRETS[id].rare && !SECRETS[id].hint)).toEqual([])
+    expect(SECRET_TOTAL).toBe(22)
   })
 })

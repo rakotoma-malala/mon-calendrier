@@ -1,7 +1,13 @@
 // Tous les easter eggs de la page partagée : gestes, minuteries, pluie, mode GP, mascotte.
 // La page fournit ce qui est saisi et l'humeur de base ; elle reçoit des éléments prêts à afficher.
 import { useEffect, useRef, useState, type PointerEvent, type TouchEvent } from 'react'
-import { KONAMI_LENGTH, konamiStep, MASCOT, pick, rollMask, swipe, UNICORN, wordEgg, type Mood } from '../fun'
+import { comeback, dateEgg, fanEgg, KONAMI_LENGTH, konamiStep, LINES, marathon, MASCOT, nb, pick, rollMask, SECRET_TOTAL, secretCount, SECRETS, swipe, timeEgg, UNICORN, withReaction, wordEgg, type Mood, type SecretId } from '../fun'
+import type { visitorMemory } from '../visitorMemory'
+import { PitStop } from './dispo/PitStop'
+import { StartGame } from './dispo/StartGame'
+
+/** Hauteur cachée par le clavier (iOS ne redimensionne pas la page) : la bulle se pose au-dessus */
+const keyboard = () => { const v = window.visualViewport; return v ? Math.max(0, innerHeight - v.height - v.offsetTop) : 0 }
 
 /** Pluie d'emojis */
 function Rain({ emoji }: { emoji: string }) {
@@ -9,14 +15,27 @@ function Rain({ emoji }: { emoji: string }) {
   return <div className="rain" aria-hidden>{drops.map((p) => <span key={p.i} style={{ left: `${p.x}%`, animationDelay: `${p.d}s`, fontSize: `${p.s * 24}px` }}>{emoji}</span>)}</div>
 }
 
-export function useDispoFun({ name, message, nick }: { name: string; message: string; nick: string }) {
+export function useDispoFun({ name, message, nick, date, start, end, away, memory, setMessage }: {
+  name: string; message: string; nick: string; date?: string; start: string; end: string
+  /** Jours depuis la dernière visite */
+  away: number; memory: ReturnType<typeof visitorMemory>; setMessage: (f: (m: string) => string) => void
+}) {
   const [rain, setRain] = useState<{ emoji: string; n: number }>()
   const [gp, setGp] = useState(false)
   const [mood, setMood] = useState<Mood>()
   const [mask, setMask] = useState<string>()
   const [drop, setDrop] = useState(0)
   const [asleep, setAsleep] = useState(false)
-  const [toast, setToast] = useState<string>()
+  const [toast, setToast] = useState<{ msg: string; sub?: string; up: number }>()
+  const [found, setFound] = useState<ReadonlySet<SecretId>>(() => new Set(memory.secrets()))
+  const [game, setGame] = useState(false)
+  const [best, setBest] = useState(memory.bestReaction)
+  const [quake, setQuake] = useState(false)
+  const [stamped, setStamped] = useState<ReadonlySet<string>>(new Set())
+  const hush = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const busy = useRef({ key: '', n: 0 })
+  const picks = useRef({ key: '', n: 0 })
+  const played = useRef(false)
   const taps = useRef(0)
   const konami = useRef(0)
   const touch = useRef<{ x: number; y: number } | undefined>(undefined)
@@ -27,7 +46,21 @@ export function useDispoFun({ name, message, nick }: { name: string; message: st
 
   const party = (emoji: string) => { setRain({ emoji, n: Date.now() }); setTimeout(() => setRain(undefined), 3500) }
   const flash = (m: Mood) => { setMood(m); setTimeout(() => setMood(undefined), 4000) }
-  const say = (m: string) => { setToast(m); setTimeout(() => setToast((x) => (x === m ? undefined : x)), 4000) }
+  /** Bulle : un message, et/ou un secret découvert (compté une seule fois) */
+  const say = (msg?: string, id?: SecretId) => {
+    let sub: string | undefined
+    if (id && memory.find(id)) {
+      const all = memory.secrets(), n = secretCount(all), s = SECRETS[id]
+      setFound(new Set(all))
+      sub = s.rare ? `💎 Secret rare : ${s.name}` : `🔎 Secret ${n}/${SECRET_TOTAL} : ${s.name}`
+      if (!s.rare && n === SECRET_TOTAL) { msg = `Tout est trouvé. Tu connais cette page mieux que ${nick} 🕵️`; party('🏆') }
+    }
+    if (!msg && !sub) return
+    setToast({ msg: msg ?? sub!, sub: msg ? sub : undefined, up: keyboard() })
+    clearTimeout(hush.current)
+    hush.current = setTimeout(() => setToast(undefined), sub ? 5500 : 4000)
+  }
+  const find = (id: SecretId) => say(undefined, id)
 
   // Mots magiques : effet une seule fois par mot
   const word = wordEgg(`${name} ${message}`, nick)
@@ -36,7 +69,23 @@ export function useDispoFun({ name, message, nick }: { name: string; message: st
     firedWord.current = word.msg
     if (word.rain) party(word.rain)
     if (word.gp) setGp(true)
+    if (word.id === 'om') { setQuake(true); setTimeout(() => setQuake(false), 2400) }
+    find(word.id)
   }, [word?.msg]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Autres secrets qui dépendent de la saisie
+  const long = date ? marathon(start, end) : null
+  const me = !!date && name.trim().toLowerCase() === nick.toLowerCase()
+  const fan = !!fanEgg(`${name} ${message}`)
+  const birthday = !!dateEgg(date, '', nick)?.startsWith('🎂')
+  useEffect(() => { if (long) find('marathon') }, [long]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (me) find('moi') }, [me]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (fan) find('fan') }, [fan]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (birthday) find('anniv') }, [birthday]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // À l'ouverture : moment spécial, retour après une longue absence
+  const [hello] = useState(() => { const t = timeEgg(new Date()), c = comeback(away); return { msg: c ?? t?.msg, ids: [t?.id, c ? 'revenant' as const : undefined].filter((x) => !!x) } })
+  useEffect(() => { hello.ids.forEach(find) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sieste après 1 min sans rien
   useEffect(() => {
@@ -53,14 +102,33 @@ export function useDispoFun({ name, message, nick }: { name: string; message: st
     onTouchEnd: (ev: TouchEvent) => {
       const a = touch.current, p = ev.changedTouches[0]
       if (!a) return
-      if (window.scrollY <= 0 && a.y < 220 && p.clientY - a.y > 140) say('Tu cherches quoi là-haut ? 👀')
+      if (window.scrollY <= 0 && a.y < 220 && p.clientY - a.y > 140) say('Tu cherches quoi là-haut ? 👀', 'haut')
       konami.current = konamiStep(konami.current, swipe(p.clientX - a.x, p.clientY - a.y))
-      if (konami.current === KONAMI_LENGTH) { konami.current = 0; setGp((g) => !g); party('🏁') }
+      if (konami.current === KONAMI_LENGTH) { konami.current = 0; setGp((g) => !g); party('🏁'); find('konami') }
     },
   }
 
   /** 7 taps sur l'en-tête */
-  const tapHero = () => { if (++taps.current % 7 === 0) party(pick(['⭐', '🏎️', '🧱', '🌸', '💙'])) }
+  const tapHero = () => { if (++taps.current % 7 === 0) { party(pick(['⭐', '🏎️', '🧱', '🌸', '💙'])); find('taps') } }
+
+  /** Créneau occupé touché quand même */
+  const insist = (key: string) => {
+    const n = busy.current.key === key ? busy.current.n + 1 : 1
+    busy.current = { key, n }
+    say(LINES.insist[Math.min(n, LINES.insist.length) - 1], n >= 3 ? 'insiste' : undefined)
+  }
+  /** Créneau choisi ; au 6e changement d'avis… */
+  const hesitate = (key: string) => {
+    if (picks.current.key === key) return
+    picks.current = { key, n: picks.current.n + 1 }
+    if (picks.current.n % 6 === 0) say('Stratégie Ferrari en cours… On passe au plan F 🤌', 'indecis')
+  }
+  /** Billet validé : coup de tampon */
+  const stamp = (id: string) => {
+    if (stamped.has(id)) return say('Déjà composté. On n’est pas dans le RER.')
+    setStamped(new Set([...stamped, id]))
+    find('tampon')
+  }
 
   /** Mascotte : appui long = masque (licorne rare), glisser vers le bas = chute, toucher = réveil */
   // Fonction de rendu (pas un composant) : l'élément n'est pas recréé à chaque rendu, l'appui long survit
@@ -72,15 +140,16 @@ export function useDispoFun({ name, message, nick }: { name: string; message: st
           ev.stopPropagation()
           ev.currentTarget.setPointerCapture(ev.pointerId)
           faceY.current = ev.clientY
+          if (asleep) find('sieste')
           press.current = setTimeout(() => {
             const m = rollMask(maskN.current++)
             setMask(m)
-            if (m === UNICORN) { say('Tu as trouvé la licorne, fais une capture ! 🦄✨'); party('🦄') }
+            if (m === UNICORN) { say('Tu as trouvé la licorne, fais une capture ! 🦄✨', 'licorne'); party('🦄') } else find('masque')
           }, 500)
         }}
         onPointerUp={(ev) => {
           clearTimeout(press.current)
-          if (faceY.current !== undefined && ev.clientY - faceY.current > 60) { setDrop(Date.now()); say('Aïe 🤕') }
+          if (faceY.current !== undefined && ev.clientY - faceY.current > 60) { setDrop(Date.now()); say('Aïe 🤕', 'chute') }
           faceY.current = undefined
         }}
         onPointerCancel={() => clearTimeout(press.current)}
@@ -92,14 +161,34 @@ export function useDispoFun({ name, message, nick }: { name: string; message: st
   }
 
   return {
-    gp, party, flash, mascot, pageTouch, tapHero,
+    gp, party, flash, mascot, pageTouch, tapHero, insist, hesitate, stamp, stamped, found, long,
+    complete: secretCount(found) === SECRET_TOTAL,
+    /** Pendant le séisme : le bouton d'envoi fait semblant de refuser */
+    quake, om: word?.id === 'om',
+    /** Phrase d'accueil spéciale (retour, minuit pile…) */
+    hello: hello.msg,
+    pass: {
+      onTap: tapHero,
+      onGame: () => setGame(true),
+      onPull: (broken: boolean) => say(broken ? 'Bravo, tu l’as cassé. On t’en réimprime un 🖨️' : undefined, 'cordon'),
+      onScratch: () => find('gratter'),
+    },
+    /** Demande envoyée : on repart de zéro */
+    sent: () => { picks.current = { key: '', n: 0 } },
+    pit: word?.id === 'boxbox' && <PitStop face={MASCOT.busy} />,
     /** Message du mot magique tapé (à afficher sous le formulaire) */
-    wordMsg: word?.msg,
+    wordMsg: word?.id === 'boxbox' ? undefined : word?.msg,
     overlay: (
       <>
         {rain && <Rain key={rain.n} emoji={rain.emoji} />}
+        {toast && <div className="snack-zone egg" role="status" style={{ '--up': `${toast.up}px` } as React.CSSProperties}><p className="snack">{nb(toast.msg)}{toast.sub && <small>{toast.sub}</small>}</p></div>}
+        {game && (
+          <StartGame best={best}
+            onResult={(ms) => { played.current = true; setBest(memory.reaction(ms)) }}
+            onAdd={(ms) => { setMessage((m) => withReaction(m, ms)); setGame(false); say(date ? 'Record ajouté à ton petit mot 🚦' : 'Record noté 🚦 Choisis un créneau, il partira avec ta demande.', 'feux') }}
+            onClose={() => { setGame(false); if (played.current) find('feux') }} />
+        )}
       </>
     ),
-    toast: toast && <p className="egg-toast">{toast}</p>,
   }
 }
