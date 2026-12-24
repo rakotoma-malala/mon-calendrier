@@ -7,11 +7,11 @@ export function Hunt({ found }: { found: ReadonlySet<SecretId> }) {
   return (
     <details className="hunt">
       <summary>🔎 {n}/{main.length} secrets trouvés{rare.length > 0 && ` + ${rare.length} rare${rare.length > 1 ? 's' : ''} 💎`}</summary>
-      <p>{n === main.length ? 'Tout est trouvé. Il ne reste que les rares, et eux ne préviennent pas.' : 'Un indice pour chaque secret. ✍️ = à écrire dans une demande.'}</p>
+      <p>{n === main.length ? 'Tout est trouvé. Il ne reste que les rares, et eux ne préviennent pas.' : 'Un indice par secret. Il ne va pas beaucoup t’aider. ✍️ = ça s’écrit dans une demande.'}</p>
       <ul>
         {[...main, ...rare].map((id) => {
           const s = SECRETS[id], ok = found.has(id)
-          return <li key={id} className={ok ? 'ok' : ''}><span aria-hidden="true">{ok ? s.emoji : s.word ? '✍️' : '❔'}</span><span>{ok ? <b>{s.name}</b> : nb(s.hint)}</span></li>
+          return <li key={id} className={ok ? 'ok' : ''}><span aria-hidden="true">{ok ? s.emoji : s.word ? '✍️' : '🔒'}</span><span>{ok ? <b>{s.name}</b> : nb(s.hint)}</span></li>
         })}
       </ul>
     </details>

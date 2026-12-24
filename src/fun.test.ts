@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ACTIVITIES, activityMotif, konamiStep, KONAMI_LENGTH, requestHeadline, swipe, tease, type Move, raceNote, badge, dateEgg, newAnswers, wordEgg, timeEgg, liveMatch, habit, rollMask, UNICORN, comeback, fmtReaction, marathon, secretCount, SECRET_IDS, SECRET_TOTAL, SECRETS, startVerdict, withReaction } from './fun'
+import { ACTIVITIES, activityMotif, konamiStep, KONAMI_LENGTH, requestHeadline, swipe, tease, type Move, raceNote, badge, dateEgg, newAnswers, wordEgg, timeEgg, liveMatch, habit, rollMask, UNICORN, comeback, fanEgg, fmtReaction, marathon, secretCount, SECRET_IDS, SECRET_TOTAL, SECRETS, startVerdict, withReaction } from './fun'
 
 describe('page partagée fun', () => {
   it('code tactile : la bonne séquence gagne, une erreur repart de zéro', () => {
@@ -113,6 +113,14 @@ describe('easter eggs saison 3', () => {
     expect(marathon('', '')).toBeNull()
     expect(comeback(29)).toBeNull()
     expect(comeback(41)).toMatch(/41 jours/)
+  })
+  it('les indices ne donnent pas la réponse', () => {
+    for (const id of SECRET_IDS) expect([id, wordEgg(SECRETS[id].hint, 'Mololo'), fanEgg(SECRETS[id].hint)]).toEqual([id, null, null])
+  })
+  it('« venez » n’est pas une histoire de nez ; GTA6 compte comme GTA', () => {
+    expect(fanEgg('venez à 20h')).toBeNull()
+    expect(fanEgg('un nez')).toMatch(/Ça sent/)
+    expect(wordEgg('GTA6 ce soir', 'Mololo')?.id).toBe('gta')
   })
   it('carnet : les rares ne comptent pas, chaque secret à trouver a un indice', () => {
     expect(secretCount(['feux', 'licorne'])).toBe(1)

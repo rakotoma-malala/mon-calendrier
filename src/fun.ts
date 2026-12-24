@@ -83,7 +83,7 @@ const FANS: [RegExp, string][] = [
   [/gentlemates|\bm8\b/, 'Gentlemates gang 🎩'],
   [/\bf1\b|verstappen|hamilton|leclerc/, 'Lights out and away we go 🏎️'],
   [/lego/, 'Attention à pas marcher sur une brique 🧱'],
-  [/parfum|perfume|nez/, 'Ça sent la bonne idée 🌸'],
+  [/parfum|perfume|\bnez\b/, 'Ça sent la bonne idée 🌸'],
 ]
 export const fanEgg = (text: string): string | null => FANS.find(([re]) => re.test(text.toLowerCase()))?.[1] ?? null
 
@@ -189,7 +189,7 @@ export function wordEgg(text: string, nick: string): { id: SecretId; msg: string
   // « OM » en majuscules seulement : quelqu'un qui tape « Omar » ne déclenche rien
   if (/\bmarseille\b/.test(t) || /\bOM\b/.test(text)) return { id: 'om', msg: 'Ce mot fait trembler la page. Littéralement.' }
   if (/\bbox,? ?box\b/.test(t)) return { id: 'boxbox', msg: 'Box, box !' }
-  if (/\bgta\b/.test(t)) return { id: 'gta', msg: `Niveau de recherche ⭐⭐⭐⭐⭐ ${nick} se planque à Vice City, réponse dès que ça se calme.`, rain: '🌴' }
+  if (/\bgta(\b|\d|v)/.test(t)) return { id: 'gta', msg: `Niveau de recherche ⭐⭐⭐⭐⭐ ${nick} se planque à Vice City, réponse dès que ça se calme.`, rain: '🌴' }
   if (/je t'?aime|jtm|je t’aime/.test(t)) return { id: 'amour', msg: `${nick} rougit 😳`, rain: '💖' }
   if (/\bvroum|\bdrs\b/.test(t)) return { id: 'vroum', msg: 'DRS ouvert, mode GP activé 🏎️💨', rain: '🏁', gp: true }
   if (/siu+\b/.test(t)) return { id: 'siu', msg: 'SIUUUU 🐐', rain: '⚽' }
@@ -234,32 +234,32 @@ export type SecretId = 'feux' | 'gratter' | 'cordon' | 'taps' | 'masque' | 'chut
 interface Secret { emoji: string; name: string; hint: string; word?: boolean; rare?: boolean }
 
 /**
- * Tous les secrets. `hint` = indice du carnet ; `word` = à écrire dans une demande ;
+ * Tous les secrets. `hint` = indice du carnet, une devinette (jamais le geste ni le mot) ; `word` = à écrire dans une demande ;
  * `rare` = dépend de la chance ou de la date : montré une fois trouvé, jamais compté dans le total.
  */
 export const SECRETS: Record<SecretId, Secret> = {
-  feux: { emoji: '🚦', name: 'Le départ arrêté', hint: 'Le trait rouge du pass : appuie dessus, longtemps.' },
-  gratter: { emoji: '🪙', name: 'Le pass à gratter', hint: 'Et si on frottait le pass, de gauche à droite ?' },
-  cordon: { emoji: '🎗️', name: 'Le cordon', hint: 'Un cordon, c’est fait pour être tiré.' },
-  taps: { emoji: '👆', name: 'Les sept coups', hint: 'Toque sept fois sur le pass.' },
-  masque: { emoji: '🎭', name: 'Le masque', hint: 'Garde le doigt sur la mascotte.' },
-  chute: { emoji: '🤕', name: 'La chute', hint: 'La mascotte ne tient pas très bien. Tire-la vers le bas.' },
-  sieste: { emoji: '💤', name: 'La sieste', hint: 'Ne touche à rien pendant une minute, puis réveille-la.' },
-  haut: { emoji: '👀', name: 'Là-haut', hint: 'Tout en haut de la page, tire encore vers le bas.' },
-  konami: { emoji: '🕹️', name: 'Le code Konami', hint: '↑ ↑ ↓ ↓ ← → ← → avec le doigt, puis deux petites tapes.' },
-  insiste: { emoji: '🙅', name: 'Insister', hint: 'Occupé, c’est occupé. Même au troisième essai ?' },
-  indecis: { emoji: '🤌', name: 'La stratégie Ferrari', hint: 'Change de créneau. Encore. Encore.' },
-  marathon: { emoji: '🕰️', name: 'Le marathon', hint: 'Demande un rendez-vous vraiment très long.' },
-  moi: { emoji: '🪞', name: 'L’usurpation', hint: 'Une seule personne n’a pas besoin de réserver. Fais-toi passer pour elle.', word: true },
-  fan: { emoji: '💙', name: 'Vrai fan', hint: 'Cite une équipe ou une passion de la maison.', word: true },
-  vroum: { emoji: '🏎️', name: 'Le mode GP', hint: 'Le bruit que fait une F1.', word: true },
-  boxbox: { emoji: '🛞', name: 'L’arrêt au stand', hint: 'Ce que l’ingénieur dit à la radio, toujours deux fois.', word: true },
-  om: { emoji: '🫨', name: 'Le séisme', hint: 'La ville à ne surtout pas écrire ici.', word: true },
-  gta: { emoji: '🌴', name: 'Vice City', hint: 'Trois lettres et beaucoup de voitures volées.', word: true },
-  siu: { emoji: '🐐', name: 'Le cri', hint: 'Le cri d’un certain numéro 7.', word: true },
-  amour: { emoji: '💖', name: 'La déclaration', hint: 'Trois mots qui font rougir.', word: true },
-  faim: { emoji: '🌮', name: 'Le vrai motif', hint: 'Un bon motif, ça se mange avec les doigts.', word: true },
-  flemme: { emoji: '😴', name: 'La flemme', hint: 'Avoue que tu n’as pas envie de bouger.', word: true },
+  feux: { emoji: '🚦', name: 'Le départ arrêté', hint: 'Cinq rouges, puis plus rien. Tout part d’une ligne, et de ta patience.' },
+  gratter: { emoji: '🪙', name: 'Le pass à gratter', hint: 'Au tabac, on fait ça avec une pièce. Ici, un doigt suffit.' },
+  cordon: { emoji: '🎗️', name: 'Le cordon', hint: 'Ça se porte autour du cou, jusqu’au jour où ça lâche.' },
+  taps: { emoji: '👆', name: 'Les sept coups', hint: 'Toc toc. Une fois par jour de la semaine.' },
+  masque: { emoji: '🎭', name: 'Le masque', hint: 'Quelqu’un ici a plusieurs visages. Il ne les montre qu’à ceux qui s’attardent.' },
+  chute: { emoji: '🤕', name: 'La chute', hint: 'La gravité marche aussi sur les emojis.' },
+  sieste: { emoji: '💤', name: 'La sieste', hint: 'Ne fais rien, longtemps. Puis gâche le moment.' },
+  haut: { emoji: '👀', name: 'Là-haut', hint: 'Au sommet, il reste toujours quelque chose au-dessus.' },
+  konami: { emoji: '🕹️', name: 'Le code Konami', hint: '1986. Dix gestes que les vrais joueurs ont encore dans les doigts.' },
+  insiste: { emoji: '🙅', name: 'Insister', hint: 'Non, c’est non. Mais à partir de combien de fois ?' },
+  indecis: { emoji: '🤌', name: 'La stratégie Ferrari', hint: 'Plan A, plan B, plan C… Certaines écuries ne s’arrêtent jamais.' },
+  marathon: { emoji: '🕰️', name: 'Le marathon', hint: '42 km, c’est long. Ton rendez-vous peut faire pire.' },
+  moi: { emoji: '🪞', name: 'L’usurpation', hint: 'Ici, un seul nom n’a pas besoin de rendez-vous.', word: true },
+  fan: { emoji: '💙', name: 'Vrai fan', hint: 'Prouve que tu connais la maison : qu’est-ce qu’on y aime ?', word: true },
+  vroum: { emoji: '🏎️', name: 'Le mode GP', hint: 'Tous les pilotes le disaient avant de savoir parler.', word: true },
+  boxbox: { emoji: '🛞', name: 'L’arrêt au stand', hint: 'À la radio, un mot dit deux fois, et tout le garage se met à courir.', word: true },
+  om: { emoji: '🫨', name: 'Le séisme', hint: 'Ici deux étoiles, là-bas une seule. Ne dis surtout pas où.', word: true },
+  gta: { emoji: '🌴', name: 'Vice City', hint: 'Treize ans d’attente entre le cinquième et le sixième.', word: true },
+  siu: { emoji: '🐐', name: 'Le cri', hint: 'Il court, il saute, il se retourne, il crie.', word: true },
+  amour: { emoji: '💖', name: 'La déclaration', hint: 'Dis-le, et quelqu’un changera de couleur.', word: true },
+  faim: { emoji: '🌮', name: 'Le vrai motif', hint: 'Emballé, roulé ou à la broche : trois façons de me convaincre.', word: true },
+  flemme: { emoji: '😴', name: 'La flemme', hint: 'Rien que l’écrire, c’est déjà trop d’effort.', word: true },
   licorne: { emoji: '🦄', name: 'La licorne', hint: '', rare: true },
   tampon: { emoji: '🎫', name: 'Le billet composté', hint: '', rare: true },
   revenant: { emoji: '👻', name: 'Le revenant', hint: '', rare: true },
