@@ -4,6 +4,7 @@ import { DAILY, MONTHLY, RESIN_MAX, WEEKLY, currentResin, daysUntil, periodKeys,
 import { critValue, type GenshinAccount, type GenshinChar } from '../genshin/account'
 import { BUILDS } from '../genshin/builds'
 import { dayLabel } from '../dates'
+import { Check } from '../components'
 import { useDataFile } from '../dataFile'
 
 const ELEMENTS: Record<string, string> = { Fire: '🔥', Water: '💧', Wind: '🌪️', Electric: '⚡', Grass: '🌿', Ice: '❄️', Rock: '🪨' }
@@ -56,7 +57,7 @@ export default function Genshin({ back }: { back: () => void }) {
           const done = isDone(keyOf(c), c.id)
           return (
             <li key={c.id} className={done ? 'done' : ''}>
-              <button className="link" onClick={() => toggle(keyOf(c), c.id)} aria-pressed={done}>{done ? '✅' : '⬜'}</button>
+              <Check done={!!done} toggle={() => toggle(keyOf(c), c.id)} />
               <span className="grow">
                 {c.label}{extra && <span className="muted"> · {extra(c)}</span>}
                 {c.hint && !done && <small className="muted block">{c.hint}</small>}

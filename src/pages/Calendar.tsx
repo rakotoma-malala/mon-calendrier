@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useAgenda } from '../useAgenda'
 import { SECTIONS, sectionById } from '../sections'
 import { dayKey, dayLabel, keyToDate, monthLabel, mondayOf, addDays, today } from '../dates'
+import { Icon } from '../icons'
 import { Empty, Header, ItemRow } from '../components'
 import type { SectionId } from '../types'
 import { useItemEditor } from '../ItemEditor'
@@ -37,33 +38,36 @@ export default function Calendar() {
 
   return (
     <>
-      <Header title={monthLabel(month)} action={<button className="link" aria-label="Mon lien de partage" onClick={() => editor.create('partage')}>🔗</button>} />
+      <Header title={monthLabel(month)} action={<>
+        <button className="round" aria-label="Mois précédent" onClick={() => shift(-1)}><Icon name="left" /></button>
+        <button className="round" aria-label="Mois suivant" onClick={() => shift(1)}><Icon name="right" /></button>
+      </>} />
       <RequestsBanner />
       <div className="row">
-        <button aria-label="Mois précédent" onClick={() => shift(-1)}>‹</button>
-        <select aria-label="Filtrer" value={filter} onChange={(e) => setFilter(e.target.value as SectionId | 'all' | 'vie')}>
+        <select className="filter" aria-label="Filtrer" value={filter} onChange={(e) => setFilter(e.target.value as SectionId | 'all' | 'vie')}>
           <option value="all">Toutes les sections</option>
           <option value="vie">🙋💼 Perso + Travail</option>
           {SECTIONS.map((s) => (
             <option key={s.id} value={s.id}>{s.emoji} {s.label}</option>
           ))}
         </select>
-        <button aria-label="Mois suivant" onClick={() => shift(1)}>›</button>
+        <button className="round" aria-label="Mon lien de partage" onClick={() => editor.create('partage')}><Icon name="link" size={20} /></button>
       </div>
-      <div className="grid">
+      <div className="card grid">
         {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => <span key={i} className="dow">{d}</span>)}
         {cells.map((d) => {
           const k = dayKey(d)
+          const off = agenda.day(k).allDay.some((i) => i.presence) // férié, congé, RTT
           const dots = [...new Set(on(k).filter((i) => !i.presence).map((i) => i.section))]
           return (
             <button
               key={k}
-              className={`cell${d.getMonth() !== month.getMonth() ? ' out' : ''}${k === selected ? ' sel' : ''}${k === today() ? ' now' : ''}`}
+              className={`cell${d.getMonth() !== month.getMonth() ? ' out' : ''}${off ? ' off' : ''}${k === selected ? ' sel' : ''}${k === today() ? ' now' : ''}`}
               aria-label={dayLabel(d)}
               aria-pressed={k === selected}
               onClick={() => choose(k)}
             >
-              {d.getDate()}
+              <b>{d.getDate()}</b>
               <span className="dots">{dots.map((s) => <i key={s} style={{ background: sectionById(s).color }} />)}</span>
             </button>
           )

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { uid } from '../store'
-import { Empty } from '../components'
+import { Check, Empty } from '../components'
+import { Icon } from '../icons'
 import { addDays, dayKey, dayLabel, keyToDate, today } from '../dates'
 import type { WorkTask } from '../types'
 import { useTasks } from '../tasks'
@@ -49,7 +50,7 @@ function Counters() {
       </div>
       <div className="row">
         <span className="grow">⏱️ RTT {b.rtt.year} : <b>{fmt(b.rtt.solde)} j</b><small className="muted"> (perdus au 1er janvier)</small>{b.rtt.poses ? <small className="muted"> · {fmt(b.rtt.prevu)} après {b.rtt.poses} posé{b.rtt.poses > 1 ? 's' : ''}</small> : null}</span>
-        <button className="link" aria-label="Réglages des compteurs" aria-expanded={open} onClick={() => setOpen(!open)}>⚙️</button>
+        <button className="link" aria-label="Réglages des compteurs" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="gear" size={20} /></button>
       </div>
       {open && (
         <div className="stack">
@@ -87,7 +88,7 @@ function Meetings() {
             <li key={m.id}>
               <span className="grow">👥 {m.title}<small className="muted" style={{ display: 'block' }}>{ruleLabel(m)} · {m.start}{m.end ? `–${m.end}` : ''}
                 {Object.keys(m.exceptions ?? {}).length > 0 && <> · {Object.keys(m.exceptions!).length} exception(s) <button className="link" onClick={() => set((x) => ({ ...x, meetings: x.meetings.map((y) => (y.id === m.id ? { ...y, exceptions: {} } : y)) }))}>tout rétablir</button></>}</small></span>
-              <button className="link danger" aria-label={`Supprimer ${m.title}`} onClick={() => set((x) => ({ ...x, meetings: x.meetings.filter((y) => y.id !== m.id) }), 'Réunion supprimée')}>✕</button>
+              <button className="link danger" aria-label={`Supprimer ${m.title}`} onClick={() => set((x) => ({ ...x, meetings: x.meetings.filter((y) => y.id !== m.id) }), 'Réunion supprimée')}><Icon name="close" size={18} /></button>
             </li>
           ))}
         </ul>
@@ -120,9 +121,9 @@ export default function Travail() {
   return (
     <>
       <div className="row">
-        <button aria-label="Jour précédent" onClick={() => go(-1)}>‹</button>
+        <button className="round" aria-label="Jour précédent" onClick={() => go(-1)}><Icon name="left" /></button>
         <strong className="grow center">{dayLabel(keyToDate(date))}</strong>
-        <button aria-label="Jour suivant" onClick={() => go(1)}>›</button>
+        <button className="round" aria-label="Jour suivant" onClick={() => go(1)}><Icon name="right" /></button>
       </div>
       <DayStatusPicker date={date} />
       <TaskForm key={editing?.id ?? 'new'} date={date} setDate={setDate} editing={editing ?? undefined} onDone={() => setEditing(null)} />
@@ -130,14 +131,14 @@ export default function Travail() {
         <ul className="tasks">
           {list.map((t) => (
             <li key={t.id}>
-              <button className="link" aria-label={t.done ? 'Marquer à faire' : 'Marquer comme faite'} onClick={() => toggle(t.id)}>{t.done ? '✅' : '⬜'}</button>
+              <Check done={t.done} toggle={() => toggle(t.id)} />
               <span className="grow" onClick={() => edit(t)}>
                 {t.start && <small className="muted">{t.start}{t.end ? `–${t.end}` : ''}{duree(t.start, t.end) ? ` · ${duree(t.start, t.end)}` : ''} </small>}
                 {t.text}
                 {t.note && <small className="muted" style={{ display: 'block', whiteSpace: 'pre-wrap' }}>{t.note}</small>}
               </span>
-              <button className="link" aria-label="Modifier" onClick={() => edit(t)}>✏️</button>
-              <button className="link danger" aria-label="Supprimer" onClick={() => remove(t.id)}>✕</button>
+              <button className="link" aria-label="Modifier" onClick={() => edit(t)}><Icon name="pencil" size={18} /></button>
+              <button className="link danger" aria-label="Supprimer" onClick={() => remove(t.id)}><Icon name="close" size={18} /></button>
             </li>
           ))}
         </ul>

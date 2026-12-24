@@ -2,13 +2,13 @@ import { useState } from 'react'
 import { useBudget } from '../budget/budget'
 import { uid } from '../store'
 import { Empty } from '../components'
+import { Icon } from '../icons'
 import { dayLabel, keyToDate, monthLabel, today } from '../dates'
 import type { Recurring, Transaction, TxKind } from '../types'
 import { TxForm, cats, newTx as makeTx, parseAmount } from '../forms/TxForm'
 import { euros, monthSummary, monthly } from '../budget/logic'
 
 type Tab = 'mois' | 'recurrents'
-/** Regroupe les dépenses portant le même nom (sans tenir compte des majuscules/accents/espaces) */
 const FREQ = { mensuel: 'Tous les mois', hebdo: 'Toutes les semaines', annuel: 'Tous les ans', dates: 'Dates au choix (jours différents)' } as const
 
 function RecForm({ initial, onSave, onCancel, onDelete }: { initial: Recurring; onSave: (r: Recurring) => void; onCancel: () => void; onDelete?: () => void }) {
@@ -110,25 +110,23 @@ export default function Budget() {
       {tab === 'mois' && (
         <>
           <div className="row month-nav">
-            <button onClick={() => go(-1)}>‹</button>
-            <strong className="grow" style={{ textAlign: 'center', textTransform: 'capitalize' }}>{monthLabel(keyToDate(`${month}-01`))}</strong>
-            <button onClick={() => go(1)}>›</button>
+            <button className="round" aria-label="Mois précédent" onClick={() => go(-1)}><Icon name="left" /></button>
+            <strong className="grow center">{monthLabel(keyToDate(`${month}-01`))}</strong>
+            <button className="round" aria-label="Mois suivant" onClick={() => go(1)}><Icon name="right" /></button>
           </div>
-          <div className="card budget-sum">
-            <div><span className="muted">Revenus</span><b className="pos">{euros(revenus)}</b></div>
-            <div><span className="muted">Dépenses</span><b className="neg">{euros(depenses)}</b></div>
-            <div><span className="muted">Solde</span><b className={revenus - depenses >= 0 ? 'pos' : 'neg'}>{euros(revenus - depenses)}</b></div>
-            {(revPrevu > 0 || depPrevu > 0) && (
-              <>
-                <div className="prevu"><span className="muted">+ prévu</span><span className="pos">{euros(revPrevu)}</span></div>
-                <div className="prevu"><span className="muted">+ prévu</span><span className="neg">{euros(depPrevu)}</span></div>
-                <div className="prevu"><span className="muted">Fin de mois</span><b className={soldeFin >= 0 ? 'pos' : 'neg'}>{euros(soldeFin)}</b></div>
-              </>
-            )}
+          <div className="card budget-hero">
+            <span className="muted">Solde</span>
+            <strong className={`big${revenus - depenses < 0 ? ' neg' : ''}`}>{euros(revenus - depenses)}</strong>
+            <span className="split" aria-hidden="true"><i style={{ width: `${revenus ? Math.min(100, (depenses / revenus) * 100) : depenses ? 100 : 0}%` }} /></span>
+            <div className="budget-sum">
+              <div><span className="muted">Revenus</span><b className="pos">{euros(revenus)}</b>{revPrevu > 0 && <small className="muted">+ {euros(revPrevu)} prévu</small>}</div>
+              <div><span className="muted">Dépenses</span><b className="neg">{euros(depenses)}</b>{depPrevu > 0 && <small className="muted">+ {euros(depPrevu)} prévu</small>}</div>
+              {(revPrevu > 0 || depPrevu > 0) && <div><span className="muted">Fin de mois</span><b className={soldeFin >= 0 ? '' : 'neg'}>{euros(soldeFin)}</b></div>}
+            </div>
           </div>
           <div className="row">
-            <button className="add-wide grow" onClick={() => setTx(newTx('depense'))}>➖ Dépense</button>
-            <button className="add-wide grow" onClick={() => setTx(newTx('revenu'))}>➕ Revenu</button>
+            <button className="add-wide grow" onClick={() => setTx(newTx('depense'))}><span className="neg">−</span> Dépense</button>
+            <button className="add-wide grow" onClick={() => setTx(newTx('revenu'))}><span className="pos">+</span> Revenu</button>
           </div>
 
           {(upcoming.length > 0 || plannedTx.length > 0) && (

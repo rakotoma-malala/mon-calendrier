@@ -1,21 +1,15 @@
 // Vue « Cartes » : un événement à la une, puis une tuile par section.
 import { wornOn } from '../../perfumes/log'
 import { useStore } from '../../store'
-import { TaskTitle } from '../../TaskTitle'
+import { NextUp } from './NextUp'
 import { useAgenda } from '../../useAgenda'
-import { SECTIONS, sectionById } from '../../sections'
+import { SECTIONS } from '../../sections'
 import { today } from '../../dates'
 import { monthSummary } from '../../budget/logic'
 import { useMinute } from '../../clock'
 import { useNav } from '../../nav'
-import { at, dayName, sameDay, time } from './shared'
+import { at, sameDay, time } from './shared'
 
-function countdown(d: Date) {
-  const m = Math.max(0, Math.round((d.getTime() - Date.now()) / 60000))
-  if (m < 60) return `dans ${m} min`
-  if (m < 24 * 60) return `dans ${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`
-  return dayName(d)
-}
 const when = (d: Date) =>
   sameDay(d, new Date()) ? `Aujourd’hui ${time(d)}` : `${d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })} · ${time(d)}`
 
@@ -24,10 +18,8 @@ export default function Cartes() {
   const agenda = useAgenda()
   useMinute()
   const { openSection } = useNav()
-  // « À la une » et tuiles : les événements, pas les lignes du budget (qui a sa propre tuile)
+  // Tuiles : les événements, pas les lignes du budget (qui a sa propre tuile)
   const upcoming = agenda.upcoming().filter((i) => i.section !== 'budget')
-  // À la une : le prochain qui n'a pas encore commencé (un week-end en cours reste dans les tuiles)
-  const next = upcoming.find((i) => at(i).getTime() >= Date.now())
   const tasks = data.tasks.filter((t) => t.date === today())
   const done = tasks.filter((t) => t.done).length
   const reading = data.medias.filter((m) => m.status === 'en-cours')
@@ -36,18 +28,7 @@ export default function Cartes() {
 
   return (
     <div className="cartes">
-      {next ? (
-        <article className="hero enter" style={{ ...stagger(), '--c': sectionById(next.section).color } as React.CSSProperties}>
-          <span className="hero-kicker">{sectionById(next.section).emoji} À la une · {countdown(at(next))}</span>
-          <strong className="hero-title"><TaskTitle id={next.id} title={next.title} /></strong>
-          <span className="hero-detail">{[next.detail, time(at(next))].filter(Boolean).join(' · ')}</span>
-        </article>
-      ) : (
-        <article className="hero enter" style={{ '--c': '#8d8d86' } as React.CSSProperties}>
-          <strong className="hero-title">Rien à l’horizon</strong>
-          <span className="hero-detail">Ajoute une sortie depuis Sections.</span>
-        </article>
-      )}
+      <NextUp />
       <div className="tiles">
         {SECTIONS.map((s) => {
           let body: React.ReactNode
@@ -86,7 +67,7 @@ export default function Cartes() {
           }
           return (
             <button key={s.id} className="tile enter" onClick={() => openSection(s.id)} style={{ ...stagger(), '--c': s.color } as React.CSSProperties}>
-              <span className="tile-head">{s.emoji} {s.label}</span>
+              <span className="tile-head"><i aria-hidden="true">{s.emoji}</i>{s.label}</span>
               {body}
             </button>
           )

@@ -3,15 +3,16 @@ import Home from './pages/Home'
 import Calendar from './pages/Calendar'
 import Sections from './pages/Sections'
 import Recap from './pages/Recap'
+import { Icon, type IconName } from './icons'
 import { ErrorBoundary } from './ErrorBoundary'
 import { useToday } from './clock'
 import { useNav, type TabId } from './nav'
 
-const TABS: { id: TabId; label: string; icon: string; el: ReactNode; daily?: boolean }[] = [
-  { id: 'home', label: 'Accueil', icon: '🏠', el: <Home />, daily: true },
-  { id: 'cal', label: 'Calendrier', icon: '📅', el: <Calendar />, daily: true },
-  { id: 'sec', label: 'Sections', icon: '🗂️', el: <Sections /> },
-  { id: 'recap', label: 'Récap', icon: '📝', el: <Recap /> },
+const TABS: { id: TabId; label: string; icon: IconName; el: ReactNode; daily?: boolean }[] = [
+  { id: 'home', label: 'Accueil', icon: 'home', el: <Home />, daily: true },
+  { id: 'cal', label: 'Calendrier', icon: 'calendar', el: <Calendar />, daily: true },
+  { id: 'sec', label: 'Sections', icon: 'grid', el: <Sections /> },
+  { id: 'recap', label: 'Récap', icon: 'flag', el: <Recap /> },
 ]
 
 export default function App() {
@@ -25,7 +26,7 @@ export default function App() {
       <nav className="tabbar" aria-label="Onglets">
         {TABS.map((t) => (
           <button key={t.id} className={t.id === tab ? 'on' : ''} aria-current={t.id === tab ? 'page' : undefined} onClick={() => go(t.id)}>
-            <span aria-hidden="true">{t.icon}</span>
+            <Icon name={t.icon} size={24} />
             {t.label}
           </button>
         ))}

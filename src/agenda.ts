@@ -29,7 +29,7 @@ export const persoDispo = (title: string): 'busy' | 'maybe' => (/\bmaybe\b/i.tes
 /** « jusqu'au 18 déc. », « → 18:00 », « → 18 déc. 10:00 » */
 export function rangeLabel(e: { start: string; end?: string; allDay?: boolean }) {
   if (!e.end) return e.allDay ? 'Toute la journée' : ''
-  const sameDay = dayKey(new Date(e.start)) === dayKey(new Date(e.end))
+  const sameDay = dayOfIso(e.start) === lastDay(e)
   if (e.allDay) return sameDay ? 'Toute la journée' : `Du ${fmtD(e.start)} au ${fmtD(e.end)}`
   return sameDay ? `${fmtT(e.start)} → ${fmtT(e.end)}` : `→ ${fmtD(e.end)} ${fmtT(e.end)}`
 }
@@ -74,13 +74,15 @@ export interface Agenda {
 }
 
 const dayOfIso = (iso: string) => dayKey(new Date(iso))
+/** Dernier jour occupé : une fin à minuit pile appartient à la veille (« 20:30 → 00:00 »), pas au lendemain */
+const lastDay = (e: { start: string; end?: string }) => (e.end && new Date(e.end) > new Date(e.start) ? dayKey(new Date(new Date(e.end).getTime() - 1)) : dayOfIso(e.start))
 
 /** Jour → éléments qui le touchent, calculé une fois (le calendrier lit 42 jours d'un coup) */
 function indexByDay(items: AgendaItem[]) {
   const index = new Map<string, AgendaItem[]>()
   for (const i of items) {
     const a = dayOfIso(i.start)
-    const b = i.end ? dayOfIso(i.end) : a
+    const b = lastDay(i)
     for (let k = a; ; k = dayKey(addDays(keyToDate(k), 1))) {
       const l = index.get(k)
       if (l) l.push(i)

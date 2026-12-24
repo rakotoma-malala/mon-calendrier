@@ -3,7 +3,6 @@ import { useState } from 'react'
 import Fil from './home/Fil'
 import Cartes from './home/Cartes'
 import Journee from './home/Journee'
-import { dayName } from './home/shared'
 import { RequestsBanner } from '../RequestsBanner'
 import { useToday } from '../clock'
 import { keyToDate } from '../dates'
@@ -21,7 +20,7 @@ export default function Home() {
     const v = localStorage.getItem(KEY)
     return VIEWS.some((x) => x.id === v) ? (v as ViewId) : 'fil'
   })
-  const day = useToday()
+  const d = keyToDate(useToday())
   const choose = (v: ViewId) => {
     setView(v)
     localStorage.setItem(KEY, v)
@@ -31,8 +30,8 @@ export default function Home() {
     <>
       <header className="home-head">
         <div>
-          <p className="home-date">{dayName(keyToDate(day))}</p>
-          <h1 className="home-h1">Aujourd’hui</h1>
+          <h1 className="home-h1">{d.toLocaleDateString('fr-FR', { weekday: 'long' })} <b>{d.getDate()}</b></h1>
+          <p className="home-date">{d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</p>
         </div>
         <div className="seg" role="tablist" aria-label="Vue de l’accueil">
           {VIEWS.map((v) => (

@@ -16,10 +16,12 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
     const ev = byId.get(i.id)
     // Autant de maps que la somme du score (les vieilles données Valorant contenaient aussi les stats des joueurs)
     const sc = ev?.result?.match(/^(\d+)–(\d+)$/)
+    // Un score s'affiche en grand à part ; « P1 Russell » reste dans le détail
+    const detail = sc ? (i.detail ?? '').replace(` · ${ev?.result}`, '') : i.detail
     const maps = sc ? ev?.maps?.slice(0, +sc[1] + +sc[2]) : ev?.maps
     if (section === 'esport' && maps?.length) return (
       <div key={i.id}>
-        <ItemRow item={{ ...i, detail: `${i.detail ?? ''} · ${open === i.id ? '▾' : '▸'} ${maps.length} map${maps.length > 1 ? 's' : ''}` }} onClick={() => setOpen(open === i.id ? null : i.id)} />
+        <ItemRow dated score={sc ? ev?.result : undefined} item={{ ...i, detail: `${detail} · ${open === i.id ? '▾' : '▸'} ${maps.length} map${maps.length > 1 ? 's' : ''}` }} onClick={() => setOpen(open === i.id ? null : i.id)} />
         {open === i.id && (
           <ul className="maps">
             {maps.map(([m, a, b], k) => (
@@ -35,10 +37,10 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
     )
     return section === 'foot' ? (
       <div key={i.id}>
-        <ItemRow item={{ ...i, detail: `${i.detail ?? ''} · ${open === i.id ? '▾' : '▸'} compos` }} onClick={() => setOpen(open === i.id ? null : i.id)} />
+        <ItemRow dated score={sc ? ev?.result : undefined} item={{ ...i, detail: `${detail} · ${open === i.id ? '▾' : '▸'} compos` }} onClick={() => setOpen(open === i.id ? null : i.id)} />
         {open === i.id && <Lineup start={i.start} />}
       </div>
-    ) : <ItemRow key={i.id} item={i} />
+    ) : <ItemRow key={i.id} dated score={sc ? ev?.result : undefined} item={{ ...i, detail }} />
   }
   const mine = sports.filter((s) => s.section === section)
   const tags = [...new Set(mine.map((s) => s.tag).filter(Boolean))] as string[]

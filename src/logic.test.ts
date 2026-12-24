@@ -1,3 +1,4 @@
+import { countdown } from './pages/home/shared'
 import { describe, expect, it } from 'vitest'
 import { guessCategory, monthSummary, occurrences } from './budget/logic'
 import { buildAgenda } from './agenda'
@@ -118,5 +119,24 @@ describe('agenda : événement perso sur plusieurs jours', () => {
     expect(last.allDay).toEqual([])
     expect(last.events[0]).toMatchObject({ id: 'st', start: '2026-12-23T00:00', end: '2026-12-23T18:00', detail: 'jusqu\'à 18:00' })
     expect(ag.day('2026-12-22').events[0]).toMatchObject({ start: '2026-12-22T08:00' })
+  })
+})
+
+describe('affichage des durées', () => {
+  const agenda = (start: string, end: string) => buildAgenda({ events: [{ id: 'e', section: 'sorties', title: 'Dîner', start: new Date(start).toISOString(), end: new Date(end).toISOString() }] })
+  it('une fin à minuit pile reste le même jour', () => {
+    const a = agenda('2026-12-24T20:30', '2026-12-25T00:00')
+    expect(a.day('2026-12-24').events[0].detail).toBe('20:30 → 00:00')
+    expect(a.day('2026-12-25').all).toEqual([])
+  })
+  it('une fin après minuit occupe aussi le lendemain', () => {
+    expect(agenda('2026-12-24T20:30', '2026-12-25T01:00').day('2026-12-25').all).toHaveLength(1)
+  })
+  it('compte à rebours : minutes, heures, puis jours', () => {
+    const now = new Date('2026-12-24T15:20')
+    expect(countdown(new Date('2026-12-24T15:45'), now)).toBe('25 min')
+    expect(countdown(new Date('2026-12-24T18:00'), now)).toBe('2h40')
+    expect(countdown(new Date('2026-12-25T00:30'), now)).toBe('9h10')
+    expect(countdown(new Date('2026-12-27T15:00'), now)).toBe('J-3')
   })
 })

@@ -110,10 +110,10 @@ export default function Sections() {
   const [text, setText] = useState('')
 
   if (section) return (
-    <>
-      <Header title={`${sectionById(section).emoji} ${sectionById(section).label}`} back={back} />
+    <div className="section-page" style={{ '--c': sectionById(section).color } as React.CSSProperties}>
+      <Header title={sectionById(section).label} icon={sectionById(section).emoji} back={back} />
       <Page id={section} />
-    </>
+    </div>
   )
   return (
     <>
@@ -125,7 +125,7 @@ export default function Sections() {
             {SECTIONS.map((s) => (
               <li key={s.id}>
                 <button style={{ '--c': s.color } as React.CSSProperties} onClick={() => openSection(s.id)}>
-                  <span aria-hidden="true">{s.emoji}</span> {s.label} <span className="chev" aria-hidden="true">›</span>
+                  <span aria-hidden="true">{s.emoji}</span>{s.label}
                 </button>
               </li>
             ))}

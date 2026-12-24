@@ -30,7 +30,7 @@ export function RequestsBanner() {
                 <small className="muted" style={{ display: 'block' }}>{fmt(r.start_at)} → {time(r.end_at)}</small>
                 {r.message && <small className="muted" style={{ display: 'block', whiteSpace: 'pre-wrap' }}>« {r.message} »</small>}
               </span>
-              <button disabled={busy === r.id} onClick={() => act(r.id, () => share.accept(r))}>Let's go 🚀</button>
+              <button className="primary" disabled={busy === r.id} onClick={() => act(r.id, () => share.accept(r))}>Let's go 🚀</button>
               <button className="link danger" disabled={busy === r.id} onClick={() => act(r.id, () => share.refuse(r))}>Flemme 😴</button>
             </li>
           ))}
@@ -50,16 +50,16 @@ export function ShareSettings() {
   if (!share.enabled) {
     return (
       <div className="card stack">
-        <span>🔗 Partage occupé / libre</span>
-        <small className="muted">Les personnes qui ont le lien voient seulement « occupé », « peut-être » (télétravail) et « libre » sur 4 semaines, sans aucun détail, et peuvent te demander un rendez-vous.</small>
-        <button onClick={share.enable}>Créer mon lien de partage</button>
+        <h2>🔗 Partage occupé / libre</h2>
+        <small className="muted">Les personnes qui ont le lien voient seulement « occupé », « peut-être » (télétravail) et « libre » sur 4 semaines, sans aucun détail, et peuvent te demander un rendez-vous.</small>
+        <button className="primary" onClick={share.enable}>Créer mon lien de partage</button>
       </div>
     )
   }
   const url = shareUrl(share.id!)
   return (
     <div className="card stack">
-      <span>🔗 Mon lien de partage</span>
+      <h2>🔗 Mon lien de partage</h2>
       <label>Surnom affiché <input maxLength={SHARE_LIMITS.nickname} value={share.nickname} onChange={(e) => share.setNickname(e.target.value)} /></label>
       <label>Petit mot en haut de la page <input maxLength={SHARE_LIMITS.note} value={share.note} onChange={(e) => share.setNote(e.target.value)} placeholder="ex. Dispo pour un verre, toujours" /></label>
       <input readOnly value={url} onFocus={(e) => e.target.select()} />

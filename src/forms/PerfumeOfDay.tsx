@@ -30,7 +30,7 @@ export function PerfumeOfDay({ onDone }: { onDone?: () => void }) {
         {collection.map((p) => <button key={p.id} className={worn?.includes(p.id) ? 'on' : ''} onClick={() => toggle(p.id)}>{p.name}</button>)}
       </div>
       {worn && worn.length > 1 && <p className="muted">🧪 Layering : {worn.map((id) => data.perfumes.find((p) => p.id === id)?.name ?? '?').join(' + ')}</p>}
-      {onDone && worn && worn.length > 0 && <button className="add-wide" onClick={onDone}>C’est bon</button>}
+      {onDone && worn && worn.length > 0 && <button className="add-wide primary" onClick={onDone}>C’est bon</button>}
     </>
   )
 }

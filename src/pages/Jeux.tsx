@@ -62,7 +62,7 @@ export default function Jeux() {
                     {[1, 2, 3, 4, 5].map((n) => (
                       <button key={n} onClick={() => patch(g.id, { rating: n })}>{n <= (g.rating ?? 0) ? '★' : '☆'}</button>
                     ))}
-                    {g.finishedAt && <span className="muted"> fini le {g.finishedAt}</span>}
+                    {g.finishedAt && <span className="muted"> fini le {new Date(`${g.finishedAt}T12:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</span>}
                   </span>
                   <textarea value={g.review ?? ''} placeholder="Ton avis" onChange={(e) => patch(g.id, { review: e.target.value })} />
                 </>

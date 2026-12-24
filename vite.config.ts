@@ -17,8 +17,8 @@ export default defineConfig({
         short_name: 'Paddock',
         lang: 'fr',
         display: 'standalone',
-        background_color: '#111114',
-        theme_color: '#111114',
+        background_color: '#0b0d14',
+        theme_color: '#0b0d14',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -26,7 +26,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,svg,png}'],
+        globPatterns: ['**/*.{js,css,svg,png,woff2}'],
         // La page elle-même : toujours la version en ligne (cache seulement hors connexion)
         navigateFallback: null,
         // Calendriers sportifs : réseau d'abord, cache si hors ligne

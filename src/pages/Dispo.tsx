@@ -16,8 +16,14 @@ const fmtDow = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' })
 const fmtDay = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 const hm = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
-const LEGEND = { free: 'libre', maybe: 'peut-être', busy: 'occupé', pending: 'déjà demandé' }
-const LEGEND_GP = { free: 'piste libre', maybe: 'drapeau jaune', busy: 'au stand', pending: 'en qualif' }
+/** Espace insécable avant « : ; ! ? » : la ponctuation ne part pas seule à la ligne */
+const nb = (t: string) => t.replace(/ ([:;!?»])/g, '\u00a0$1')
+
+const LEGEND: Record<string, string> = { free: 'libre', maybe: 'peut-être', busy: 'occupé', pending: 'déjà demandé' }
+const LEGEND_GP: Record<string, string> = { free: 'piste libre', maybe: 'drapeau jaune', busy: 'au stand', pending: 'en qualif' }
+
+/** Les cinq feux de départ : allumés pendant le chargement, éteints si le lien ne répond plus */
+const Lights = ({ out }: { out?: boolean }) => <div className={`lights${out ? ' out' : ''}`} aria-hidden="true">{[1, 2, 3, 4, 5].map((n) => <i key={n} />)}</div>
 
 export default function Dispo({ id }: { id: string }) {
   const formRef = useRef<HTMLFormElement>(null)
@@ -69,6 +75,7 @@ export default function Dispo({ id }: { id: string }) {
       setError((e as Error).message)
     }
   }, [id])
+  useEffect(() => { document.title = `L'agenda de ${nick}` }, [nick])
   useEffect(() => {
     void load()
     // Page gardée ouverte : les créneaux et les réponses se remettent à jour au retour dessus
@@ -77,8 +84,15 @@ export default function Dispo({ id }: { id: string }) {
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [load])
 
-  if (error === 'gone' || (error && !slots)) return <main><h1>Oups</h1><p className="empty">{error === 'gone' ? line(LINES.dead) : `⚠️ ${error}`}</p>{error !== 'gone' && <button onClick={() => void load()}>Réessayer</button>}</main>
-  if (!slots) return <main><h1>{DEFAULT_NICK}</h1><p className="muted">{line(LINES.loading)}</p></main>
+  if (error === 'gone' || (error && !slots)) return (
+    <main className="dispo-wait">
+      <Lights out />
+      <h1>{error === 'gone' ? 'Drapeau à damier' : 'Problème au stand'}</h1>
+      <p className="muted">{error === 'gone' ? line(LINES.dead) : `⚠️ ${error}`}</p>
+      {error !== 'gone' && <button className="primary" onClick={() => void load()}>Réessayer</button>}
+    </main>
+  )
+  if (!slots) return <main className="dispo-wait"><Lights /><p role="status">{line(LINES.loading)}</p></main>
 
   const today = dayKey(new Date())
   // Bandeau : aujourd'hui → fin de la période partagée
@@ -129,96 +143,108 @@ export default function Dispo({ id }: { id: string }) {
 
   const formNode = (
         <form ref={formRef} className="card stack dispo-form" onSubmit={(ev) => (ev.preventDefault(), void send())}>
-          <strong>{editing ? '✏️ Modifier ta demande' : line(LINES.form(nick))} · {fmtDay.format(keyToDate(date ?? today))}</strong>
+          <h2>{editing ? '✏️ Modifier ta demande' : line(LINES.form(nick))}<small>{fmtDay.format(keyToDate(date ?? today))}</small></h2>
           {editing && <small className="muted">Change le jour (bandeau du haut), les heures ou le motif. {mine.find((r) => r.id === editing)?.status === 'accepted' ? `Elle était acceptée : ${nick} devra la revalider.` : ''} <button type="button" className="link" onClick={() => { setEditing(undefined); setDate(undefined); setMotif(''); setMessage(''); setOther(false) }}>Annuler</button></small>}
-          <div className="row">
-            <label className="grow">De <input type="time" step={60} aria-label="Début" value={start} onChange={(ev) => setStart(ev.target.value)} /></label>
-            <label className="grow">à <input type="time" step={60} aria-label="Fin" value={end} onChange={(ev) => setEnd(ev.target.value)} /></label>
+          <div className="times">
+            <input type="time" step={60} aria-label="Début" value={start} onChange={(ev) => setStart(ev.target.value)} />
+            <span aria-hidden="true">→</span>
+            <input type="time" step={60} aria-label="Fin" value={end} onChange={(ev) => setEnd(ev.target.value)} />
           </div>
           {state === 'busy' && <small className="danger">{line(LINES.busy)}</small>}
           {state === 'pending' && <small className="muted">{line(LINES.pending)}</small>}
           {state === 'maybe' && <p className="dispo-maybe">{line(LINES.maybe)}</p>}
           {!valid && <small className="muted">{LINES.invalid[0]}</small>}
-          <label>C'est qui ? <input required maxLength={60} autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" value={name} onChange={(ev) => setName(ev.target.value)} placeholder="Ton prénom, ton blaze…" /></label>
-          <span>On fait quoi ? <small className="muted">(facultatif)</small></span>
-          <div className="chips">
+          <label className="field">C'est qui ? <input required maxLength={60} autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" value={name} onChange={(ev) => setName(ev.target.value)} placeholder="Ton prénom, ton blaze…" /></label>
+          <span className="field">On fait quoi ? <small className="muted">(facultatif)</small></span>
+          <div className="acts">
             {ACTIVITIES.map((a) => {
-              const m = activityMotif(a)
-              return <button type="button" key={a.label} className={!other && motif === m ? 'on' : ''} onClick={() => { setOther(false); setMotif(motif === m ? '' : m) }}>{m}</button>
+              const m = activityMotif(a), on = !other && motif === m
+              return <button type="button" key={a.label} className={`act${on ? ' on' : ''}`} aria-pressed={on} onClick={() => { setOther(false); setMotif(motif === m ? '' : m) }}><span aria-hidden="true">{a.emoji}</span>{a.label}</button>
             })}
-            <button type="button" className={other ? 'on' : ''} onClick={() => { setOther(!other); setMotif('') }}>✏️ Autre</button>
+            <button type="button" className={`act${other ? ' on' : ''}`} aria-pressed={other} onClick={() => { setOther(!other); setMotif('') }}><span aria-hidden="true">✏️</span>Autre</button>
           </div>
           {other && <input maxLength={80} enterKeyHint="next" autoCapitalize="sentences" value={motif} onChange={(ev) => setMotif(ev.target.value)} placeholder="Dis-moi tout" autoFocus />}
           <textarea maxLength={500} value={message} onChange={(ev) => setMessage(ev.target.value)} placeholder="Un petit mot ? (facultatif)" />
           {race && <small className="muted">{race}</small>}
           {(egg ?? fun.wordMsg ?? habitNote ?? joke) && <small className="tease">{egg ?? fun.wordMsg ?? habitNote ?? joke}</small>}
-          <button disabled={sending || !valid || state === 'busy' || !name.trim()}>{editing ? '✏️ Enregistrer la modification' : line(LINES.send)}</button>
+          <button className="go" disabled={sending || !valid || state === 'busy' || !name.trim()}>{editing ? '✏️ Enregistrer la modification' : line(LINES.send)}</button>
         </form>
   )
   return (
     <main className={`dispo${gp ? ' gp' : ''}`} {...fun.pageTouch}>
       {fun.overlay}
-      <section className="dispo-hero" onClick={fun.tapHero}>
-        {fun.mascot(baseMood)}
-        <h1>{gp ? `🏁 Grille de départ de ${nick}` : line(LINES.title(nick))}</h1>
-        <p className="greet">{greeting(new Date(), nick, name.trim(), accepted)}{myBadge && <span className="badge">{myBadge}</span>}{visits >= 100 && <span className="badge">💯 Fan n°1</span>}</p>
-        {note && <p className="dispo-quote">« {note} »</p>}
+      <div className="strap" aria-hidden="true" />
+      <section className="pass" onClick={fun.tapHero}>
+        <div className="pass-in">
+          {fun.mascot(baseMood)}
+          <h1>{gp ? `🏁 Grille de départ de ${nick}` : line(LINES.title(nick))}</h1>
+          <p className="greet"><span>{greeting(new Date(), nick, name.trim(), accepted)}</span>{myBadge && <span className="badge">{myBadge}</span>}{visits >= 100 && <span className="badge">💯 Fan n°1</span>}</p>
+          {note && <p className="dispo-quote">« {nb(note)} »</p>}
+        </div>
       </section>
-      {answer && <p className="card">{answer}</p>}
+      {answer && <p className="card answer">{answer}</p>}
       {topEgg && <p className="card">{topEgg}</p>}
       {fun.toast}
-      {todayRace && <p className="muted">Aujourd'hui · {todayRace}</p>}
+      {todayRace && sel !== today && <p className="dispo-info">Aujourd'hui · {todayRace}</p>}
       <div className="dispo-strip">
         {days.map((k) => {
           const d = keyToDate(k)
           const n = blockHours(openBlocks(slots, k))
           return (
-            <button key={k} className={k === sel ? 'on' : ''} onClick={() => choose(k)}>
-              <small>{fmtDow.format(d)}</small><b>{d.getDate()}</b>
-              <i className={`dispo-dot n${n > 12 ? 3 : n > 5 ? 2 : n ? 1 : 0}`} />
+            <button key={k} className={k === sel ? 'on' : ''} aria-pressed={k === sel} aria-label={`${fmtDay.format(d)}, ${n ? `${Math.round(n)} h libres` : 'complet'}`} onClick={() => choose(k)}>
+              <small>{k === today ? 'auj.' : fmtDow.format(d)}</small><b>{d.getDate()}</b>
+              <span className="fuel"><i style={{ width: `${(n / 24) * 100}%` }} /></span>
               {(raceNote(sports, k, nick) || dateEgg(k, '', nick)?.startsWith('🎂')) && <em>{dateEgg(k, '', nick)?.startsWith('🎂') ? '🎂' : '🏁'}</em>}
             </button>
           )
         })}
       </div>
       <h2 className="dispo-dayname">{fmtDay.format(keyToDate(sel))}</h2>
-      {raceNote(sports, sel, nick) && <p className="muted">{raceNote(sports, sel, nick)}</p>}
+      {raceNote(sports, sel, nick) && <p className="dispo-info">{raceNote(sports, sel, nick)}</p>}
       {(() => {
         const blocks = dayBlocks(slots, sel)
         return blocks.some((x) => !('taken' in x)) ? (
           <>
             <div className="dispo-pills">{blocks.map((x) => 'taken' in x ? (
-              <button key={x.h} className="busy" disabled aria-label={`${x.title} ${legend.busy}`}>{x.title}<small>{legend.busy}</small></button>
+              <button key={x.h} className="busy" disabled aria-label={`${x.title} ${legend.busy}`}><b>{x.title}</b><small>{legend.busy}</small></button>
             ) : (
               <button key={x.h} className={`${x.k}${date === sel && start === x.start ? ' on' : ''}`} onClick={() => choose(sel, x.start, x.end)}>
-                {x.title}<small>{x.label}</small>
+                <b>{x.title}</b><span>{x.label}</span><small>{legend[x.k]}</small>
               </button>
             ))}</div>
             {(() => { const w = workLikeSpan(slots, sel); return w && <p className="dispo-work">{line(LINES.atWork(nick, hourLabel(w[0]), hourLabel(w[1])))}</p> })()}
-            <p className="legend">{(["free", "maybe", "busy", "pending"] as const).map((k) => <span key={k}><i className={k} />{legend[k]}</span>)}</p>
           </>
         ) : <p className="dispo-empty">😴 {line(LINES.fullDay(nick))}</p>
       })()}
-      <p className="muted">{line(LINES.intro)}{updated && ` Mis à jour le ${new Date(updated).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`}</p>
+      <p className="dispo-info">{line(LINES.intro)}{updated && ` Mis à jour le ${new Date(updated).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`}</p>
       {date && formNode}
-      {sent && <p>{sent}</p>}
+      {sent && <p className="sent" role="status">{sent}</p>}
 
       {mine.length > 0 && (
         <>
           <h2 className="day">{line(LINES.mine)}</h2>
-          <ul className="tasks">
-            {mine.map((r) => (
-              <li key={r.id}>
-                <span className="grow">{r.motif || 'Rendez-vous'}<small className="muted" style={{ display: 'block' }}>{new Date(r.start_at).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} → {hm(new Date(r.end_at))}</small></span>
-                {STATUS_FUN[r.status]}{r.moved && r.status === 'accepted' && <small className="muted" style={{ display: 'block' }}>🕒 horaire modifié</small>}
-                {(r.status === 'pending' || r.status === 'accepted') && new Date(r.start_at) > new Date() && <button className="link" onClick={() => {
-                  const a = new Date(r.start_at), b = new Date(r.end_at)
-                  setEditing(r.id); if (!name.trim()) setName(r.name); setMotif(r.motif); setMessage(r.message ?? ''); setOther(!!r.motif && !ACTIVITIES.some((x) => activityMotif(x) === r.motif))
-                  choose(dayKey(a), hm(a), b.getDate() !== a.getDate() ? '23:59' : hm(b))
-                }}>Modifier</button>}
-                {r.status === 'pending' && <button className="link danger" onClick={async () => { try { await backend.withdraw(id, memory.token(), r.id); void load() } catch (err) { setSent(`⚠️ ${(err as Error).message}`) } }}>Retirer</button>}
-              </li>
-            ))}
+          <ul className="tickets">
+            {mine.map((r) => {
+              const a = new Date(r.start_at), b = new Date(r.end_at)
+              const open = (r.status === 'pending' || r.status === 'accepted') && a > new Date()
+              return (
+                <li key={r.id} className="ticket">
+                  <span className="ticket-day">{fmtDow.format(a)}<b>{a.getDate()}</b>{a.toLocaleDateString('fr-FR', { month: 'short' })}</span>
+                  <div className="ticket-in">
+                    <strong>{r.motif || 'Rendez-vous'}</strong>
+                    <span className="muted">{hm(a)} → {hm(b)}{r.moved && r.status === 'accepted' && ' · 🕒 horaire modifié'}</span>
+                    <span className={`st ${r.status}`}>{STATUS_FUN[r.status]}</span>
+                    {open && <div className="ticket-acts">
+                      <button className="link" onClick={() => {
+                        setEditing(r.id); if (!name.trim()) setName(r.name); setMotif(r.motif); setMessage(r.message ?? ''); setOther(!!r.motif && !ACTIVITIES.some((x) => activityMotif(x) === r.motif))
+                        choose(dayKey(a), hm(a), b.getDate() !== a.getDate() ? '23:59' : hm(b))
+                      }}>Modifier</button>
+                      {r.status === 'pending' && <button className="link danger" onClick={async () => { try { await backend.withdraw(id, memory.token(), r.id); void load() } catch (err) { setSent(`⚠️ ${(err as Error).message}`) } }}>Retirer</button>}
+                    </div>}
+                  </div>
+                </li>
+              )
+            })}
           </ul>
         </>
       )}

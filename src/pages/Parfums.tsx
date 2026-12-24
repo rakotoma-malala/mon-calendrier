@@ -2,14 +2,16 @@ import { useEffect, useState } from 'react'
 import { useCollection } from '../collections'
 import { uid, useStore } from '../store'
 import { Empty } from '../components'
-import { dayLabel, keyToDate, today } from '../dates'
+import { keyToDate, today } from '../dates'
 import type { Perfume } from '../types'
 import { dataFile } from '../dataFile'
 import { PerfumeOfDay } from '../forms/PerfumeOfDay'
-import { bySeason, frequency, topLayerings, wornOn } from '../perfumes/log'
+import { bySeason, frequency, topLayerings, wornOn, type Season } from '../perfumes/log'
 import { exactMatch, fillEmptyNotes, fromCatalog, norm, planImport, type CatalogEntry, type ImportEntry } from '../perfumes/reconcile'
 
 const SEASONS = ['Printemps', 'Été', 'Automne', 'Hiver']
+/** Emoji et teinte de chaque saison */
+const SEASON: Record<Season, [string, string]> = { Hiver: ['❄️', 'winter'], Printemps: ['🌷', 'spring'], Été: ['☀️', 'summer'], Automne: ['🍂', 'autumn'] }
 const MOMENTS = ['Journée', 'Soirée', 'Bureau', 'Rendez‑vous', 'Sport', 'Occasion spéciale']
 type Tab = 'jour' | 'stats' | 'collection' | 'wishlist' | 'finis'
 // Recherche souple : chaque mot tapé doit apparaître dans « marque + nom » (pluriels et « and/& » tolérés).
@@ -36,6 +38,8 @@ export function sizeGroup(size?: string): (typeof SIZE_GROUPS)[number][0] {
   if (ml < 100) return 'petit'
   return 'grand'
 }
+/** « mar. 22 déc. » */
+const shortDay = (k: string) => keyToDate(k).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
 const REBUY = [['oui', '🔁 À racheter'], ['peut-etre', '🤔 Peut‑être'], ['non', '🚫 Pas de rachat']] as const
 
 const blank = (list: Perfume['list']): Perfume => ({
@@ -103,7 +107,7 @@ function Card({ p, onEdit, extra }: { p: Perfume; onEdit: () => void; extra?: Re
   const notes = [['Tête', p.notes.top], ['Cœur', p.notes.heart], ['Fond', p.notes.base]].filter(([, v]) => v)
   return (
     <li className="card perfume">
-      <span className="perfume-ph">🌸</span>
+      <span className={`perfume-ph ${SEASON[p.seasons[0] as Season]?.[1] ?? ''}`} aria-hidden="true">🌸</span>
       <div className="perfume-body">
         <strong>{p.name}</strong>
         <span className="muted">{[p.brand, p.size].filter(Boolean).join(' · ')}</span>
@@ -200,7 +204,7 @@ export default function Parfums() {
             <>
               <h2 className="day">Derniers jours</h2>
               <ul className="tasks">
-                {history.map(([d]) => { const w = wornOn(data.perfumeLog, d) ?? []; return <li key={d}><span className="grow">{dayLabel(keyToDate(d))}</span>{w.length ? w.map(nameOf).join(' + ') : 'Aucun'}</li> })}
+                {history.map(([d]) => { const w = wornOn(data.perfumeLog, d) ?? []; return <li key={d}><span className="muted nowrap">{shortDay(d)}</span><span className="right">{w.length ? w.map(nameOf).join(' + ') : 'Aucun'}</span></li> })}
               </ul>
             </>
           )}
@@ -219,10 +223,12 @@ export default function Parfums() {
             <h2 className="day">Les plus portés</h2>
             <ul className="tasks">{all.slice(0, 10).map((x) => bar(x.id, x.count))}</ul>
             <h2 className="day">Par saison</h2>
-            <ul className="tasks">{bySeason(data.perfumeLog).map(({ season, top }) => (
-              <li key={season}><span className="grow">{({ Hiver: '❄️', Printemps: '🌷', Été: '☀️', Automne: '🍂' } as const)[season]} {season}</span>
-                {top.length ? <span>{top.slice(0, 3).map((x) => `${nameOf(x.id)} (${x.count})`).join(' · ')}</span> : <span className="muted">—</span>}</li>
-            ))}</ul>
+            <div className="seasons">{bySeason(data.perfumeLog).map(({ season, top }) => (
+              <section key={season} className={`season ${SEASON[season][1]}`}>
+                <h3>{SEASON[season][0]} {season}</h3>
+                {top.length ? <ol>{top.slice(0, 3).map((x) => <li key={x.id}><span>{nameOf(x.id)}</span> <small>{x.count} j</small></li>)}</ol> : <p>Rien porté</p>}
+              </section>
+            ))}</div>
             {layers.length > 0 && <>
               <h2 className="day">Layerings préférés</h2>
               <ul className="tasks">{layers.slice(0, 5).map((l) => <li key={l.ids.join('+')}><span className="grow">🧪 {l.ids.map(nameOf).join(' + ')}</span><b>{l.count} j</b></li>)}</ul>
