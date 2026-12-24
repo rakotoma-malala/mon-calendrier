@@ -324,3 +324,6 @@ a { touch-action: manipulation; }
 .legend span { white-space: nowrap; }
 .dispo-work { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: #fde4e4; color: #9b1c1c; font-size: 14px; }
 .dispo-maybe { margin: 0; padding: 10px 12px; border-radius: 12px; background: #ffe9cf; color: #7c3a05; font-size: 14px; }
+.freq { gap: 8px; }
+.freq-bar { width: 80px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; flex: none; }
+.freq-bar i { display: block; height: 100%; background: #d6409f; border-radius: 3px; }

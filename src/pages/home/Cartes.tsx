@@ -1,4 +1,5 @@
 // Vue « Cartes » : un événement à la une, puis une tuile par section.
+import { wornOn } from '../../perfumes/log'
 import { useEffect, useState } from 'react'
 import { useStore } from '../../store'
 import { TaskTitle } from '../../TaskTitle'
@@ -55,10 +56,11 @@ export default function Cartes() {
               {tasks.length > 0 && <span className="bar"><i style={{ width: `${(done / tasks.length) * 100}%` }} /></span>}
             </>
           } else if (s.id === 'parfum') {
-            const p = data.perfumes.find((x) => x.id === data.perfumeLog[today()])
-            body = p
-              ? <span className="tile-main">{p.name}<small>{p.brand}</small></span>
-              : <span className="tile-main muted">{data.perfumeLog[today()] === 'aucun' ? 'Aucun aujourd’hui' : 'Pas encore choisi'}</span>
+            const w = wornOn(data.perfumeLog, today())
+            const ps = (w ?? []).map((id) => data.perfumes.find((x) => x.id === id)).filter((x) => !!x)
+            body = ps.length
+              ? <span className="tile-main">{ps.map((x) => x.name).join(' + ')}<small>{ps.length > 1 ? '🧪 layering' : ps[0].brand}</small></span>
+              : <span className="tile-main muted">{w?.length === 0 ? 'Aucun aujourd’hui' : 'Pas encore choisi'}</span>
           } else if (s.id === 'budget') {
             // Même calcul que la page Budget : réel à ce jour (les lignes futures sont du prévu)
             const m = monthSummary(today().slice(0, 7), data.transactions ?? [], data.recurrings ?? [], today())

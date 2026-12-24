@@ -5,11 +5,12 @@ import { Empty } from '../components'
 import { dayLabel, keyToDate, today } from '../dates'
 import type { Perfume } from '../types'
 import { PerfumeOfDay } from '../forms/PerfumeOfDay'
+import { bySeason, frequency, topLayerings, wornOn } from '../perfumes/log'
 import { exactMatch, fillEmptyNotes, fromCatalog, norm, planImport, type CatalogEntry, type ImportEntry } from '../perfumes/reconcile'
 
 const SEASONS = ['Printemps', 'Été', 'Automne', 'Hiver']
 const MOMENTS = ['Journée', 'Soirée', 'Bureau', 'Rendez‑vous', 'Sport', 'Occasion spéciale']
-type Tab = 'jour' | 'collection' | 'wishlist' | 'finis'
+type Tab = 'jour' | 'stats' | 'collection' | 'wishlist' | 'finis'
 // Recherche souple : chaque mot tapé doit apparaître dans « marque + nom » (pluriels et « and/& » tolérés).
 const words = (s: string) => s.toLowerCase().split(/[\s&]+/).map((w) => norm(w).replace(/s$/, '')).filter((w) => w.length > 1 && w !== 'and' && w !== 'et')
 const searchCatalog = (catalog: CatalogEntry[], text: string) => {
@@ -157,8 +158,9 @@ export default function Parfums() {
     localStorage.setItem(DONE, JSON.stringify(plan.done))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toImport])
-  const todayId = data.perfumeLog[today()]
-  const todayP = data.perfumes.find((p) => p.id === todayId)
+  const worn = wornOn(data.perfumeLog, today())
+  const todayPs = (worn ?? []).map((id) => data.perfumes.find((p) => p.id === id)).filter((p): p is Perfume => !!p)
+  const nameOf = (id: string) => data.perfumes.find((p) => p.id === id)?.name ?? '—'
   const history = Object.entries(data.perfumeLog).sort(([a], [b]) => b.localeCompare(a)).slice(0, 14)
 
   if (editing) {
@@ -169,7 +171,7 @@ export default function Parfums() {
   return (
     <>
       <div className="chips">
-        {([['jour', 'Parfum du jour'], ['collection', `Ma collection (${collection.length})`], ['wishlist', `Wishlist (${data.perfumes.filter((p) => p.list === 'wishlist').length})`], ['finis', `Finis (${finis.length})`]] as const).map(([k, l]) => (
+        {([['jour', 'Parfum du jour'], ['stats', '📊 Mes habitudes'], ['collection', `Ma collection (${collection.length})`], ['wishlist', `Wishlist (${data.perfumes.filter((p) => p.list === 'wishlist').length})`], ['finis', `Finis (${finis.length})`]] as const).map(([k, l]) => (
           <button key={k} className={k === tab ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>
@@ -184,9 +186,9 @@ export default function Parfums() {
 
       {tab === 'jour' && (
         <>
-          {todayP ? (
-            <ul className="list"><Card p={todayP} onEdit={() => setEditing(todayP)} /></ul>
-          ) : todayId === 'aucun' ? (
+          {todayPs.length ? (
+            <ul className="list">{todayPs.map((p) => <Card key={p.id} p={p} onEdit={() => setEditing(p)} />)}</ul>
+          ) : worn?.length === 0 ? (
             <p className="empty">Pas de parfum aujourd’hui.</p>
           ) : (
             <p className="empty">{collection.length ? 'Choisis le parfum que tu portes aujourd’hui :' : 'Ajoute d’abord tes parfums dans « Ma collection ».'}</p>
@@ -196,12 +198,36 @@ export default function Parfums() {
             <>
               <h2 className="day">Derniers jours</h2>
               <ul className="tasks">
-                {history.map(([d, id]) => <li key={d}><span className="grow">{dayLabel(keyToDate(d))}</span>{id === 'aucun' ? 'Aucun' : data.perfumes.find((p) => p.id === id)?.name ?? '—'}</li>)}
+                {history.map(([d]) => { const w = wornOn(data.perfumeLog, d) ?? []; return <li key={d}><span className="grow">{dayLabel(keyToDate(d))}</span>{w.length ? w.map(nameOf).join(' + ') : 'Aucun'}</li> })}
               </ul>
             </>
           )}
         </>
       )}
+
+      {tab === 'stats' && (() => {
+        const all = frequency(data.perfumeLog)
+        const max = all[0]?.count ?? 1
+        const bar = (id: string, count: number) => (
+          <li key={id} className="freq"><span className="grow">{nameOf(id)}</span><span className="freq-bar"><i style={{ width: `${(count / max) * 100}%` }} /></span><b>{count} j</b></li>
+        )
+        const layers = topLayerings(data.perfumeLog)
+        return all.length ? (
+          <>
+            <h2 className="day">Les plus portés</h2>
+            <ul className="tasks">{all.slice(0, 10).map((x) => bar(x.id, x.count))}</ul>
+            <h2 className="day">Par saison</h2>
+            <ul className="tasks">{bySeason(data.perfumeLog).map(({ season, top }) => (
+              <li key={season}><span className="grow">{({ Hiver: '❄️', Printemps: '🌷', Été: '☀️', Automne: '🍂' } as const)[season]} {season}</span>
+                {top.length ? <span>{top.slice(0, 3).map((x) => `${nameOf(x.id)} (${x.count})`).join(' · ')}</span> : <span className="muted">—</span>}</li>
+            ))}</ul>
+            {layers.length > 0 && <>
+              <h2 className="day">Layerings préférés</h2>
+              <ul className="tasks">{layers.slice(0, 5).map((l) => <li key={l.ids.join('+')}><span className="grow">🧪 {l.ids.map(nameOf).join(' + ')}</span><b>{l.count} j</b></li>)}</ul>
+            </>}
+          </>
+        ) : <p className="empty">Note ton parfum du jour quelques jours, et tes habitudes apparaîtront ici.</p>
+      })()}
 
       {tab === 'finis' && (
         finis.length ? (
