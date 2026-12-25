@@ -59,6 +59,15 @@ describe('garde-robe : vêtement et couleur', () => {
     expect(look({ max: 8, rain: true }, { '2026-12-20': 'dunk' })).toContain('dunk')
     expect([warmth({ name: 'Sweat gris' }), warmth({ name: 'Short lin' }), warmth({ name: 'Jean' })]).toEqual(['chaud', 'leger', undefined])
   })
+  it('cravate et nœud papillon : seulement avec une chemise, jamais avec un short', () => {
+    const acc = { kind: 'accessoire' as const }, ties = [w('cravate', 'Cravate', acc), w('noeud', 'Nœud papillon', acc)], cap = w('casquette', 'Casquette', acc)
+    const tee = w('tee', 'T-shirt'), shirt = w('chemise', 'Chemise blanche'), over = w('sur', 'Surchemise'), jean = w('jean', 'Jean', { kind: 'bas' }), short = w('short', 'Bermuda', { kind: 'bas' })
+    const seen = (l: Wear[]) => [...new Set([0, 1, 2, 3, 4, 5].flatMap((t) => outfit(l, {}, D, { max: 18 }, t).filter((x) => x.w.kind === 'accessoire').map((x) => x.w.id)))].sort()
+    expect(seen([tee, jean, ...ties, cap])).toEqual(['casquette'])
+    expect(seen([over, jean, ...ties])).toEqual([])
+    expect(seen([shirt, short, ...ties, cap])).toEqual(['casquette'])
+    expect(seen([shirt, jean, ...ties, cap])).toEqual(['casquette', 'cravate', 'noeud'])
+  })
   it('évite ce qui a été mis hier, sauf si c’est le seul', () => {
     expect(look({ max: 4 }, { '2026-12-23': 'dunk+hoodie+jean' })).toEqual(['doudoune', 'tee', 'jean', 'samba'])
     expect(look({ max: 10 }, {}, 1)[3]).toBe('samba')

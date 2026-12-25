@@ -16,7 +16,10 @@ export async function drawVitrine({ title, sub, color, pieces }: { title: string
   const shown = pieces.slice(0, SHELF_MAX), wide = shown.some((p) => p.art.w > p.art.h), n = shown.length
   // Peu de pièces : de grands rayons ; beaucoup : on se serre
   const per = wide ? (n <= 4 ? 2 : n <= 12 ? 3 : 4) : n <= 4 ? 2 : n <= 9 ? 3 : n <= 16 ? 4 : n <= 25 ? 5 : 6
-  const rows = Math.ceil(n / per), step = Math.min(460, (H - 270 - y) / rows), cell = FULL / per, label = per > 4 ? 22 : 26, names = 2 * label * 1.2 + 14
+  const rows = Math.ceil(n / per), step = Math.min(460, (H - 270 - y) / rows), cell = FULL / per, label = per > 4 ? 22 : 26
+  // Noms en entier : la place sous l'étagère suit le plus long (quatre lignes au plus)
+  x.font = text(label, 600)
+  const lines = shown.map((p) => clip(wrap(p.name, cell - 14), 4)), names = Math.max(1, ...lines.map((l) => l.length)) * label * 1.2 + 14
   y += Math.max(0, H - 270 - y - rows * step) / 3 // peu de pièces : un peu plus bas, l'image reste équilibrée
   for (let r = 0; r < rows; r++) {
     const base = y + (r + 1) * step - names
@@ -27,7 +30,7 @@ export async function drawVitrine({ title, sub, color, pieces }: { title: string
       x.fillStyle = g; x.fillRect(cx - cell * 0.62, base - step, cell * 1.24, step)
       paint(x, p.art, cx - w / 2, base - h, w)
       x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = text(label, 600)
-      clip(wrap(p.name, cell - 14), 2).forEach((l, k) => x.fillText(l, cx, base + 14 + label * (1.2 * k + 1), cell - 8))
+      lines[r * per + i].forEach((l, k) => x.fillText(l, cx, base + 14 + label * (1.2 * k + 1), cell - 8))
       x.textAlign = 'left'
       if (i === row.length - 1) { x.fillStyle = 'rgba(255,255,255,.86)'; x.fillRect(PAD - 20, base, FULL + 40, 4); x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(PAD - 20, base + 4, FULL + 40, 8) }
     })

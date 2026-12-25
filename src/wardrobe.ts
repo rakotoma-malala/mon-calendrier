@@ -102,20 +102,22 @@ export function expandWears(names: string, colors: string, count = 1): { name: s
 const WARM = /hoodie|pull|sweat|col roule|laine|doudoune|manteau|parka|polaire|flanelle|velours|bonnet|echarpe|gants?\b|boots|bottine|cachemire/
 const LIGHT = /t-?shirt|\btee\b|debardeur|short|polo|\blin\b|chemisette|sandale|claquette|maillot|espadrille/
 export const warmth = (w: Pick<Wear, 'name'>): 'chaud' | 'leger' | undefined => { const n = plain(w.name); return LIGHT.test(n) && !WARM.test(n) ? 'leger' : WARM.test(n) ? 'chaud' : undefined }
+/** Une cravate ou un nœud papillon se porte avec une chemise, jamais avec un t-shirt ou un short */
+const TIE = /cravate|papillon/, SHIRT = /\bchemises?\b/, SHORTS = /short|bermuda|maillot/
 const PALE = /blanc|white|beige|creme|ecru|ivoire|sable/
 
 export interface OutfitDay { max?: number; rain?: boolean }
 /**
  * Une pièce par famille, selon la température et ce qui n'a pas été mis depuis longtemps. Ce qui a été porté
- * hier est évité (sauf plusieurs exemplaires). `turn` : 0 = la meilleure tenue, puis les suivantes.
+ * hier est évité (sauf plusieurs exemplaires). Une cravate attend une chemise. `turn` : 0 = la meilleure tenue, puis les suivantes.
  */
 export function outfit(wears: Wear[], log: Log, day: string, o: OutfitDay = {}, turn = 0): { w: Wear; why: string }[] {
   const season = seasonOf(day), max = o.max ?? { Hiver: 7, Printemps: 16, Été: 26, Automne: 15 }[season]
   const cold = max <= 14, hot = max >= 23
   const started = Object.keys(log).length > 0
-  const pick = (kind: WearKind): { w: Wear; why: string }[] => {
+  const pick = (kind: WearKind, fits: (w: Wear) => boolean = () => true): { w: Wear; why: string }[] => {
     if (kind === 'veste' && max >= 20 && !o.rain) return []
-    const ranked = wears.filter((w) => w.kind === kind).map((w) => {
+    const ranked = wears.filter((w) => w.kind === kind && fits(w)).map((w) => {
       const worn = lastWorn(log, w.id), ago = worn ? daysBetween(worn, day) : undefined, warm = warmth(w)
       const wrong = (hot && warm === 'chaud') || (cold && warm === 'leger')
       const wet = !!o.rain && kind === 'sneakers' && PALE.test(plain(wearParts(w).color))
@@ -128,5 +130,7 @@ export function outfit(wears: Wear[], log: Log, day: string, o: OutfitDay = {}, 
     const good = ranked.filter((x) => x.score > -2), from = good.length ? good : ranked.slice(0, 1)
     return from.length ? [from[turn % from.length]] : []
   }
-  return (['veste', 'haut', 'bas', 'sneakers', 'accessoire'] as const).flatMap(pick).map(({ w, why }) => ({ w, why }))
+  const look = (['veste', 'haut', 'bas', 'sneakers'] as const).flatMap((k) => pick(k)), has = (kind: WearKind, re: RegExp) => look.some(({ w }) => w.kind === kind && re.test(plain(w.name)))
+  const dressy = has('haut', SHIRT) && !has('bas', SHORTS)
+  return [...look, ...pick('accessoire', (w) => dressy || !TIE.test(plain(w.name)))].map(({ w, why }) => ({ w, why }))
 }
