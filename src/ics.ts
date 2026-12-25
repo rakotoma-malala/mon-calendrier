@@ -96,14 +96,3 @@ export function calEntry(id: string, items: AgendaItem[], data: Pick<AppData, 'e
     end: item.end ?? (sport && !item.allDay ? new Date(new Date(item.start).getTime() + (item.of ? 1 : 2) * HOUR).toISOString() : undefined), ...more,
   }
 }
-
-// --- Passage de l'app à Safari : tout tient dans l'adresse, après le # (jamais envoyé au site) ---
-export interface Handoff { title: string; when: string; ics: string }
-export const pack = (h: Handoff) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify([h.title, h.when, h.ics])))).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
-export function unpack(s: string): Handoff | undefined {
-  try {
-    const l: unknown = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0))))
-    if (Array.isArray(l) && l.length === 3 && l.every((x) => typeof x === 'string') && l[2].startsWith('BEGIN:VCALENDAR')) return { title: l[0], when: l[1], ics: l[2] }
-  } catch { /* lien coupé */ }
-  return undefined
-}

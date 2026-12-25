@@ -923,7 +923,6 @@ a.do { display: grid; place-items: center; color: var(--fg); text-decoration: no
 /* Pages publiques du défi et du sondage : même pass, sans cordon */
 .defi .pass, .sondage .pass { margin-top: 16px; --c: #1d4fd0; }
 .sondage .pass { --c: #1f9d57; }
-.handoff { padding-top: calc(env(safe-area-inset-top) + 24px); }
 .defi .greet, .sondage .greet { display: block; text-wrap: balance; }
 .defi-icon { font-size: 52px; line-height: 1; }
 .defi-name { display: grid; gap: 8px; margin: 0 0 16px; font-size: 15px; font-weight: 600; }

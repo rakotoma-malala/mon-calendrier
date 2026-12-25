@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildAgenda } from './agenda'
-import { calEntry, icsOf, pack, unpack, type CalEntry } from './ics'
+import { calEntry, icsOf, type CalEntry } from './ics'
 import { expandRepeats, repeatDays } from './repeat'
 import type { SportEvent, Ticket, UserEvent } from './types'
 
@@ -61,11 +61,4 @@ describe('match et billet', () => {
     expect(from('ticket-t', [{ ...t, time: '20:00' }], [])).toMatchObject({ id: 'ticket-t', start: iso('2027-02-07T20:00'), detail: '🎟️ Porte K · Bloc 215\nÉcharpe' })
     expect(from('ticket-zz', [t])).toBeUndefined()
   })
-})
-
-it('passage vers Safari : aller-retour exact, lien coupé refusé', () => {
-  const h = { title: 'Dîner 🍝 chez « Zoé »', when: 'vendredi', ics: icsOf(entry(ev({})), '1h', now) }
-  expect(pack(h)).toMatch(/^[\w-]+$/)
-  expect(unpack(pack(h))).toEqual(h)
-  expect([unpack(pack(h).slice(0, -9)), unpack('ouvert'), unpack(pack({ ...h, ics: '<script>' }))]).toEqual([undefined, undefined, undefined])
 })

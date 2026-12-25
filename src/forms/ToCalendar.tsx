@@ -5,12 +5,11 @@ import { useAgenda } from '../useAgenda'
 import { Choice } from '../components'
 import { rangeLabel } from '../agenda'
 import { repeatLabel, findEvent } from '../repeat'
-import { alertsFor, calEntry, icsOf, pack, type AlertId } from '../ics'
+import { alertsFor, calEntry, icsOf, type AlertId } from '../ics'
 import { openIcs, sendFile } from '../sendLink'
-import { shareUrl } from '../share'
 
 const phone = /iPhone|iPad|iPod/.test(navigator.userAgent)
-/** Ouverte depuis l'écran d'accueil : pas de barre Safari, donc pas de fiche « Ajouter au calendrier » directe */
+/** Ouverte depuis l'écran d'accueil : feuille de partage (marche sur l'iPhone de l'utilisateur) ; dans Safari : la fiche directement */
 const installed = matchMedia('(display-mode: standalone)').matches
 
 export function ToCalendar({ id, onDone }: { id: string; onDone: () => void }) {
@@ -39,9 +38,8 @@ export function ToCalendar({ id, onDone }: { id: string; onDone: () => void }) {
       <span className="muted">Me prévenir</span>
       <Choice<AlertId> options={alerts.map(([k, l]) => [k, l])} value={alert} onChange={setAlert} />
       <button type="button" className="primary" onClick={() => (phone && !installed ? openIcs(ics) : void send())}>Ajouter au Calendrier</button>
-      {phone && installed && <a className="as-button" href={shareUrl(pack({ title: e.title, when, ics }), 'agenda').replace(/^https/, 'x-safari-https')}>Passer par Safari</a>}
       {msg && <p className="muted" role="status">{msg}</p>}
-      <p className="muted">{phone && installed && 'Si l’iPhone ne te propose pas « Calendrier », passe par Safari. '}C’est une copie : si tu changes la date dans Paddock, renvoie-la.</p>
+      <p className="muted">C’est une copie : si tu changes la date dans Paddock, renvoie-la.</p>
     </div>
   )
 }
