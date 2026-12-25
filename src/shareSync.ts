@@ -105,6 +105,8 @@ export function shareSync(backend: ShareBackend, host: ShareHost, now = () => ne
   async function readRequests(o: Owner) {
     try {
       let list = await backend.requests(o)
+      // Réponse vide ou bizarre : on garde ce qu'on savait, plutôt que de croire que tout est annulé
+      if (!Array.isArray(list)) throw new Error('demandes illisibles')
       try {
         for (const { id, to } of toSend(mergeRdv(host.read().data, list), list)) {
           if (to) await backend.move(o, id, to.start, to.end)

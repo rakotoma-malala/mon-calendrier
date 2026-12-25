@@ -4,6 +4,7 @@ import { euros, upcomingOccurrences } from './budget/logic'
 import { addDays, dayKey, keyToDate } from './dates'
 import { repeatLabel } from './repeat'
 import { withTickets } from './tickets'
+import { leaveLabel } from './travel'
 
 /** Ce qu'est une ligne de l'agenda. `presence` = journée type, congé, férié : un fond, pas un « événement » */
 export type ItemKind = 'perso' | 'tache' | 'reunion' | 'billet' | 'match' | 'cine' | 'episode' | 'papier' | 'budget' | 'presence'
@@ -12,6 +13,8 @@ export type ItemKind = 'perso' | 'tache' | 'reunion' | 'billet' | 'match' | 'cin
 export interface Bits {
   /** « jusqu'à 18:00 », le dernier jour d'un événement sur plusieurs jours (remplace `when`) */
   until?: string
+  /** « 🚗 Pars à 19:10 », posé par `buildAgenda` d'après `travel` */
+  leave?: string
   ticket?: string
   when?: string
   repeat?: string
@@ -20,7 +23,7 @@ export interface Bits {
   result?: string
   info?: string
 }
-const ORDER: (keyof Bits)[] = ['until', 'ticket', 'when', 'repeat', 'tag', 'competition', 'result', 'info']
+const ORDER: (keyof Bits)[] = ['until', 'leave', 'ticket', 'when', 'repeat', 'tag', 'competition', 'result', 'info']
 export const detailOf = (b: Bits = {}, without: (keyof Bits)[] = []) => ORDER.filter((k) => !without.includes(k)).map((k) => b[k]).filter(Boolean).join(' · ') || undefined
 
 export interface AgendaItem {
@@ -36,6 +39,10 @@ export interface AgendaItem {
   end?: string
   /** Tâche cochée */
   done?: boolean
+  /** Temps de trajet, en minutes */
+  travel?: number
+  /** Mode sans spoil : il y a un résultat, caché */
+  veiled?: true
   /** Ce que voient les personnes du lien partagé (absent = libre, rien n'est publié) */
   dispo?: 'busy' | 'maybe'
 }
@@ -121,14 +128,14 @@ function indexByDay(items: AgendaItem[]) {
 export function buildAgenda({ events = [], sports = [], tasks = [], extra = [], tickets = [], budget }: AgendaSources): Agenda {
   const items: AgendaItem[] = withTickets([
     ...events.map((e): AgendaItem => ({
-      id: e.id, kind: 'perso', section: e.section, title: e.title, start: e.start, end: e.end, allDay: e.allDay,
+      id: e.id, kind: 'perso', section: e.section, title: e.title, start: e.start, end: e.end, allDay: e.allDay, travel: e.travel,
       // Un anniversaire (toute la journée, chaque année) ne rend pas occupé
       dispo: e.section === 'sorties' && !(e.repeat === 'an' && e.allDay) ? persoDispo(e.title) : undefined,
       bits: { when: rangeLabel(e), repeat: e.repeat && `🔁 ${repeatLabel(e)}`, info: e.note },
     })),
     ...sports.map((s): AgendaItem => ({
-      id: s.id, kind: s.tag === CINEMA_TAG ? 'cine' : 'match', section: s.section, title: s.title, start: s.start,
-      bits: { tag: s.tag, competition: s.competition, result: s.result },
+      id: s.id, kind: s.tag === CINEMA_TAG ? 'cine' : 'match', section: s.section, title: s.title, start: s.start, ...(s.veiled ? { veiled: true } : {}),
+      bits: { tag: s.tag, competition: s.competition, result: s.veiled ? '🙈 Résultat caché' : s.result },
     })),
     ...tasks.map((t): AgendaItem => ({
       id: t.id, kind: 'tache', section: 'travail', title: t.text, done: t.done,
@@ -137,7 +144,7 @@ export function buildAgenda({ events = [], sports = [], tasks = [], extra = [], 
     })),
     ...extra,
     ...(budget ? budgetItems(budget.transactions, budget.recurrings, budget.today, budget.until) : []),
-  ], tickets).map((i) => ({ ...i, detail: detailOf(i.bits) })).sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())
+  ], tickets).map((i) => { const go = leaveLabel(i); return go ? { ...i, bits: { ...i.bits, leave: `🚗 ${go}` } } : i }).map((i) => ({ ...i, detail: detailOf(i.bits) })).sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())
 
   const index = indexByDay(items)
   const known = new Map<string, AgendaDay>()
@@ -152,7 +159,7 @@ export function buildAgenda({ events = [], sports = [], tasks = [], extra = [], 
     // Événement sur plusieurs jours avec heures : le dernier jour, il occupe la frise de minuit à sa fin
     // (ex. « Journée Strasbourg » jusqu'au 23 à 18:00) ; les jours entiers du milieu restent « toute la journée ».
     const endsHere = (i: AgendaItem) => !i.allDay && !!i.end && dayOfIso(i.start) < key && dayOfIso(i.end) === key && new Date(i.end).getHours() + new Date(i.end).getMinutes() > 0
-    const clipped = rest.map((i) => (endsHere(i) ? { ...i, start: `${key}T00:00`, detail: detailOf({ ...i.bits, until: `jusqu'à ${fmtT(i.end!)}` }, ['when']) } : i))
+    const clipped = rest.map((i) => (endsHere(i) ? { ...i, start: `${key}T00:00`, detail: detailOf({ ...i.bits, until: `jusqu'à ${fmtT(i.end!)}` }, ['when', 'leave']) } : i))
     const allDay = clipped.filter((i) => i.allDay || dayOfIso(i.start) !== key)
     const timed = clipped.filter((i) => !allDay.includes(i))
     return { allDay, timed, presence: timed.filter((i) => i.kind === 'presence'), events: timed.filter((i) => i.kind !== 'presence'), cinema, all: [...allDay, ...timed, ...cinema] }

@@ -31,6 +31,8 @@ export interface UserEvent {
   born?: number
   /** Compte à rebours affiché sur l'accueil */
   countdown?: boolean
+  /** Temps de trajet, en minutes : dit quand partir (src/travel.ts) */
+  travel?: number
 }
 
 /** Étiquette posée par la source ciné : c'est elle (et rien d'autre) qui range une ligne dans « Sorties ciné » */
@@ -47,6 +49,8 @@ export interface SportEvent {
   result?: string // ex. "3–1" ou "P1 Verstappen"
   podium?: string[] // F1 terminée : les 3 premiers, noms complets comme dans le classement
   maps?: [string, number, number][] // esport : [map, score de l'équipe suivie, score adverse]
+  /** Posé sur le téléphone, jamais par une source : un résultat existe, le mode sans spoil le cache (src/spoil.ts) */
+  veiled?: true
 }
 
 export interface WorkTask {
@@ -227,6 +231,8 @@ export interface Ticket {
   note?: string
   /** Match ou événement perso déjà dans l'agenda : le billet s'y accroche et suit sa date */
   eventId?: string
+  /** Temps de trajet, en minutes */
+  travel?: number
 }
 
 /** Sondage « On se voit quand ? » : `id` = lien secret */
@@ -301,6 +307,10 @@ export interface AppData {
   challenge?: { since: string }
   /** Dernier bilan de l'année regardé (l'accueil ne le propose plus) */
   yearSeen?: number
+  /** Un mot par jour : AAAA-MM-JJ → une phrase */
+  diary: Record<string, string>
+  /** Mode sans spoil (absent = coupé) ; `seen` : matchs et courses dont tu as voulu voir le résultat */
+  spoil?: { seen: string[] }
   /** Achats habituels : nom → nombre de fois acheté */
   usuals: Record<string, number>
   city?: City
@@ -343,6 +353,7 @@ export interface Transaction {
   recurringId?: string // générée automatiquement par une récurrence
   dueDate?: string // échéance d'origine (si tu as déplacé la date)
   ignored?: boolean // échéance récurrente supprimée à la main : ne pas la recréer
+  trip?: string // voyage auquel la dépense appartient
 }
 
 /** Dépense ou revenu qui revient tout seul (loyer, abonnement, salaire…) */

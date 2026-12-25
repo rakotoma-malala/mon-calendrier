@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTasks } from '../tasks'
 import { today } from '../dates'
 import type { WorkTask } from '../types'
+import type { Preset } from '../addActions'
 
 export const duree = (a?: string, b?: string) => {
   if (!a || !b) return ''
@@ -11,12 +12,12 @@ export const duree = (a?: string, b?: string) => {
 }
 
 /** Formulaire d'ajout / modification d'une tâche (utilisé aussi par le calendrier) */
-export function TaskForm({ date, setDate, editing, onDone, compact, pickDate }: { pickDate?: boolean; date: string; setDate: (d: string) => void; editing?: WorkTask; onDone?: () => void; compact?: boolean }) {
-  const [text, setText] = useState(editing?.text ?? '')
+export function TaskForm({ date, setDate, editing, onDone, compact, pickDate, preset }: { pickDate?: boolean; preset?: Pick<Preset, 'title' | 'time' | 'end'>; date: string; setDate: (d: string) => void; editing?: WorkTask; onDone?: () => void; compact?: boolean }) {
+  const [text, setText] = useState(editing?.text ?? preset?.title ?? '')
   const [note, setNote] = useState(editing?.note ?? '')
-  const [start, setStart] = useState(editing?.start ?? '')
-  const [end, setEnd] = useState(editing?.end ?? '')
-  const [open, setOpen] = useState(!!editing)
+  const [start, setStart] = useState(editing?.start ?? preset?.time ?? '')
+  const [end, setEnd] = useState(editing?.end ?? preset?.end ?? '')
+  const [open, setOpen] = useState(!!editing || !!preset)
   const editId = editing?.id
   const isFuture = date > today()
 

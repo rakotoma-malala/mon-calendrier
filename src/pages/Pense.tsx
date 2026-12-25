@@ -1,4 +1,4 @@
-// Pense-bête : choses à refaire, papiers, cadeaux, dettes, envies, valises, billets. Toucher une ligne la modifie.
+// Pense-bête : choses à refaire, papiers, cadeaux, dettes, envies, voyages, billets, journal. Toucher une ligne la modifie.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useStore } from '../store'
 import { useChoreDone, useCollection } from '../collections'
@@ -16,9 +16,10 @@ import { ContactImport } from '../forms/ContactImport'
 import { WishBuy, WishDecision, WishForm } from '../forms/WishForm'
 import { Tickets } from './Tickets'
 import { Trips } from './Trips'
+import { Diary } from '../forms/DiaryForm'
 import type { Gift } from '../types'
 
-const TABS = [['refaire', '⏳ À refaire'], ['papiers', '📄 Papiers'], ['cadeaux', '🎁 Cadeaux'], ['dettes', '🤝 Qui doit quoi'], ['envies', '💭 Envies'], ['valises', '🧳 Valises'], ['billets', '🎟️ Billets']] as const
+const TABS = [['refaire', '⏳ À refaire'], ['papiers', '📄 Papiers'], ['cadeaux', '🎁 Cadeaux'], ['dettes', '🤝 Qui doit quoi'], ['envies', '💭 Envies'], ['valises', '🧳 Voyages'], ['billets', '🎟️ Billets'], ['journal', '📝 Journal']] as const
 export type PenseTab = (typeof TABS)[number][0]
 const date = (k: string) => keyToDate(k).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -126,7 +127,7 @@ export default function Pense() {
   return (
     <>
       <div className="chips" ref={tabs}>{TABS.map(([k, l]) => <button key={k} className={k === tab ? 'on' : ''} aria-pressed={k === tab} onClick={() => setTab(k)}>{l}</button>)}</div>
-      {{ refaire, papiers, cadeaux, dettes, envies, valises: () => <Trips />, billets: () => <Tickets open={open} /> }[tab]()}
+      {{ refaire, papiers, cadeaux, dettes, envies, valises: () => <Trips />, billets: () => <Tickets open={open} />, journal: () => <Diary open={open} /> }[tab]()}
       {form && <Sheet onClose={close}>{form(close)}</Sheet>}
     </>
   )

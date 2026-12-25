@@ -7,7 +7,7 @@ import { monthRecap, psgResult } from './monthRecap'
 import { another, rankPerfumes } from './perfumes/suggest'
 import { nextEpisode, nextSeason } from './progress'
 import { radioLine, radioLines, type RadioContext } from './radio'
-import { liveEvent, specialDay } from './special'
+import { liveEvents, specialDay } from './special'
 import { backupDue } from './storage'
 import { finishLine, tally } from './tasks'
 import type { Perfume, SportEvent } from './types'
@@ -39,8 +39,8 @@ describe('direct du PSG', () => {
   it('match à suivre : commencé, PSG, sans résultat officiel, moins de 12 h', () => {
     const e = (title: string, start: string, result?: string) => ({ section: 'foot' as const, title, start: new Date(start).toISOString(), result })
     const now = new Date('2026-12-24T22:00')
-    expect(liveEvent([e('Lens – Lille', '2026-12-24T21:00'), e('PSG – OM', '2026-12-24T21:00')], now)?.title).toBe('PSG – OM')
-    expect(liveEvent([e('PSG – OM', '2026-12-24T21:00', '2–1'), e('PSG – Nice', '2026-12-24T22:30'), e('PSG – Metz', '2026-12-24T09:00')], now)).toBeUndefined()
+    expect(liveEvents([e('Lens – Lille', '2026-12-24T21:00'), e('PSG – OM', '2026-12-24T21:00')], now).map((x) => x.title)).toEqual(['PSG – OM'])
+    expect(liveEvents([e('PSG – OM', '2026-12-24T21:00', '2–1'), e('PSG – Nice', '2026-12-24T22:30'), e('PSG – Metz', '2026-12-24T09:00')], now)).toEqual([])
   })
 })
 

@@ -22,6 +22,8 @@ export interface Found {
   kind?: ItemKind
   /** Date de la ligne (AAAA-MM-JJ…), pour l'affichage et le tri */
   date?: string
+  /** Match dont le résultat est caché (mode sans spoil) */
+  veiled?: true
 }
 
 export type ListKey = { [K in keyof AppData]-?: AppData[K] extends { id: string }[] ? K : never }[keyof AppData]
@@ -45,7 +47,7 @@ const day = (s: unknown, today: string) => (isDay(s) ? s : today)
 export const LISTS = {
   events: {
     fix: (e, today) => ({
-      ...e, title: e.title ?? '', start: isIso(e.start) ? e.start : new Date(`${today}T12:00`).toISOString(), end: only(isIso, e.end),
+      ...e, title: e.title ?? '', start: isIso(e.start) ? e.start : new Date(`${today}T12:00`).toISOString(), end: only(isIso, e.end), travel: only(positive, e.travel),
       ...(e.repeat ? { repeat: e.repeat in REPEATS ? e.repeat : undefined, repeatUntil: only(isDay, e.repeatUntil), skip: list(e.skip).filter(isDay), born: Number.isInteger(e.born) ? e.born : undefined } : {}),
     }),
     find: (e) => ({ id: e.id, kind: 'perso', section: e.section, title: e.title, detail: join(e.repeat && `🔁 ${repeatLabel(e)}`, e.note), date: e.start }),
@@ -55,7 +57,7 @@ export const LISTS = {
     find: (t) => ({ id: t.id, kind: 'tache', section: 'travail', title: `${t.done ? '✅' : '⬜'} ${t.text}`, detail: t.note, date: t.date }),
   },
   transactions: {
-    fix: (t, today) => ({ ...t, label: t.label ?? '', date: day(t.date, today), amount: Number(t.amount) || 0 }),
+    fix: (t, today) => ({ ...t, label: t.label ?? '', date: day(t.date, today), amount: Number(t.amount) || 0, trip: only(isText, t.trip) }),
     find: (t) => !t.ignored && { id: t.id, section: 'budget', title: t.label, detail: join(`${t.kind === 'revenu' ? '+' : '−'}${euros(t.amount)}`, t.category, t.note), date: t.date },
   },
   recurrings: {
@@ -122,16 +124,16 @@ export const LISTS = {
     find: (w) => ({ id: w.id, section: 'pense', sub: 'envies', title: `💭 ${w.name}`, detail: join(w.price && euros(w.price), w.decided === 'achete' ? 'acheté' : w.decided && 'plus envie'), date: w.addedAt }),
   },
   trips: {
-    removed: 'Valise supprimée',
+    removed: 'Voyage supprimé',
     fix: (t, today) => {
       const from = day(t.from, today)
       return { ...t, name: t.name ?? '', from, to: isDay(t.to) && t.to >= from ? t.to : from, climate: among(['chaud', 'doux', 'froid'], t.climate, 'doux'), items: rows<PackItem>(t.items).map((x) => ({ ...x, name: x.name ?? '' })) }
     },
-    find: (t) => ({ id: t.id, section: 'pense', sub: 'valises', title: `🧳 ${t.name}`, detail: 'Valise', date: t.from, more: t.items.map((x) => x.name).join(' ') }),
+    find: (t) => ({ id: t.id, section: 'pense', sub: 'valises', title: `🧳 ${t.name}`, detail: 'Voyage', date: t.from, more: t.items.map((x) => x.name).join(' ') }),
   },
   tickets: {
     removed: 'Billet supprimé',
-    fix: (t, today) => ({ ...t, name: t.name ?? '', kind: among(TICKETS, t.kind, 'autre'), day: day(t.day, today), time: only(isTime, t.time), end: only(isTime, t.end) }),
+    fix: (t, today) => ({ ...t, name: t.name ?? '', kind: among(TICKETS, t.kind, 'autre'), day: day(t.day, today), time: only(isTime, t.time), end: only(isTime, t.end), travel: only(positive, t.travel) }),
     find: (t) => ({ id: `ticket-${t.id}`, kind: 'billet', section: 'pense', sub: 'billets', title: `🎟️ ${t.name}`, detail: ticketDetail(t), date: t.day }),
   },
   dishes: {

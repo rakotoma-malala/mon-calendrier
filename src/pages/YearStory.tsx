@@ -33,6 +33,7 @@ export function useYearPosters(year: number): Poster[] {
     r.games.length > 0 && { k: 'jeux', c: '#12a594', emoji: '🕹️', title: r.games.length > 1 ? 'Jeux terminés' : 'Jeu terminé', big: r.games.length > 1 ? String(r.games.length) : r.games[0], text: r.games.length > 1 ? r.games.join(', ') : 'Générique de fin vu.' },
     r.outings.total > 0 && { k: 'sorties', c: '#30a46c', emoji: '🎉', title: 'Tes sorties', big: String(r.outings.total), text: `Événement${s(r.outings.total)} perso${r.outings.rdv ? `, dont ${r.outings.rdv} RDV pris depuis ton lien` : ''}.` },
     r.places.length > 0 && { k: 'lieux', c: '#ad7f58', emoji: '🍽️', title: r.places.length > 1 ? 'Nouveaux lieux testés' : 'Nouveau lieu testé', big: r.places.length > 1 ? String(r.places.length) : r.places[0], text: r.places.length > 1 ? r.places.slice(0, 6).join(', ') : '' },
+    r.words.count > 0 && { k: 'mots', c: '#46a2b8', emoji: '📝', title: 'Ton année en mots', big: r.words.count === 1 ? '1 jour raconté' : `${r.words.count} jours racontés`, text: r.words.some.map(([d, w]) => `${keyToDate(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} : « ${w} »`).join('\n') },
     r.tasks > 0 && { k: 'travail', c: '#8d8d86', emoji: '💼', title: 'Au travail', big: String(r.tasks), text: `Tâche${s(r.tasks)} faite${s(r.tasks)}.` },
   ].filter((x) => !!x).map((x) => ({ ...x, text: x.text.replace(/ ([:;!?»])/g, '\u00a0$1') }))
 }

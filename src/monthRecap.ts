@@ -5,6 +5,7 @@ import { dayInMonth, dayKey } from './dates'
 import { complimentRank, frequency, type Log } from './perfumes/log'
 import { expandRepeats } from './repeat'
 import { tally } from './predictions'
+import { someWords, wordsOf } from './diary'
 import { isPsg } from './special'
 import { wearName } from './wardrobe'
 
@@ -36,6 +37,7 @@ function recapOf(d: AppData, sports: SportEvent[], period: string, from: string,
     psg: psg.length ? { v: psg.filter((x) => x.r === 'V').length, n: psg.filter((x) => x.r === 'N').length, d: psg.filter((x) => x.r === 'D').length, gf: psg.reduce((n, x) => n + x.gf, 0), ga: psg.reduce((n, x) => n + x.ga, 0) } : undefined,
     outings: { total: outings.length, rdv: outings.filter((e) => e.rdv).length },
     tasks: d.tasks.filter((t) => t.done && during(t.date)).length,
+    words: { count: wordsOf(d.diary, period).length, some: someWords(d.diary, period) },
   }
 }
 

@@ -7,7 +7,8 @@ const match: SportEvent = { id: 'm', section: 'foot', title: 'PSG – Lens', sta
 const ticket = (p: Partial<Ticket> = {}): Ticket => ({ id: 't', kind: 'match', name: 'PSG – Lens', day: '2027-02-07', time: '21:00', ...p })
 const at = (time: string, p: Partial<AppData> = {}, s: Partial<HomeState> = {}) => {
   const c = homeCards({ data: { ...emptyData(), ...p }, sports: [match], now: new Date(time), asked: 0, backup: { last: '2027-02-05' }, ...s })
-  const ids = (l: typeof c.top) => l.map((x) => (x.id === 'billet' ? x.ticket.id : x.id)).join(' ')
+  // Le mot du soir a son test à part
+  const ids = (l: typeof c.top) => l.map((x) => (x.id === 'billet' ? x.ticket.id : x.id)).filter((x) => x !== 'mot').join(' ')
   return `${ids(c.top)} | ${ids(c.below)}`
 }
 
@@ -61,6 +62,18 @@ describe('accueil personnalisé', () => {
     expect(at('2027-02-07T10:00', busy, { asked: 1 })).toBe('t demandes | prono trophees rappels')
     expect(at('2027-02-07T10:00', layout(['billet', 'trophees', 'demandes']), { asked: 1 })).toBe('demandes | prono rappels')
     expect(at('2027-02-07T21:10', layout(['direct', 'billet', 'trophees', 'rappels', 'semaine']))).toBe(' | ')
+  })
+  it('mot du jour : le soir, tant qu’il n’est pas écrit ; le champ « une phrase » se masque', () => {
+    const cards = (time: string, p: Partial<AppData> = {}) => homeCards({ data: { ...emptyData(), ...p }, sports: [], now: new Date(time), asked: 0, backup: {} })
+    const mot = (time: string, p?: Partial<AppData>) => cards(time, p).below.some((c) => c.id === 'mot')
+    expect([mot('2027-02-02T18:00'), mot('2027-02-02T21:00'), mot('2027-02-03T01:00'), mot('2027-02-03T09:00')]).toEqual([false, true, true, false])
+    expect([mot('2027-02-02T21:00', { diary: { '2027-02-02': 'Raclette' } }), mot('2027-02-02T21:00', layout(['mot']))]).toEqual([false, false])
+    expect([cards('2027-02-02T10:00').phrase, cards('2027-02-02T10:00', layout(['phrase'])).phrase]).toEqual([true, false])
+  })
+  it('un GP de F1 aussi se suit en direct', () => {
+    const gp: SportEvent = { id: 'gp', section: 'moto', tag: 'F1', title: 'GP de Bahreïn', start: new Date('2027-02-07T20:30').toISOString(), competition: 'F1' }
+    const c = homeCards({ data: emptyData(), sports: [match, gp], now: new Date('2027-02-07T21:10'), asked: 0, backup: {} })
+    expect([...c.top, ...c.below].flatMap((x) => (x.id === 'direct' ? [x.event.id] : []))).toEqual(['m', 'gp'])
   })
   it('ordre choisi ; une carte ajoutée par une mise à jour garde sa place, un nom inconnu est ignoré', () => {
     expect(at('2027-02-07T10:00', layout([], ['rappels', 'trophees']))).toBe('t | prono rappels trophees')

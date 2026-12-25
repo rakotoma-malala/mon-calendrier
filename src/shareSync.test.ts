@@ -53,6 +53,13 @@ describe('RDV accepté', () => {
     expect(await p.status()).toEqual([['accepted', T(18, 18), false]])
     expect(p.rdv()).toMatchObject([{ title: 'RDV · Sam · café', start: T(18, 18) }])
   })
+  it('réponse vide du serveur : rien ne bouge, et l’erreur se voit', async () => {
+    const { server, p } = await setup()
+    await p.accept()
+    server.requests = async () => null as never
+    await p.sync.refresh()
+    expect([p.rdv().length, p.view.requests.length, p.view.error]).toEqual([1, 1, 'demandes illisibles'])
+  })
   it('ton « Supprimer » annule chez la personne, même fait sans réseau', async () => {
     const { server, p } = await setup()
     await p.accept()

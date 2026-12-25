@@ -7,6 +7,9 @@ import { LiveBoard } from './home/LiveBoard'
 import { Radio } from './home/Radio'
 import { WeatherChip } from './home/WeatherChip'
 import { Shortcuts } from './home/Shortcuts'
+import { NextUp } from './home/NextUp'
+import { PhraseField } from './home/PhraseField'
+import { DiaryCard } from '../forms/DiaryForm'
 import { Reminders } from './home/Reminders'
 import { Countdowns } from './home/Countdowns'
 import { homeCards, type HomeCard } from '../homeCards'
@@ -50,11 +53,12 @@ export default function Home() {
   const cards = useMemo(() => homeCards({ data, sports, now: new Date(), asked, backup }), [data, sports, minute, asked, backup.last, backup.snoozed])
   const show = (c: HomeCard) => {
     switch (c.id) {
-      case 'direct': return <LiveBoard key={c.id} />
+      case 'direct': return <LiveBoard key={c.event.id} event={c.event} />
       case 'billet': return <TicketStub key={c.ticket.id} t={c.ticket} />
       case 'demandes': return <RequestsBanner key={c.id} />
       case 'prono': return <PronoCard key={c.id} next={c.next} done={c.done} />
       case 'tenue': return <OutfitPick key={c.id} />
+      case 'mot': return <DiaryCard key={c.id} />
       case 'semaine': return <WeekCard key={c.id} />
       case 'sondage': return <PollWaiting key={c.poll.id} p={c.poll} />
       case 'trophees': return <TrophyCard key={c.id} won={c.won} />
@@ -89,7 +93,9 @@ export default function Home() {
           ))}
         </div>
       </header>
+      <NextUp top />
       {cards.top.map(show)}
+      {cards.phrase && <PhraseField />}
       <QuickAdd where="home" />
       <Shortcuts />
       {cards.below.map(show)}

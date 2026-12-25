@@ -28,6 +28,7 @@ export default function MonthRecap() {
     seen > 0 && { k: 'medias', c: '#f76b15', big: String(seen), text: [films && `${films} film${s(films)}`, series && `${series} série${s(series)}`, livres && `${livres} livre${s(livres)}`].filter(Boolean).join(', ') + ` terminé${s(seen)}${best ? `. Préféré : ${best.title} ${'★'.repeat(best.rating!)}` : ''}` },
     r.games.length > 0 && { k: 'jeux', c: '#12a594', big: r.games.length === 1 ? r.games[0] : String(r.games.length), text: r.games.length === 1 ? 'Jeu terminé' : `Jeux terminés : ${r.games.join(', ')}` },
     r.places.length > 0 && { k: 'lieux', c: '#ad7f58', big: r.places.length === 1 ? r.places[0] : String(r.places.length), text: r.places.length === 1 ? 'Nouveau lieu testé' : `Nouveaux lieux : ${r.places.join(', ')}` },
+    r.words.count > 0 && { k: 'mots', c: '#46a2b8', big: String(r.words.count), text: `Jour${s(r.words.count)} raconté${s(r.words.count)}. Le dernier : « ${r.words.some.at(-1)![1]} »` },
     r.tasks > 0 && { k: 'travail', c: '#8d8d86', big: String(r.tasks), text: `Tâche${s(r.tasks)} de travail faite${s(r.tasks)}` },
   ].filter((x) => !!x)
 

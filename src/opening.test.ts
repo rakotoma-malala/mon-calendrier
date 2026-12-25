@@ -13,6 +13,7 @@ it('une fiche pour ce qui se modifie', () => {
 })
 it('un match à venir : sa feuille ; commencé ou fini : sa section', () => {
   expect([what('match', 'foot', { start: '2027-01-08T21:00' }), what('match', 'foot', { start: '2027-01-08T11:00' })]).toEqual(['match x', 'section foot'])
+  expect(what('match', 'foot', { start: '2027-01-08T11:00', veiled: true })).toBe('match x') // sans spoil : c'est là qu'on demande à voir
 })
 it('le reste : sa section, au bon onglet ; la journée de travail n’ouvre rien', () => {
   expect([what('episode', 'medias'), what('cine', 'medias'), what('budget', 'budget'), what(undefined, 'pense', { sub: 'cadeaux' }), what('presence', 'travail')])

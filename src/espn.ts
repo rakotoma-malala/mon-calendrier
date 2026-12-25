@@ -1,4 +1,5 @@
-// API publique d'ESPN (sans clé), lue directement depuis le téléphone : compos et direct des matchs du PSG.
+// API publique d'ESPN (sans clé), lue directement depuis le téléphone : compos et direct des matchs du PSG,
+// classement en direct des courses de F1.
 const API = 'https://site.api.espn.com/apis/site/v2/sports/soccer'
 const PSG_ESPN = '160'
 
@@ -80,3 +81,34 @@ export function parseLive(j: any): LiveMatch | null {
 }
 
 export const liveMatch = async (id: string) => parseLive(await summary(id))
+
+// --- F1 ---------------------------------------------------------------------
+const F1 = 'https://site.api.espn.com/apis/site/v2/sports/racing/f1/scoreboard'
+
+export interface LiveRace {
+  state: LiveMatch['state']
+  /** Tour en cours, si ESPN le donne */
+  lap?: number
+  /** Classement au moment de la lecture */
+  rows: { pos: number; name: string; short: string }[]
+}
+
+/** La course (pas les essais ni les qualifs) la plus proche de l'heure prévue, à 6 h près. Tout champ absent est ignoré */
+export function parseRace(j: any, start: string): LiveRace | null {
+  const gap = (c: any) => Math.abs(new Date(c?.date).getTime() - new Date(start).getTime())
+  const c = (j?.events ?? []).flatMap((e: any) => e?.competitions ?? [])
+    .filter((x: any) => /^race$/i.test(x?.type?.abbreviation ?? '') && gap(x) < 6 * 3600e3).sort((a: any, b: any) => gap(a) - gap(b))[0]
+  if (!c) return null
+  const type = c.status?.type ?? {}, name = String(type.name ?? '')
+  const state: LiveRace['state'] = /POSTPONED|CANCEL|ABANDON/.test(name) ? 'off' : type.state === 'in' ? 'in' : type.state === 'post' ? 'post' : 'pre'
+  const lap = Number(c.status?.period)
+  return {
+    state, lap: state === 'in' && lap > 0 ? lap : undefined,
+    rows: (c.competitors ?? []).filter((x: any) => Number(x?.order) > 0 && x.athlete).map((x: any) => {
+      const full = String(x.athlete.displayName ?? x.athlete.fullName ?? x.athlete.shortName ?? '?')
+      return { pos: Number(x.order), name: full, short: last(full) }
+    }).sort((a: { pos: number }, b: { pos: number }) => a.pos - b.pos),
+  }
+}
+
+export const liveRace = async (start: string) => parseRace(await get(`${F1}?dates=${new Date(start).toISOString().slice(0, 10).replaceAll('-', '')}`), start)

@@ -28,13 +28,13 @@ export function ticketLink(t: Pick<Ticket, 'url'>): string | undefined {
 }
 
 const hm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-type Known = Pick<AgendaItem, 'id' | 'start' | 'allDay'>
+type Known = Pick<AgendaItem, 'id' | 'start' | 'allDay' | 'travel'>
 /** Le billet avec la date et l'heure à jour de l'événement auquel il est accroché */
 export function follow(t: Ticket, known: Known[]): Ticket {
   const e = t.eventId ? known.find((x) => x.id === t.eventId) : undefined
   if (!e) return t
   const d = new Date(e.start)
-  return { ...t, day: dayKey(d), time: e.allDay ? t.time : hm(d) }
+  return { ...t, day: dayKey(d), time: e.allDay ? t.time : hm(d), travel: t.travel ?? e.travel }
 }
 
 const HOUR = 3600e3
@@ -57,11 +57,11 @@ export function withTickets(items: AgendaItem[], tickets: Ticket[]): AgendaItem[
     const t = on.get(i.id)
     if (!t) return i
     seen.add(t.id)
-    return { ...i, bits: { ...i.bits, ticket: `🎟️ ${ticketDetail(t) ?? 'Billet'}` }, ...(i.allDay ? {} : { dispo: 'busy' as const, end: i.end ?? new Date(new Date(i.start).getTime() + 2 * HOUR).toISOString() }) }
+    return { ...i, travel: t.travel ?? i.travel, bits: { ...i.bits, ticket: `🎟️ ${ticketDetail(t) ?? 'Billet'}` }, ...(i.allDay ? {} : { dispo: 'busy' as const, end: i.end ?? new Date(new Date(i.start).getTime() + 2 * HOUR).toISOString() }) }
   })
   return [...out, ...tickets.filter((t) => !seen.has(t.id)).map((t): AgendaItem => ({
     id: `ticket-${t.id}`, kind: 'billet', section: 'sorties', title: `${TICKET_KINDS[t.kind].icon} ${t.name}`, start: ticketStart(t).toISOString(),
-    ...(t.time ? { end: endOf(t).toISOString(), dispo: 'busy' } : { allDay: true }), bits: { ticket: ticketDetail(t) ?? 'Billet' },
+    ...(t.time ? { end: endOf(t).toISOString(), dispo: 'busy', travel: t.travel } : { allDay: true }), bits: { ticket: ticketDetail(t) ?? 'Billet' },
   }))]
 }
 export const ticketOf = (tickets: Ticket[], itemId: string) => tickets.find((t) => `ticket-${t.id}` === itemId)

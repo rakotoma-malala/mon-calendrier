@@ -17,6 +17,8 @@ export interface CalEntry {
   allDay?: boolean
   detail?: string
   where?: string
+  /** Temps de trajet, en minutes : propose une alerte à l'heure de partir */
+  travel?: number
   /** Présent = toute la série */
   series?: Pick<UserEvent, 'repeat' | 'repeatUntil' | 'skip'>
 }
@@ -24,8 +26,12 @@ export interface CalEntry {
 /** Choix d'alerte → déclencheur de l'iPhone. Journée entière : compté depuis minuit */
 export const ALERTS = { heure: [['1h', '1 h avant', '-PT1H'], ['3h', '3 h avant', '-PT3H'], ['15m', '15 min avant', '-PT15M'], ['debut', 'À l’heure', 'PT0S'], ['veille', 'La veille', '-P1D'], ['non', 'Aucune', '']],
   jour: [['veille', 'La veille à 18 h', '-PT6H'], ['matin', 'Le jour même à 9 h', 'PT9H'], ['semaine', '1 semaine avant', '-P7D'], ['non', 'Aucune', '']] } as const
-export type AlertId = (typeof ALERTS)['heure' | 'jour'][number][0]
-export const alertsFor = (e: Pick<CalEntry, 'allDay'>) => ALERTS[e.allDay ? 'jour' : 'heure']
+export type AlertId = (typeof ALERTS)['heure' | 'jour'][number][0] | 'depart' | 'avantDepart'
+/** Les choix d'un élément, le meilleur d'abord : avec un trajet, être prévenu au moment de partir */
+export function alertsFor(e: Pick<CalEntry, 'allDay' | 'travel'>): readonly (readonly [AlertId, label: string, trigger: string])[] {
+  if (e.allDay || !e.travel) return ALERTS[e.allDay ? 'jour' : 'heure']
+  return [['depart', 'À l’heure de partir', `-PT${e.travel}M`], ['avantDepart', '15 min avant de partir', `-PT${e.travel + 15}M`], ...ALERTS.heure]
+}
 
 const HOUR = 3600e3
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -83,10 +89,10 @@ export function calEntry(id: string, items: AgendaItem[], data: Pick<AppData, 'e
   const sport = item?.kind === 'match'
   const seat = ticket && ticketDetail({ ...ticket, where: undefined })
   const more = { where: ticket?.where, detail: [seat && `🎟️ ${seat}`, ticket?.note, e ? e.note : sport ? detailOf(item.bits, ['ticket']) : undefined].filter(Boolean).join('\n') || undefined }
-  if (e?.repeat && series) return { id: e.id, title: e.title, start: e.start, end: e.end, allDay: e.allDay, series: { repeat: e.repeat, repeatUntil: e.repeatUntil, skip: e.skip }, ...more }
+  if (e?.repeat && series) return { id: e.id, title: e.title, start: e.start, end: e.end, allDay: e.allDay, travel: e.travel, series: { repeat: e.repeat, repeatUntil: e.repeatUntil, skip: e.skip }, ...more }
   if (!item) return undefined
   return {
-    id: item.id, title: sport ? titled(item) : item.title, start: item.start, allDay: item.allDay,
+    id: item.id, title: sport ? titled(item) : item.title, start: item.start, allDay: item.allDay, travel: item.travel,
     end: item.end ?? (sport && !item.allDay ? new Date(new Date(item.start).getTime() + 2 * HOUR).toISOString() : undefined), ...more,
   }
 }

@@ -11,7 +11,7 @@ import { dict, isDay, isText, list, only, positive } from './valid'
 import { normalizeWork } from './work'
 
 export const emptyData = (): AppData => ({
-  version: 1, ...emptyLists(), genshin: { checks: {} }, perfumeLog: {}, limits: {}, wearLog: {}, compliments: {}, menu: {}, trophies: {}, usuals: {}, work: normalizeWork(undefined),
+  version: 1, ...emptyLists(), genshin: { checks: {} }, perfumeLog: {}, limits: {}, wearLog: {}, compliments: {}, menu: {}, diary: {}, trophies: {}, usuals: {}, work: normalizeWork(undefined),
 })
 
 /** Données complètes et sûres à afficher. Lève une erreur si ce n'est pas une sauvegarde de Paddock. */
@@ -24,6 +24,8 @@ export function normalizeData(raw: unknown, today = dayKey(new Date())): AppData
     compliments: dict(j.compliments, (d, v) => isDay(d) && positive(v)),
     wearLog: dict(j.wearLog, (d, v) => isDay(d) && isText(v)),
     menu: dict(j.menu, (d, v) => isDay(d) && Array.isArray(v) && v.every(isText)),
+    diary: dict(j.diary, (d, v) => isDay(d) && isText(v) && !!v.trim()),
+    spoil: j.spoil && typeof j.spoil === 'object' ? { seen: list(j.spoil.seen).filter(isText) } : undefined,
     trophies: dict(j.trophies, (_, v) => isDay((v as { at?: unknown } | null)?.at)),
     challenge: isDay(j.challenge?.since) ? j.challenge : undefined,
     usuals: dict(j.usuals, (_, v) => positive(v)),

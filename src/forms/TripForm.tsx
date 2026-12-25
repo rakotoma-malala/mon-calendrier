@@ -1,4 +1,4 @@
-// Valise : dates et temps prévu → une liste à cocher. `editing` : dates changées ; `again` : refaire une ancienne valise.
+// Voyage : dates et temps prévu → la valise à cocher. `editing` : dates changées ; `again` : refaire un ancien voyage.
 import { useState } from 'react'
 import { uid, useStore } from '../store'
 import { useCollection } from '../collections'
@@ -49,7 +49,7 @@ export function TripForm({ editing, again, onDone }: { editing?: Trip; again?: T
   const days = tripDays(t)
   return (
     <form className="form" onSubmit={(e) => (e.preventDefault(), save())}>
-      <h2>🧳 {editing ? 'Modifier la valise' : again ? `Refaire la valise : ${again.name}` : 'Nouvelle valise'}</h2>
+      <h2>🧳 {editing ? 'Modifier le voyage' : again ? `Refaire : ${again.name}` : 'Nouveau voyage'}</h2>
       {!editing && !again && ideas.length > 0 && <div className="chips wrap">{ideas.map((e) => <button type="button" key={e.id} className={t.name === e.title ? 'on' : ''} onClick={() => { const from = dayKey(new Date(e.start)); set({ name: e.title, from, to: dayKey(new Date(e.end!)), climate: usual(from) }) }}>{e.title}</button>)}</div>}
       <input value={t.name} onChange={(e) => set({ name: e.target.value })} aria-label="Où" placeholder="Où tu vas (ex. Lisbonne)" autoFocus={!editing && !again && !ideas.length} />
       <div className="duo-fields">

@@ -4,10 +4,11 @@ import type { Repeat, UserEvent } from '../types'
 import { findEvent, occurrenceOf, repeatOps, REPEATS } from '../repeat'
 import { dropEvent } from '../shareSync'
 import { availability } from '../work'
-import { dayKey, dayLabel, keyToDate } from '../dates'
+import { addDays, dayKey, dayLabel, keyToDate } from '../dates'
 import type { Preset } from '../addActions'
 import { useItemEditor } from '../ItemEditor'
 import { ToCalendarLink } from './ToCalendar'
+import { TravelField } from './TravelField'
 
 /** Valeur d'un champ date + heure (heure locale) */
 const local = (d = new Date()) => `${dayKey(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
@@ -27,12 +28,18 @@ export function EventForm({ editing, onDone, date, preset }: { editing: string |
   /** Début proposé : maintenant, ou à la même heure le jour choisi */
   const initial = () => (old ? local(new Date(old.start)) : date ? `${date}${preset?.time ? `T${preset.time}` : local().slice(10)}` : local())
   const [title, setTitle] = useState(old?.title ?? preset?.title ?? '')
-  const [allDay, setAllDay] = useState(old ? !!old.allDay : !!preset?.countdown)
+  const [allDay, setAllDay] = useState(old ? !!old.allDay : !!preset?.countdown || !!preset?.allDay)
   const [countdown, setCountdown] = useState(old ? !!old.countdown : !!preset?.countdown)
   const [start, setStart] = useState(initial)
-  const [end, setEnd] = useState(old?.end ? local(new Date(old.end)) : '')
+  const [end, setEnd] = useState(() => {
+    if (old?.end) return local(new Date(old.end))
+    if (preset?.lastDay) return `${preset.lastDay}T12:00`
+    // Une fin avant le début (22 h → 2 h) est le lendemain
+    return preset?.end && date ? `${preset.time && preset.end <= preset.time ? dayKey(addDays(keyToDate(date), 1)) : date}T${preset.end}` : ''
+  })
+  const [travel, setTravel] = useState(old?.travel)
   const [note, setNote] = useState(old?.note ?? '')
-  const [repeat, setRepeat] = useState<Repeat | ''>(old?.repeat ?? '')
+  const [repeat, setRepeat] = useState<Repeat | ''>(old?.repeat ?? preset?.repeat ?? '')
   const [until, setUntil] = useState(old?.repeatUntil ?? '')
   /** Changements pas encore enregistrés : le Calendrier recevrait l'ancienne version */
   const [touched, setTouched] = useState(false)
@@ -47,7 +54,7 @@ export function EventForm({ editing, onDone, date, preset }: { editing: string |
     if (end) setEnd(plus(end, new Date(v).getTime() - new Date(start).getTime()))
     setStart(v)
   }
-  const reset = () => { setTitle(''); setNote(''); setEnd(''); setRepeat(''); setUntil(''); setCountdown(false); setStart(initial()); onDone(null) }
+  const reset = () => { setTitle(''); setNote(''); setEnd(''); setRepeat(''); setUntil(''); setCountdown(false); setTravel(undefined); setStart(initial()); onDone(null) }
 
   const remove = () => {
     if (!old || (old.rdv && !confirm('Supprimer ce rendez-vous ? La personne le verra « annulé ».'))) return
@@ -65,6 +72,7 @@ export function EventForm({ editing, onDone, date, preset }: { editing: string |
         ? { allDay: true, start: new Date(`${startDate}T00:00`).toISOString(), end: new Date(`${endDate}T23:59`).toISOString() }
         : { start: new Date(start).toISOString(), end: end ? new Date(end).toISOString() : undefined }),
       ...(note.trim() ? { note: note.trim() } : {}),
+      ...(travel && !allDay ? { travel } : {}),
       ...(old?.rdv ? { rdv: old.rdv, rdvAt: old.rdvAt } : {}),
       ...(countdown && !repeat ? { countdown: true } : {}),
       ...(repeat ? { repeat, ...(until ? { repeatUntil: until } : {}), ...(old?.skip ? { skip: old.skip } : {}), ...(repeat === 'an' && old?.born ? { born: old.born } : {}) } : {}),
@@ -109,6 +117,7 @@ export function EventForm({ editing, onDone, date, preset }: { editing: string |
           )}
         </label>
         {wrongEnd ? <p className="danger">La fin est avant le début.</p> : dispo && <p className="muted">{dispo}</p>}
+        {!allDay && <TravelField value={travel} onChange={setTravel} start={start} />}
         {!old?.rdv && (
           <label className="muted">
             Se répète

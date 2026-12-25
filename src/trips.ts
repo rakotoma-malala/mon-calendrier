@@ -1,8 +1,10 @@
 // ---------------------------------------------------------------------------
-// Valise : liste proposée selon le nombre de jours et le temps qu'il fera, réutilisable. Règles pures, testées.
+// Voyage : la valise (liste proposée selon le nombre de jours et le temps qu'il fera, réutilisable), et ce qui va
+// avec (programme, billets, dépenses). Règles pures, testées.
 // ---------------------------------------------------------------------------
-import type { Climate, PackItem, Trip } from './types'
-import { daysBetween } from './dates'
+import type { Agenda, AgendaItem } from './agenda'
+import type { Climate, PackItem, Transaction, Trip } from './types'
+import { daysBetween, since } from './dates'
 import type { Weather } from './weather'
 
 export const CLIMATES: [Climate, string][] = [['chaud', '☀️ Chaud'], ['doux', '🌤️ Doux'], ['froid', '❄️ Froid']]
@@ -45,4 +47,29 @@ export function tripClimate(w: Weather, t: Pick<Trip, 'from' | 'to'>): { climate
   if (!l.length) return undefined
   const max = l.reduce((n, d) => n + d.max, 0) / l.length
   return { max: Math.round(max), days: l.length, climate: max >= 23 ? 'chaud' : max <= 13 ? 'froid' : 'doux', rain: l.some((d) => d.rain >= 50) }
+}
+
+// --- La page d'un voyage : tout ce qui le concerne, au même endroit ---------------------------
+
+/** Voyage en cours ce jour-là */
+export const tripOn = (trips: Trip[], day: string) => trips.find((t) => t.from <= day && t.to >= day)
+
+/** « J-12 », « Jour 2 sur 5 », « Revenu il y a 3 jours » */
+export function tripWhen(t: Pick<Trip, 'from' | 'to'>, day: string): { phase: 'avant' | 'pendant' | 'apres'; label: string } {
+  if (day < t.from) { const n = daysBetween(day, t.from); return { phase: 'avant', label: n === 1 ? 'Départ demain' : `Départ dans ${n} jours` } }
+  if (day > t.to) return { phase: 'apres', label: `Retour ${since(t.to, day)}` }
+  return { phase: 'pendant', label: day === t.from ? 'Départ aujourd’hui' : `Jour ${daysBetween(t.from, day) + 1} sur ${tripDays(t)}` }
+}
+
+/** Dépenses du voyage, les plus récentes d'abord ; `perDay` : seulement une fois rentré, sinon le chiffre bouge tout le temps */
+export function tripMoney(t: Trip, transactions: Transaction[], day: string) {
+  const list = transactions.filter((x) => x.trip === t.id && !x.ignored && x.kind === 'depense').sort((a, b) => b.date.localeCompare(a.date))
+  const total = list.reduce((n, x) => n + x.amount, 0)
+  return { list, total, perDay: day > t.to && tripDays(t) > 1 ? total / tripDays(t) : undefined }
+}
+
+/** Rendez-vous, billets et matchs où tu vas, du départ au retour, une fois chacun */
+export function tripPlans(t: Pick<Trip, 'from' | 'to'>, agenda: Pick<Agenda, 'days'>): AgendaItem[] {
+  const all = agenda.days(t.from, tripDays(t)).flatMap((d) => d.day.all).filter((i) => i.kind === 'perso' || i.kind === 'billet' || (i.kind === 'match' && i.dispo))
+  return [...new Map(all.map((i) => [i.id, i])).values()].sort((a, b) => a.start.localeCompare(b.start))
 }

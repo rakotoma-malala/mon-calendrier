@@ -8,9 +8,13 @@ import { keyToDate, until } from '../dates'
 import { sortTickets, TICKET_KINDS, ticketDetail, ticketLink } from '../tickets'
 import type { Ticket } from '../types'
 import { TicketForm } from '../forms/TicketForm'
+import { leaveLabel } from '../travel'
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const lastWord = (s: string) => cap(s.split(',').at(-1)!.trim())
+
+/** « 🚗 Pars à 07:29 », tant que ce n'est pas commencé */
+const goLabel = (t: Ticket) => { const start = `${t.day}T${t.time}`, l = t.time && new Date(start) > new Date() && leaveLabel({ start, travel: t.travel }); return l ? `🚗 ${l}` : undefined }
 
 /** Le billet en grand : porte et place lisibles à bout de bras devant le portique */
 export function TicketStub({ t }: { t: Ticket }) {
@@ -18,6 +22,7 @@ export function TicketStub({ t }: { t: Ticket }) {
   const { open } = useItemEditor()
   const [copied, setCopied] = useState(false)
   const kind = TICKET_KINDS[t.kind], link = ticketLink(t)
+  const go = goLabel(t)
   const bits = [[lastWord(kind.gate), t.gate], [lastWord(kind.seat), t.seat], ['Résa', t.ref]].filter((x) => x[1])
   const copy = async () => { try { await navigator.clipboard.writeText(t.ref!); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { /* refusé : le numéro reste affiché */ } }
   return (
@@ -29,6 +34,7 @@ export function TicketStub({ t }: { t: Ticket }) {
         </div>
         <strong>{t.name}</strong>
         {t.where && <small>📍 {t.where}</small>}
+        {go && <small className="billet-go">{go}</small>}
         {bits.length > 0 && <dl>{bits.map(([k, v]) => <div key={k}><dt>{k}</dt><dd className={v!.length > 8 ? 'long' : ''}>{v}</dd></div>)}</dl>}
         {t.note && <small>{t.note}</small>}
         {(link || t.ref) && <div className="billet-acts">
@@ -46,7 +52,7 @@ export function Tickets({ open }: { open: (f: (close: () => void) => ReactNode) 
   const { next, past } = sortTickets(data.tickets, [...sports, ...data.events], new Date())
   const line = (t: Ticket) => (
     <Line key={t.id} title={`${TICKET_KINDS[t.kind].icon} ${t.name}`} onOpen={() => open((x) => <TicketForm editing={data.tickets.find((y) => y.id === t.id)} onDone={x} />)}
-      detail={[`${keyToDate(t.day).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}${t.time ? ` à ${t.time}` : ''}`, t.day >= day && until(t.day, day), ticketDetail(t)].filter(Boolean).join(' · ')}>
+      detail={[`${keyToDate(t.day).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}${t.time ? ` à ${t.time}` : ''}`, t.day >= day && until(t.day, day), goLabel(t), ticketDetail(t)].filter(Boolean).join(' · ')}>
       {ticketLink(t) && <a className="do" href={ticketLink(t)} target="_blank" rel="noreferrer">Ouvrir</a>}
     </Line>
   )

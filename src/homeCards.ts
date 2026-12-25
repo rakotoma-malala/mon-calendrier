@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // Quelles cartes sur l'accueil, et dans quel ordre : seul endroit qui le décide (les cartes ne font qu'afficher).
-// Au-dessus des boutons d'ajout : une seule grande carte (billet qui approche ou direct du PSG) et les demandes de
+// Au-dessus des boutons d'ajout : une seule grande carte (billet qui approche, direct du PSG ou d'un GP) et les demandes de
 // RDV, qui attendent une réponse. Tout le reste vient en dessous,
 // dans l'ordre choisi (`data.layout`). Nouvelle carte = une entrée dans `BELOW`.
 // ---------------------------------------------------------------------------
@@ -11,7 +11,8 @@ import { reminders, type Reminder } from './pense'
 import { openPolls } from './poll'
 import { nextToPredict } from './predictions'
 import { verdict } from './scoring'
-import { liveEvent } from './special'
+import { diaryTime } from './diary'
+import { liveEvents } from './special'
 import { backupDue } from './storage'
 import { ticketsNow, ticketStart } from './tickets'
 import { toCelebrate, type Trophy } from './trophies'
@@ -22,7 +23,8 @@ import { wornOn } from './perfumes/log'
 
 export interface Countdown { event: UserEvent; left: number }
 export type HomeCard =
-  | { id: 'direct' } | { id: 'demandes' } | { id: 'semaine' } | { id: 'sauvegarde' } | { id: 'tenue' }
+  | { id: 'demandes' } | { id: 'semaine' } | { id: 'sauvegarde' } | { id: 'tenue' } | { id: 'mot' }
+  | { id: 'direct'; event: SportEvent }
   | { id: 'billet'; ticket: Ticket }
   /** À donner (`next`), sinon le verdict du dernier (`done`) */
   | { id: 'prono'; next?: SportEvent; done?: Prediction }
@@ -46,8 +48,8 @@ type Seen = HomeState & { day: string }
 const HOUR = 3600e3
 
 /** Au-dessus des boutons (les demandes de RDV aussi, mais elles ne se masquent pas : quelqu'un attend une réponse) */
-export const TOP = { billet: '🎟️ Billet du jour', direct: '🔴 PSG en direct' } as const
-type TopId = keyof typeof TOP | 'demandes'
+export const TOP = { billet: '🎟️ Billet du jour', direct: '🔴 PSG et F1 en direct', phrase: '✍️ Une phrase et c’est noté' } as const
+type TopId = Exclude<keyof typeof TOP, 'phrase'> | 'demandes'
 type BelowId = Exclude<HomeCard['id'], TopId>
 
 /** Au-dessous, dans l'ordre d'origine. `label` : son nom dans « Personnaliser l'accueil » */
@@ -65,6 +67,7 @@ const BELOW: { [K in BelowId]: { label: string; make: (s: Seen) => (Extract<Home
       return [done && { id: 'prono', done }]
     },
   },
+  mot: { label: '📝 Mot du jour, le soir', make: ({ data, now }) => [diaryTime(data.diary, now) && { id: 'mot' }] },
   semaine: { label: '🗓️ Semaine à venir', make: ({ now }) => [weekMoment(now) && { id: 'semaine' }] },
   // Affichée une fois qu'il y a une réponse (les votes sont lus sur le serveur par la carte)
   sondage: { label: '🗳️ Sondages en cours', make: ({ data, now }) => openPolls(data.polls, now).slice(0, 2).map((poll) => ({ id: 'sondage', poll })) },
@@ -103,15 +106,16 @@ export function cardOrder(chosen: string[] = []): BelowId[] {
 }
 
 /** Les cartes à montrer au-dessus (`top`) et au-dessous (`below`) des boutons d'ajout */
-export function homeCards(state: HomeState): { top: HomeCard[]; below: HomeCard[] } {
+export function homeCards(state: HomeState): { top: HomeCard[]; /** Le champ « une phrase » */ phrase: boolean; below: HomeCard[] } {
   const s: Seen = { ...state, day: dayKey(state.now) }, { data, sports, now } = s
   const shown = (id: string) => !data.layout?.hide.includes(id)
   const tickets = shown('billet') ? ticketsNow(data.tickets, [...sports, ...data.events], now) : []
   // Un départ dans les 3 h passe avant le match en direct ; une fois le billet utilisé, c'est l'inverse
   const near = (t: Ticket) => { const left = ticketStart(t).getTime() - now.getTime(); return left > 0 && left <= 3 * HOUR }
   const card = (ticket: Ticket): HomeCard => ({ id: 'billet', ticket })
-  const big: HomeCard[] = [...tickets.filter(near).map(card), ...(shown('direct') && liveEvent(sports, now) ? [{ id: 'direct' } as const] : []), ...tickets.filter((t) => !near(t)).map(card)]
+  const big: HomeCard[] = [...tickets.filter(near).map(card), ...(shown('direct') ? liveEvents(sports, now).map((event): HomeCard => ({ id: 'direct', event })) : []), ...tickets.filter((t) => !near(t)).map(card)]
   return {
+    phrase: shown('phrase'),
     top: [...big.slice(0, 1), ...(s.asked ? [{ id: 'demandes' } as const] : [])],
     below: [...big.slice(1), ...cardOrder(data.layout?.order).filter(shown).flatMap((k) => BELOW[k].make(s) as (HomeCard | false | undefined)[]).filter((c) => !!c)],
   }

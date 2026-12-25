@@ -6,11 +6,14 @@ export interface SpecialDay { kind: 'psg' | 'gp' | 'fete'; title: string; at?: D
 
 export const isPsg = (title: string) => /\bPSG\b|Paris Saint[- ]Germain/i.test(title)
 /**
- * Match du PSG à suivre : commencé depuis moins de 12 h et sans résultat officiel dans les données
+ * Matchs du PSG et courses de F1 à suivre : commencés depuis moins de 12 h et sans résultat officiel dans les données
  * (elles ne sont relues que le matin : le direct prend le relais jusque-là).
  */
-export const liveEvent = <E extends Pick<SportEvent, 'section' | 'title' | 'start' | 'result'>>(sports: E[], now: Date): E | undefined =>
-  sports.find((e) => { const ago = now.getTime() - new Date(e.start).getTime(); return e.section === 'foot' && !e.result && ago >= 0 && ago < 12 * 3600e3 && isPsg(e.title) })
+export const liveEvents = <E extends Pick<SportEvent, 'section' | 'title' | 'start' | 'result' | 'tag' | 'veiled'>>(sports: E[], now: Date): E[] =>
+  sports.filter((e) => {
+    const ago = now.getTime() - new Date(e.start).getTime()
+    return ago >= 0 && ago < 12 * 3600e3 && !e.result && !e.veiled && (e.section === 'foot' ? isPsg(e.title) : e.section === 'moto' && e.tag === 'F1')
+  })
 
 const BIRTHDAY = '04-26'
 

@@ -3,6 +3,7 @@ import { useShare } from './ShareProvider'
 import { shareUrl, SHARE_LIMITS } from './share'
 import { requestHeadline } from './fun'
 import { sendLink } from './sendLink'
+import { useItemEditor } from './ItemEditor'
 
 const fmt = (iso: string) => new Date(iso).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const time = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
@@ -44,6 +45,7 @@ export function RequestsBanner() {
 /** Réglages du partage : créer le lien, le copier, le changer, arrêter */
 export function ShareSettings() {
   const share = useShare()
+  const { create } = useItemEditor()
   const [msg, setMsg] = useState<string>()
   const run = async (fn: () => Promise<string | undefined | void>, ok: string) => {
     try { setMsg((await fn()) ?? ok) } catch (e) { setMsg(`Erreur : ${(e as Error).message}`) }
@@ -68,6 +70,7 @@ export function ShareSettings() {
         <button className="grow" onClick={() => run(() => sendLink(url, 'Mes disponibilités'), '')}>Partager / copier</button>
         <button onClick={() => confirm("L'ancien lien ne marchera plus. Continuer ?") && run(share.rotate, 'Nouveau lien créé')}>Changer</button>
       </div>
+      <button onClick={() => create('libre')}>💬 Dire quand je suis libre</button>
       <button className="link danger" onClick={() => confirm('Arrêter le partage ? Le lien ne marchera plus.') && run(share.disable, 'Partage arrêté')}>Arrêter le partage</button>
       <small className="muted">
         {share.error ? `⚠️ ${share.error}` : share.lastSync ? `Créneaux envoyés à ${share.lastSync.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : 'Envoi des créneaux…'}

@@ -14,6 +14,9 @@ export const useToday = () => useSyncExternalStore(subscribe, today)
 /** Réaffiche le composant chaque minute */
 export const useMinute = () => useSyncExternalStore(subscribe, () => Math.floor(Date.now() / 60_000))
 
+/** Réaffiche le composant chaque heure */
+export const useHour = () => useSyncExternalStore(subscribe, () => Math.floor(Date.now() / 3600e3))
+
 /** Au retour sur l'app ou la page (`pageshow` : page que l'iPhone avait gardée en mémoire) */
 export function useReturn(fn: () => void) {
   const latest = useRef(fn)

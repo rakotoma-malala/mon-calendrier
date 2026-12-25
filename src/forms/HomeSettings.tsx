@@ -2,6 +2,7 @@
 import { useStore } from '../store'
 import { cardLabel, cardOrder, TOP } from '../homeCards'
 import type { Layout } from '../types'
+import { SpoilSwitch } from './Spoil'
 
 const NONE: Layout = { hide: [], order: [], sections: [] }
 
@@ -41,6 +42,8 @@ export function HomeSettings({ close }: { close: () => void }) {
           )
         })}
       </ul>
+      <h3>Résultats sportifs</h3>
+      <SpoilSwitch />
       <button type="button" className="primary" onClick={close}>Terminé</button>
       {(layout.hide.length > 0 || layout.order.length > 0) && <button type="button" className="link" onClick={() => set({ hide: [], order: [] }, 'Accueil remis comme au début')}>Remettre comme au début</button>}
     </div>

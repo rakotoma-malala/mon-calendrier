@@ -3,6 +3,8 @@ import { uid, useStore } from '../store'
 import type { Transaction, TxKind } from '../types'
 import { useBudget } from '../budget/budget'
 import { People } from './People'
+import type { Preset } from '../addActions'
+import { tripOn } from '../trips'
 import { shareOf } from '../budget/split'
 import { EXPENSE_CATEGORIES, euros, guessCategory, INCOME_SOURCES, parseAmount } from '../budget/logic'
 
@@ -19,10 +21,14 @@ export function TxForm({ initial, onSave, onCancel, onDelete }: { initial: Trans
   const [picked, setPicked] = useState(!!initial.label)
   const [shared, setShared] = useState(false)
   const [people, setPeople] = useState<string[]>([])
+  // Voyage en cours ce jour-là (ou celui de la ligne) : une nouvelle dépense y va toute seule, une ancienne garde son choix
+  const trip = data.trips.find((x) => x.id === t.trip) ?? tripOn(data.trips, t.date)
+  const [inTrip, setInTrip] = useState<boolean>()
+  const onTrip = t.kind === 'depense' && !!trip && (inTrip ?? (t.trip === trip.id || !initial.label))
   const parts = data.debts.filter((x) => x.txId === t.id), each = shareOf(parseAmount(amount), people.length)
-  const setLabel = (label: string) => setT((x) => ({ ...x, label, ...(picked ? {} : { category: guessCategory(label, x.kind, data.transactions) ?? cats(x.kind)[0] }) }))
+  const setLabel = (label: string) => setT((x) => ({ ...x, label, ...(picked ? {} : { category: guessCategory(label, x.kind, data.transactions) ?? (x.trip ? '✈️ Voyages' : cats(x.kind)[0]) }) }))
   return (
-    <form className="card form" onSubmit={(e) => { e.preventDefault(); const a = parseAmount(amount); if (a && t.label.trim()) onSave({ ...t, amount: a, label: t.label.trim() }, t.kind === 'depense' && shared ? people : []) }}>
+    <form className="card form" onSubmit={(e) => { e.preventDefault(); const a = parseAmount(amount); if (a && t.label.trim()) onSave({ ...t, amount: a, label: t.label.trim(), trip: onTrip ? trip!.id : undefined }, t.kind === 'depense' && shared ? people : []) }}>
       <div className="seg">
         {(['depense', 'revenu'] as const).map((k) => (
           <button type="button" key={k} className={t.kind === k ? 'on' : ''} onClick={() => set({ kind: k, category: (picked ? null : guessCategory(t.label, k, data.transactions)) ?? cats(k)[0] })}>{k === 'depense' ? '➖ Dépense' : '➕ Revenu'}</button>
@@ -35,6 +41,7 @@ export function TxForm({ initial, onSave, onCancel, onDelete }: { initial: Trans
       </select>
       <input type="date" value={t.date} onChange={(e) => e.target.value && set({ date: e.target.value })} />
       <input value={t.note ?? ''} onChange={(e) => set({ note: e.target.value || undefined })} placeholder="Note (facultatif)" />
+      {t.kind === 'depense' && trip && <label className="check"><input type="checkbox" checked={onTrip} onChange={(e) => setInTrip(e.target.checked)} /> 🧳 Voyage : {trip.name}</label>}
       {t.kind === 'depense' && (parts.length ? <p className="muted">🤝 Partagée : {parts.map((x) => `${x.who} ${euros(x.amount)}${x.settledAt ? ' (remboursé)' : ''}`).join(', ')}. Si tu changes le montant, les parts suivent.</p> : <>
         <label className="check"><input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} /> 🤝 Partagée avec quelqu’un</label>
         {shared && <People value={people} onChange={setPeople} />}
@@ -52,7 +59,13 @@ export function TxForm({ initial, onSave, onCancel, onDelete }: { initial: Trans
 
 
 /** Ajouter une dépense (ou un revenu) depuis n'importe où */
-export function QuickTx({ date, onDone }: { date: string; onDone: () => void }) {
+export function QuickTx({ date, preset, onDone }: { date: string; preset?: Preset; onDone: () => void }) {
   const { saveTx } = useBudget()
-  return <TxForm initial={newTx('depense', date)} onCancel={onDone} onSave={(t, people) => { saveTx(t, people); onDone() }} />
+  const { data } = useStore()
+  // Déjà rempli depuis « une phrase » : catégorie devinée comme si tu avais tapé le nom ici
+  const [initial] = useState(() => {
+    const t = newTx(preset?.income ? 'revenu' : 'depense', date)
+    return preset?.title ? { ...t, label: preset.title, amount: preset.amount ?? 0, category: guessCategory(preset.title, t.kind, data.transactions) ?? '📦 Autre', trip: preset.income ? undefined : tripOn(data.trips, date)?.id } : t
+  })
+  return <TxForm initial={initial} onCancel={onDone} onSave={(t, people) => { saveTx(t, people); onDone() }} />
 }

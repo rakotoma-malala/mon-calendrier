@@ -1,13 +1,14 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { AppData, SportEvent } from './types'
 import type { Show } from './episodes'
 import { today } from './dates'
 import { normalizeData } from './data'
-import { useReturn } from './clock'
+import { useHour, useReturn } from './clock'
 import { dataFile } from './dataFile'
 import { dataStorage, KEY } from './storage'
 import { undoOf } from './undo'
 import { sendFile } from './sendLink'
+import { veil } from './spoil'
 
 export const storage = dataStorage()
 export const uid = () => crypto.randomUUID()
@@ -18,7 +19,10 @@ interface Store {
   update: (fn: (d: AppData) => AppData, undoLabel?: string) => void
   /** Remplace tout (import, copie automatique) ; l'état actuel est gardé comme copie du jour */
   replace: (d: AppData) => void
+  /** Matchs, courses et sorties ciné, sans les résultats à cacher (mode sans spoil, `src/spoil.ts`) */
   sports: SportEvent[]
+  /** Avec tous les résultats : pour le défi envoyé aux potes, jamais pour l'écran */
+  rawSports: SportEvent[]
   sportsUpdatedAt?: string
   /** Programme des séries (vide sans série dans la liste) */
   shows: Show[]
@@ -30,7 +34,7 @@ const Ctx = createContext<Store | null>(null)
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [first] = useState(() => storage.load())
   const [data, setData] = useState<AppData>(first.data)
-  const [sports, setSports] = useState<SportEvent[]>([])
+  const [rawSports, setSports] = useState<SportEvent[]>([])
   const [sportsUpdatedAt, setUpdatedAt] = useState<string>()
   const [shows, setShows] = useState<Show[]>(NO_SHOWS)
   const [full, setFull] = useState(false)
@@ -52,6 +56,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
   }, [])
+
+  // Relu chaque heure : un match commencé devient secret, un résultat vieux de 7 jours se montre
+  const hour = useHour()
+  const sports = useMemo(() => veil(rawSports, data.spoil, new Date()), [rawSports, data.spoil, hour]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Demande au téléphone de ne pas effacer les données de l'app quand la place manque
   useEffect(() => { void navigator.storage?.persist?.().catch(() => {}) }, [])
@@ -83,7 +91,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const replace = useCallback((d: AppData) => { storage.keepCurrent(); setData(d) }, [])
 
   return (
-    <Ctx.Provider value={{ data, update, replace, sports, sportsUpdatedAt, shows: series ? shows : NO_SHOWS }}>
+    <Ctx.Provider value={{ data, update, replace, sports, rawSports, sportsUpdatedAt, shows: series ? shows : NO_SHOWS }}>
       {full && <p className="alert" role="alert">⚠️ Stockage du téléphone plein : tes derniers changements ne sont pas enregistrés. Exporte tes données (Sections › Sauvegarde) puis libère de la place.</p>}
       {recovered !== undefined && (
         <p className="alert" role="alert">⚠️ Tes données étaient illisibles. {recovered ? `Paddock a repris la copie automatique du ${recovered.split('-').reverse().join('/')}.` : 'Aucune copie automatique : importe ta dernière sauvegarde.'} <button className="link" onClick={() => setRecovered(undefined)}>OK</button></p>

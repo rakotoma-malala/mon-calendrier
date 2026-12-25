@@ -4,6 +4,7 @@
 // Un nouveau bouton = une ligne ici.
 // ---------------------------------------------------------------------------
 import type { ReactNode } from 'react'
+import type { Repeat } from './types'
 import { TaskForm } from './forms/TaskForm'
 import { LeaveRange } from './forms/LeaveRange'
 import { EventForm } from './forms/EventForm'
@@ -25,9 +26,11 @@ import { WeekSheet } from './forms/WeekSheet'
 import { HomeSettings } from './forms/HomeSettings'
 import { ToCalendar } from './forms/ToCalendar'
 import { MatchSheet } from './forms/MatchSheet'
+import { DiaryForm } from './forms/DiaryForm'
+import { FreeSheet } from './forms/FreeSheet'
 
 /** Valeurs proposées à l'ouverture (« On y va » d'un resto) */
-export interface Preset { title?: string; time?: string; /** Compte à rebours coché */ countdown?: boolean; /** Match à pronostiquer ou à montrer, ou élément d'agenda à envoyer à l'iPhone */ event?: string }
+export interface Preset { title?: string; time?: string; end?: string; allDay?: boolean; lastDay?: string; repeat?: Repeat; amount?: number; income?: boolean; /** Compte à rebours coché */ countdown?: boolean; /** Match à pronostiquer ou à montrer, ou élément d'agenda à envoyer à l'iPhone */ event?: string }
 export interface FormProps { date: string; setDate: (d: string) => void; close: () => void; preset?: Preset }
 interface AddAction {
   icon: string
@@ -39,10 +42,10 @@ interface AddAction {
 }
 
 export const ADD_ACTIONS = {
-  tache: { icon: '✓', label: 'Tâche', color: '#8d8d86', on: ['home', 'calendar'], form: ({ date, setDate, close }) => <TaskForm pickDate date={date} setDate={setDate} onDone={close} /> },
+  tache: { icon: '✓', label: 'Tâche', color: '#8d8d86', on: ['home', 'calendar'], form: ({ date, setDate, close, preset }) => <TaskForm pickDate preset={preset} date={date} setDate={setDate} onDone={close} /> },
   perso: { icon: '🙋', label: 'Perso', color: '#30a46c', on: ['home', 'calendar'], form: ({ date, close, preset }) => <EventForm editing={null} date={date} preset={preset} onDone={close} /> },
   conges: { icon: '🌴', label: 'Congé', color: '#f5a524', on: ['home', 'calendar'], form: ({ date, close }) => <><h2>🌴 Poser des congés</h2><LeaveRange date={date} onDone={close} /><Bridges short /></> },
-  depense: { icon: '💸', label: 'Dépense', color: '#0090ff', on: ['home'], form: ({ date, close }) => <QuickTx date={date} onDone={close} /> },
+  depense: { icon: '💸', label: 'Dépense', color: '#0090ff', on: ['home'], form: ({ date, close, preset }) => <QuickTx date={date} preset={preset} onDone={close} /> },
   parfum: { icon: '🌸', label: 'Parfum', color: '#d6409f', on: ['home'], form: ({ close }) => <><h2>🌸 Parfum du jour</h2><PerfumeOfDay onDone={close} /></> },
   plus: { icon: '＋', label: 'Plus', color: '#46a2b8', on: ['home'], form: () => <More /> },
   achat: { icon: '🛒', label: 'Courses', color: '#7cb518', on: [], form: () => <QuickShop /> },
@@ -53,10 +56,12 @@ export const ADD_ACTIONS = {
   papier: { icon: '📄', label: 'Papier', color: '#46a2b8', on: [], form: ({ close }) => <PaperForm onDone={close} /> },
   lieu: { icon: '🍽️', label: 'Lieu', color: '#ad7f58', on: [], form: ({ close }) => <PlaceForm onDone={close} /> },
   envie: { icon: '💭', label: 'Envie', color: '#46a2b8', on: [], form: ({ close }) => <WishForm onDone={close} /> },
-  valise: { icon: '🧳', label: 'Valise', color: '#46a2b8', on: [], form: ({ close }) => <TripForm onDone={close} /> },
+  valise: { icon: '🧳', label: 'Voyage', color: '#46a2b8', on: [], form: ({ close }) => <TripForm onDone={close} /> },
   compte: { icon: '⏱️', label: 'Compte à rebours', color: '#30a46c', on: [], form: ({ date, close }) => <><h2>⏱️ Compte à rebours</h2><EventForm editing={null} date={date} preset={{ countdown: true }} onDone={close} /></> },
   billet: { icon: '🎟️', label: 'Billet', color: '#46a2b8', on: [], form: ({ close }) => <TicketForm onDone={close} /> },
   sondage: { icon: '🗳️', label: 'Sondage', color: '#30a46c', on: [], form: () => <PollForm /> },
+  mot: { icon: '📝', label: 'Mot du jour', color: '#46a2b8', on: [], form: ({ close }) => <DiaryForm onDone={close} /> },
+  libre: { icon: '💬', label: 'Libre quand ?', color: '#30a46c', on: [], form: () => <FreeSheet /> },
   semaine: { icon: '🗓️', label: 'Ma semaine', color: '#8e4ec6', on: [], form: ({ close }) => <WeekSheet onDone={close} /> },
   prono: { icon: '🔮', label: 'Prono', color: '#8e4ec6', on: [], form: ({ close, preset }) => <PredictForm id={preset?.event} onDone={close} /> },
   soir: { icon: '🎲', label: 'Ce soir', color: '#8e4ec6', on: [], form: ({ close }) => <Tonight onDone={close} /> },

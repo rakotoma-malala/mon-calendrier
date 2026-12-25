@@ -10,8 +10,9 @@ const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
 
 const rows = (d: AppData, sports: SportEvent[]): (Found & { more?: string })[] => [
   ...findable(d),
+  ...Object.entries(d.diary).map(([day, text]) => ({ id: `mot-${day}`, section: 'pense' as const, sub: 'journal', title: `📝 ${text}`, detail: 'Mot du jour', date: day })),
   ...d.work.meetings.map((m) => ({ id: m.id, section: 'travail' as const, title: `👥 ${m.title}`, detail: 'Réunion récurrente' })),
-  ...buildAgenda({ sports }).items.map((i) => ({ id: i.id, kind: i.kind, section: i.section, title: i.title, detail: i.detail, date: i.start })),
+  ...buildAgenda({ sports }).items.map((i) => ({ id: i.id, kind: i.kind, section: i.section, title: i.title, detail: i.detail, date: i.start, ...(i.veiled ? { veiled: i.veiled } : {}) })),
 ]
 
 /** Résultats, les plus proches d'abord : titre qui commence par la recherche, puis date la plus proche de `now` */

@@ -5,7 +5,9 @@ import { Empty, ItemRow } from '../components'
 import { dayLabel } from '../dates'
 import Lineup from './Lineup'
 import { FootStats, MotoStats } from './Stats'
-import { useLivePsg } from '../useLivePsg'
+import { useLive } from '../useLive'
+import { liveEvents } from '../special'
+import { RevealAll, SpoilGate, SpoilSwitch } from '../forms/Spoil'
 import { Pronos } from './Pronos'
 import { useItemEditor } from '../ItemEditor'
 import { ToCalendarLink } from '../forms/ToCalendar'
@@ -15,14 +17,18 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
   const [tag, setTag] = useState('all')
   const [open, setOpen] = useState<string | null>(null)
   const [view, setView] = useState<'matchs' | 'classements' | 'coupes' | 'psg' | 'actus'>('matchs')
-  const { event: liveEv, live } = useLivePsg()
+  const liveEv = section === 'esport' ? undefined : liveEvents(sports.filter((s) => s.section === section), new Date())[0]
+  const { match: live, race } = useLive(liveEv)
   /** Pas encore de résultat dans les données du matin : celui du direct */
   const liveScore = (id: string) => (liveEv?.id === id && live && (live.state === 'in' || live.state === 'post') ? `${live.home.score}–${live.away.score}` : undefined)
-  const { create } = useItemEditor()
+  /** « 🔴 Tour 23 : Verstappen, Piastri, Norris » */
+  const liveRace = (id: string) => (liveEv?.id === id && race?.rows.length && (race.state === 'in' || race.state === 'post') ? `${race.state === 'in' ? `🔴 ${race.lap ? `Tour ${race.lap}` : 'En direct'}` : '🏁 Arrivée'} : ${race.rows.slice(0, 3).map((r) => r.short).join(', ')}` : undefined)
+  const { create, tap } = useItemEditor()
   const toPhone = (i: { id: string; start: string }) => new Date(i.start) > new Date() && <ToCalendarLink onClick={() => create('iphone', undefined, { event: i.id })} />
   const byId = new Map(sports.map((s) => [s.id, s]))
   const row = (i: (typeof items)[number]) => {
     const ev = byId.get(i.id)
+    if (i.veiled) return <ItemRow key={i.id} dated item={i} onClick={tap(i)} />
     // Autant de maps que la somme du score (les vieilles données Valorant contenaient aussi les stats des joueurs)
     const sc = ev?.result?.match(/^(\d+)–(\d+)$/)
     // Un score s'affiche en grand à part ; « P1 Russell » reste dans le détail
@@ -52,7 +58,7 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
       </div>
     ) : (
       <div key={i.id}>
-        <ItemRow dated score={sc ? ev?.result : undefined} item={{ ...i, detail }} onClick={toPhone(i) ? () => setOpen(open === i.id ? null : i.id) : undefined} />
+        <ItemRow dated score={sc ? ev?.result : undefined} item={{ ...i, detail: [detail, liveRace(i.id)].filter(Boolean).join(' · ') }} onClick={toPhone(i) ? () => setOpen(open === i.id ? null : i.id) : undefined} />
         {open === i.id && toPhone(i)}
       </div>
     )
@@ -76,7 +82,7 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
   if (view !== 'matchs') return (
     <>
       {tabs}
-      {section === 'moto' ? <MotoStats /> : <FootStats view={view} />}
+      <SpoilGate key={view} section={section}>{section === 'moto' ? <MotoStats /> : <FootStats view={view} />}</SpoilGate>
     </>
   )
 
@@ -96,6 +102,8 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
       <h2 className="day">À venir</h2>
       {upcoming.length ? <ul className="list">{upcoming.map(row)}</ul> : <Empty>Aucun événement à venir.</Empty>}
       <h2 className="day">Résultats</h2>
+      <SpoilSwitch />
+      <RevealAll ids={past.filter((i) => i.veiled).map((i) => i.id)} />
       {past.length ? <ul className="list">{past.map(row)}</ul> : <Empty>Pas encore de résultats.</Empty>}
       {sportsUpdatedAt && <p className="muted">Mis à jour : {dayLabel(new Date(sportsUpdatedAt))}</p>}
     </>

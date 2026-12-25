@@ -1,4 +1,4 @@
-// Envoyer un lien, une image ou un fichier : feuille de partage de l'iPhone, sinon copie ou téléchargement.
+// Envoyer un lien, un message, une image ou un fichier : feuille de partage de l'iPhone, sinon copie ou téléchargement.
 
 /** Ce qui s'est passé, à afficher (« Lien copié ») ; undefined si la feuille de partage a été refermée */
 export async function sendLink(url: string, title: string): Promise<string | undefined> {
@@ -6,6 +6,18 @@ export async function sendLink(url: string, title: string): Promise<string | und
     if (navigator.share) { await navigator.share({ url, title }); return 'Lien envoyé' }
     await navigator.clipboard.writeText(url)
     return 'Lien copié'
+  } catch (e) {
+    if ((e as Error).name === 'AbortError') return undefined
+    throw e
+  }
+}
+
+/** Un message à coller dans une conversation */
+export async function sendText(text: string): Promise<string | undefined> {
+  try {
+    if (navigator.share) { await navigator.share({ text }); return 'Message envoyé' }
+    await navigator.clipboard.writeText(text)
+    return 'Message copié'
   } catch (e) {
     if ((e as Error).name === 'AbortError') return undefined
     throw e

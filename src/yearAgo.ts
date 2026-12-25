@@ -20,6 +20,7 @@ export function factsOf(d: AppData, day: string): Memory[] {
   const dishes = dishesOn(d.menu, d.dishes, day).map((x) => x.name)
   const compliments = d.compliments[day] ?? 0
   return [
+    ...(d.diary[day] ? [{ icon: '📝', text: `« ${d.diary[day]} »` }] : []),
     ...(trip ? [{ icon: '🧳', text: `En voyage : ${trip.name}` }] : []),
     ...expandRepeats(d.events, day, day).filter((e) => e.section === 'sorties' && !(e.repeat === 'an' && e.allDay) && on(e.start)).map((e) => ({ icon: '📍', text: e.title })),
     ...d.places.filter((p) => p.status === 'fait' && p.doneAt === day).map((p) => ({ icon: '🍽️', text: `Tu testais ${p.name}${p.rating ? ` ${'★'.repeat(p.rating)}` : ''}` })),

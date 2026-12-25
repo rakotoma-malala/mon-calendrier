@@ -3,6 +3,7 @@ import { useStore } from '../store'
 import { useShare } from '../ShareProvider'
 import { today } from '../dates'
 import { duelRanking } from '../duel'
+import { isSecret } from '../spoil'
 import { shareUrl } from '../share'
 import { backend } from '../shareClient'
 import { sendLink } from '../sendLink'
@@ -33,8 +34,11 @@ function Launch() {
 
 function Duel({ id }: { id: string }) {
   const share = useShare()
-  const { value: view, error } = useRemote(() => backend.duel(id, ''), share.lastSync)
+  const { data } = useStore()
+  const { value: got, error } = useRemote(() => backend.duel(id, ''), share.lastSync)
   const { busy, msg, run } = useSend()
+  // Mode sans spoil : un match pas encore vu ne compte pas dans le classement affiché
+  const view = got && { ...got, matches: got.matches.map((m) => (isSecret(data.spoil, m, new Date()) ? { ...m, result: null } : m)) }
   const next = view?.matches.find((m) => new Date(m.start) > new Date()), rows = view ? duelRanking(view, share.nickname) : []
   const note = msg ?? (share.duelError && `⚠️ ${share.duelError}`)
   return (

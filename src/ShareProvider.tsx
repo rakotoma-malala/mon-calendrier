@@ -32,7 +32,7 @@ interface ShareState extends ShareView {
 const Ctx = createContext<ShareState | null>(null)
 
 export function ShareProvider({ children }: { children: ReactNode }) {
-  const { data, update, sports } = useStore()
+  const { data, update, rawSports: sports } = useStore()
   const agenda = useAgenda()
   const { share } = data
   const [view, setView] = useState<ShareView>({ requests: [] })
