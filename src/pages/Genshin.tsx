@@ -81,7 +81,7 @@ export default function Genshin({ back }: { back: () => void }) {
         {acc && !acc.error && acc.uid === g.uid ? (
           <p className="muted">
             {acc.nickname} · Rang d’aventure {acc.adventureRank} · Niveau du monde {acc.worldLevel}
-            {acc.abyss && <> · Abysses {acc.abyss}</>}<br />Mis à jour : {dayLabel(new Date(acc.updatedAt))}
+            {acc.abyss && <> · Abysses {acc.abyss}</>}<br />Mis à jour le {dayLabel(new Date(acc.updatedAt))}
           </p>
         ) : (
           <p className="muted">

@@ -59,7 +59,7 @@ describe('accueil', () => {
     expect(radioLines(ctx({ ...match, left: 1, total: 1 })).join(' ')).not.toMatch(/Lens|21:00/)
     expect(radioLine(ctx({ ...match, hour: 22 }))).toMatch(/coup de sifflet/)
     expect(radioLine(ctx({ ...match, birthdays: ['Anniversaire Léa'] }))).toMatch(/Anniversaire Léa/)
-    expect(radioLines(ctx({ left: 4, total: 4 }))[0]).toBe('Box, box. 4 trucs aujourd\'hui, on gère les pneus.')
+    expect(radioLines(ctx({ left: 4, total: 4 }))[0]).toBe('Box, box. 4 trucs aujourd’hui, on gère les pneus.')
     expect(radioLines(ctx({ left: 4, total: 5 }))[0]).toMatch(/Encore 4/)
     const all = radioLines(ctx({ tasks: { todo: 3, done: 0 } }))
     expect(new Set(all.map((_, i) => radioLine(ctx({ tasks: { todo: 3, done: 0 } }), i))).size).toBe(all.length)

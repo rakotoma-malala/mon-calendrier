@@ -53,7 +53,7 @@ function RecForm({ initial, onSave, onCancel, onDelete }: { initial: Recurring; 
       ) : (
         <>
           <label className="muted">Première échéance <input type="date" value={r.start} onChange={(e) => e.target.value && set({ start: e.target.value })} /></label>
-          <label className="muted">Jusqu'au (facultatif) <input type="date" value={r.end ?? ''} onChange={(e) => set({ end: e.target.value || undefined })} /></label>
+          <label className="muted">Jusqu’au (facultatif) <input type="date" value={r.end ?? ''} onChange={(e) => set({ end: e.target.value || undefined })} /></label>
         </>
       )}
       <div className="row">

@@ -19,7 +19,7 @@ export default function Lineup({ start }: { start: string }) {
         if (stop) return
         if (teams.length) return setState({ teams })
         const mins = Math.round((kickoff - Date.now()) / 60e3)
-        setState({ msg: mins > 70 ? `Les compos sortent environ 1 h avant le coup d'envoi (dans ${mins > 120 ? `${Math.round(mins / 60)} h` : `${mins} min`}).` : 'Compos pas encore publiées, je réessaie toutes les 2 minutes…' })
+        setState({ msg: mins > 70 ? `Les compos sortent environ 1 h avant le coup d’envoi (dans ${mins > 120 ? `${Math.round(mins / 60)} h` : `${mins} min`}).` : 'Compos pas encore publiées, je réessaie toutes les 2 minutes…' })
       } catch {
         if (!stop) setState({ msg: 'Compos indisponibles (source injoignable). Réessaie plus tard.' })
       }

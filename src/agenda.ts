@@ -168,7 +168,7 @@ export function buildAgenda({ events = [], sports = [], tasks = [], extra = [], 
     // Événement sur plusieurs jours avec heures : le dernier jour, il occupe la frise de minuit à sa fin
     // (ex. « Journée Strasbourg » jusqu'au 23 à 18:00) ; les jours entiers du milieu restent « toute la journée ».
     const endsHere = (i: AgendaItem) => !i.allDay && !!i.end && dayOfIso(i.start) < key && dayOfIso(i.end) === key && new Date(i.end).getHours() + new Date(i.end).getMinutes() > 0
-    const clipped = rest.map((i) => (endsHere(i) ? { ...i, start: `${key}T00:00`, detail: detailOf({ ...i.bits, until: `jusqu'à ${fmtT(i.end!)}` }, ['when', 'leave']) } : i))
+    const clipped = rest.map((i) => (endsHere(i) ? { ...i, start: `${key}T00:00`, detail: detailOf({ ...i.bits, until: `jusqu’à ${fmtT(i.end!)}` }, ['when', 'leave']) } : i))
     const allDay = clipped.filter((i) => i.allDay || dayOfIso(i.start) !== key)
     const timed = clipped.filter((i) => !allDay.includes(i))
     return { allDay, timed, presence: timed.filter((i) => i.kind === 'presence'), events: timed.filter((i) => i.kind !== 'presence'), cinema, all: [...allDay, ...timed, ...cinema] }

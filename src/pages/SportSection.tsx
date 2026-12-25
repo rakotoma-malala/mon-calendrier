@@ -114,7 +114,7 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
       <SpoilSwitch short />
       <RevealAll ids={past.filter((i) => i.veiled).map((i) => i.id)} />
       {past.length ? <ul className="list">{past.map(row)}</ul> : <Empty>Pas encore de résultats.</Empty>}
-      <p className="muted">Mis à jour : {dayLabel(new Date(sportsUpdatedAt))}</p>
+      <p className="muted">Mis à jour le {dayLabel(new Date(sportsUpdatedAt))}</p>
     </>
   )
 }

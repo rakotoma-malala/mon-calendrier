@@ -45,7 +45,7 @@ export function MeetingForm({ meetingId, date, onDone }: { meetingId: string; da
       <button type="button" onClick={() => change(withException({ cancelled: true }))}>🚫 Pas de réunion ce jour-là</button>
       <button type="button" onClick={() => change((y) => ({ ...withException(null)(y), ...fields }))}>Appliquer à toutes les fois</button>
       <div className="row">
-        {x && <button type="button" className="link" onClick={() => change(withException(null))}>Rétablir comme d'habitude</button>}
+        {x && <button type="button" className="link" onClick={() => change(withException(null))}>Rétablir comme d’habitude</button>}
         <button type="button" className="link" onClick={onDone}>Annuler</button>
       </div>
     </form>

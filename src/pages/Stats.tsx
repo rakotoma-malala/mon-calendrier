@@ -25,14 +25,14 @@ function Chips<T extends string>({ value, set, options }: { value: T; set: (v: T
 }
 
 function Ranking({ rows, sub }: { rows?: Row[]; sub?: (r: Row) => ReactNode }) {
-  if (!rows?.length) return <Empty>Classement indisponible pour l'instant.</Empty>
+  if (!rows?.length) return <Empty>Classement indisponible pour l’instant.</Empty>
   return (
     <ol className="rank">
       {rows.map((r) => (
         <li key={`${r.pos}${r.name}`}>
           <span className="rank-pos">{r.pos}</span>
           <span className="grow rank-name">{r.name}{sub?.(r) && <small className="muted">{sub(r)}</small>}</span>
-          <strong>{r.pts} pts</strong>
+          <strong>{r.pts} pt{r.pts >= 2 ? 's' : ''}</strong>
         </li>
       ))}
     </ol>
@@ -42,7 +42,7 @@ function Ranking({ rows, sub }: { rows?: Row[]; sub?: (r: Row) => ReactNode }) {
 const isPsg = (t?: string) => !!t && /paris saint|^psg$/i.test(t)
 
 function Table({ rows }: { rows?: TableRow[] }) {
-  if (!rows?.length) return <Empty>Classement indisponible pour l'instant.</Empty>
+  if (!rows?.length) return <Empty>Classement indisponible pour l’instant.</Empty>
   let lastNote: string | undefined
   return (
     <table className="standings">
@@ -95,7 +95,7 @@ function Tree({ rounds, empty }: { rounds?: Round[]; empty: string }) {
 
 const ago = (iso: string) => {
   const h = Math.round((Date.now() - new Date(iso).getTime()) / 3600e3)
-  return h < 1 ? "à l'instant" : h < 24 ? `il y a ${h} h` : `il y a ${Math.round(h / 24)} j`
+  return h < 1 ? "à l’instant" : h < 24 ? `il y a ${h} h` : `il y a ${Math.round(h / 24)} j`
 }
 
 function Updated({ s }: { s: Stats }) {
@@ -144,7 +144,7 @@ export function FootStats({ view }: { view: 'classements' | 'coupes' | 'psg' | '
     <>
       <Chips value={c} set={setC} options={[['ldc', 'Ligue des champions'], ['cdf', 'Coupe de France']]} />
       {c === 'ldc'
-        ? <Tree rounds={f.ldcTree} empty="La phase à élimination directe commence en février (barrages), l'arbre s'affichera alors." />
+        ? <Tree rounds={f.ldcTree} empty="La phase à élimination directe commence en février (barrages), l’arbre s’affichera alors." />
         : <Tree rounds={f.cdf} empty="Pas encore de tirage pour les 32es de finale." />}
       <Updated s={s} />
     </>
@@ -198,5 +198,5 @@ export function FootStats({ view }: { view: 'classements' | 'coupes' | 'psg' | '
       </ul>
       <Updated s={s} />
     </>
-  ) : <Empty>Pas d'actus pour l'instant.</Empty>
+  ) : <Empty>Pas d’actus pour l’instant.</Empty>
 }

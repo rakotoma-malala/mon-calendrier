@@ -29,7 +29,7 @@ export function requestHeadline(name: string, motif: string) {
 export const pick = <T,>(list: readonly T[], rnd = Math.random) => list[Math.floor(rnd() * list.length)]
 
 export const LINES = {
-  title: (n: string) => [`L'agenda de ${n}`, `Le planning ultra-secret de ${n}`, `Les dispos de ${n} (rares, profites-en)`, `${n} Racing · calendrier officiel`, `Booker ${n}, mode d'emploi`],
+  title: (n: string) => [`L’agenda de ${n}`, `Le planning ultra-secret de ${n}`, `Les dispos de ${n} (rares, profites-en)`, `${n} Racing · calendrier officiel`, `Booker ${n}, mode d’emploi`],
   intro: [
     'Touche un jour, choisis un créneau, et croise les doigts.',
     'Les créneaux libres partent plus vite que les places au Parc ⭐⭐',
@@ -43,14 +43,14 @@ export const LINES = {
   freeDay: ['libre toute la journée ✨', 'journée vide, fonce', 'rien de prévu (suspect)', 'grand soleil sur le planning'],
   form: (n: string) => [`On voit ${n} quand ?`, `Book ${n}`, `Un créneau avec ${n}`, `Réserver ${n} (sans frais de dossier)`],
   send: ['Envoyer 🚀', 'Go 🏁', 'Proposer ✌️', 'Lancer la demande 🎯'],
-  sent: (n: string) => [`Demande envoyée ✅ ${n} va regarder ça.`, 'Envoyé ! Reste à attendre le verdict des commissaires 🏁', `C'est parti. ${n} répond quand ${n} répond 😌`, 'Demande déposée. Tu verras ici si c\'est validé.'],
+  sent: (n: string) => [`Demande envoyée ✅ ${n} va regarder ça.`, 'Envoyé ! Reste à attendre le verdict des commissaires 🏁', `C’est parti. ${n} répond quand ${n} répond 😌`, 'Demande déposée. Tu verras ici si c’est validé.'],
   atWork: (nick: string, from: string, to: string) => [`💼 ${nick} est au taf de ${from} à ${to}… mais fait sûrement rien. Tente un appel 📞`, `💼 Officiellement au travail de ${from} à ${to}. Officieusement ? Appelle, tu verras 📞`, `💼 ${from}–${to} : « réunion importante » (lire : scroll sur le téléphone). Un appel passe crème 📞`],
-  busy: ['Occupé sur ce créneau. Essaie un autre, la persévérance paie.', 'Créneau déjà pris, désolé chef.', 'Ça bloque ici : change d\'horaire.'],
-  pending: ['Quelqu\'un est déjà sur le coup, mais tu peux tenter ta chance.', 'Créneau déjà demandé : il y a de la concurrence 👀'],
+  busy: ['Occupé sur ce créneau. Essaie un autre, la persévérance paie.', 'Créneau déjà pris, désolé chef.', 'Ça bloque ici : change d’horaire.'],
+  pending: ['Quelqu’un est déjà sur le coup, mais tu peux tenter ta chance.', 'Créneau déjà demandé : il y a de la concurrence 👀'],
   maybe: [
-    '⚠️ Créneau « peut-être » : il y a un truc de prévu, mais rien n\'est sûr. Peut être annulé à tout moment, à tes risques et périls.',
-    '⚠️ Attention, zone d\'imprévisibilité : un plan est peut-être déjà calé… ou pas. Réservation à tes risques et périls.',
-    '⚠️ Créneau instable : niveau de fiabilité d\'une météo bretonne. Ça peut sauter à tout moment.',
+    '⚠️ Créneau « peut-être » : il y a un truc de prévu, mais rien n’est sûr. Peut être annulé à tout moment, à tes risques et périls.',
+    '⚠️ Attention, zone d’imprévisibilité : un plan est peut-être déjà calé… ou pas. Réservation à tes risques et périls.',
+    '⚠️ Créneau instable : niveau de fiabilité d’une météo bretonne. Ça peut sauter à tout moment.',
     '⚠️ Peut-être libre, peut-être pas. Même moi je ne sais pas. Tu tentes à tes risques et périls.',
   ],
   invalid: ['Une heure de fin après le début, dans le futur. La machine à remonter le temps est en panne.'],
@@ -67,7 +67,7 @@ export const LINES = {
 
 export const STATUS_FUN = {
   pending: '⏳ en délibération',
-  accepted: '✅ validé, let\'s go',
+  accepted: '✅ validé, let’s go',
   refused: '😴 flemme (désolé)',
   cancelled: '🚫 annulé',
   withdrawn: '↩️ retirée',
@@ -78,7 +78,7 @@ export const nb = (t: string) => t.replace(/ ([:;!?»])/g, '\u00a0$1').replace(/
 
 /** Une passion de la maison citée par la personne */
 const FANS: [RegExp, string][] = [
-  [/\bpsg\b|paris/, 'Ici c\'est Paris ⭐⭐'],
+  [/\bpsg\b|paris/, 'Ici c’est Paris ⭐⭐'],
   [/\bkc\b|karmine/, 'KCORP KCORP KCORP 💙'],
   [/gentlemates|\bm8\b/, 'Gentlemates gang 🎩'],
   [/\bf1\b|verstappen|hamilton|leclerc/, 'Lights out and away we go 🏎️'],
@@ -93,11 +93,11 @@ export function tease(p: { name: string; message?: string; start?: Date; sameWee
   if (fan) return fan
   if (p.start) {
     const h = p.start.getHours()
-    if (h >= 1 && h < 6) return 'À cette heure-là ? T\'es sérieux ? 🦉'
+    if (h >= 1 && h < 6) return 'À cette heure-là ? T’es sérieux ? 🦉'
     if (h < 8 || (h === 8 && p.start.getMinutes() === 0)) return 'Aussi tôt ? Respect, ou inquiétude.'
-    if (p.start.getDay() === 1 && h < 12) return 'Un lundi matin ? T\'es un monstre.'
+    if (p.start.getDay() === 1 && h < 12) return 'Un lundi matin ? T’es un monstre.'
   }
-  if ((p.sameWeek ?? 0) >= 2) return `${p.sameWeek! + 1}e demande cette semaine, quelqu'un est accro 😏`
+  if ((p.sameWeek ?? 0) >= 2) return `${p.sameWeek! + 1}e demande cette semaine, quelqu’un est accro 😏`
   return null
 }
 
@@ -132,11 +132,11 @@ export function raceNote(events: FollowedEvent[], key: string, nick: string): st
   if (!day.length) return null
   const h = (e: FollowedEvent) => (e.noTime ? 'ce jour-là' : `à ${new Date(e.start).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`)
   const name = (e: FollowedEvent) => (e.section === 'foot' ? '⚽ PSG' : e.section === 'moto' ? `🏎️ ${e.tag ?? 'Course'}` : `🎮 ${e.tag ?? 'Esport'}`)
-  if (day.length > 1) return `${day.map((e) => `${name(e)} ${h(e)}`).join(', puis ')} : grosse journée d'écran pour ${nick}, prévois l'ambiance`
+  if (day.length > 1) return `${day.map((e) => `${name(e)} ${h(e)}`).join(', puis ')} : grosse journée d’écran pour ${nick}, prévois l’ambiance`
   const e = day[0]
   if (e.section === 'foot') return `⚽ Match du PSG ${h(e)} : ${nick} sera devant sa télé, ⭐⭐ oblige`
-  if (e.section === 'moto') return `🏎️ ${e.tag ?? 'Course'} ${h(e)} : ${nick} est peut-être scotché·e à l'écran`
-  return `🎮 ${e.tag ?? 'Esport'} ${h(e)} : ${nick} supporte ses joueurs, prévois l'ambiance`
+  if (e.section === 'moto') return `🏎️ ${e.tag ?? 'Course'} ${h(e)} : ${nick} est peut-être scotché·e à l’écran`
+  return `🎮 ${e.tag ?? 'Esport'} ${h(e)} : ${nick} supporte ses joueurs, prévois l’ambiance`
 }
 
 /** Accueil selon le moment, le prénom retenu et les RDV déjà validés */
@@ -144,9 +144,9 @@ export function greeting(now: Date, nick: string, name: string, accepted: number
   const h = now.getHours(), wd = now.getDay()
   const who = name ? ` ${name}` : ''
   if (accepted >= 3 && name) return `Re${who} 👋 Encore toi ? ${nick} va finir par te facturer 😏`
-  if (h >= 22 || h < 5) return `Bonsoir l'oiseau de nuit${who} 🦉`
+  if (h >= 22 || h < 5) return `Bonsoir l’oiseau de nuit${who} 🦉`
   if (wd === 1 && h < 12) return `Bon courage pour ce lundi${who} ☕`
-  if (wd === 5) return `Vendredi${who} ! Ça sent l'apéro 🍻`
+  if (wd === 5) return `Vendredi${who} ! Ça sent l’apéro 🍻`
   if (wd === 0 || wd === 6) return `Bon week-end${who} 😎`
   if (h < 12) return `Bonjour${who} ☀️`
   return name ? `Re${who} 👋` : 'Salut toi 👋'
@@ -168,7 +168,7 @@ export const MASCOT: Record<Mood, string> = { idle: '🙂', free: '🤩', busy: 
 export function dateEgg(key: string | undefined, name: string, nick: string): string | null {
   if (name.trim().toLowerCase() === nick.toLowerCase()) return 'Tu te prends pour qui ? 😂'
   const md = key?.slice(5)
-  if (md === '04-26') return `🎂 C'est l'anniversaire de ${nick} ! Le cadeau est obligatoire.`
+  if (md === '04-26') return `🎂 C’est l’anniversaire de ${nick} ! Le cadeau est obligatoire.`
   if (md === '12-25') return 'Le Père Noël a la priorité ce jour-là 🎅'
   if (md === '12-24') return 'Réveillon : prévois la bûche 🎄'
   if (md === '01-01') return 'Le 1er janvier ? Courage pour la gueule de bois 🥴'
@@ -193,7 +193,7 @@ export function wordEgg(text: string, nick: string): { id: SecretId; msg: string
   if (/je t'?aime|jtm|je t’aime/.test(t)) return { id: 'amour', msg: `${nick} rougit 😳`, rain: '💖' }
   if (/\bvroum|\bdrs\b/.test(t)) return { id: 'vroum', msg: 'DRS ouvert, mode GP activé 🏎️💨', rain: '🏁', gp: true }
   if (/siu+\b/.test(t)) return { id: 'siu', msg: 'SIUUUU 🐐', rain: '⚽' }
-  if (/kebab|tacos|sushi/.test(t)) return { id: 'faim', msg: 'Bonne idée, ça c\'est un vrai motif 🤤' }
+  if (/kebab|tacos|sushi/.test(t)) return { id: 'faim', msg: 'Bonne idée, ça c’est un vrai motif 🤤' }
   if (/flemme/.test(t)) return { id: 'flemme', msg: 'Toi aussi ? On est pareils 😴' }
   return null
 }
@@ -218,7 +218,7 @@ export function habit(lastStart: string | undefined, start: Date | undefined): s
   if (!lastStart || !start) return null
   const l = new Date(lastStart)
   return l.getHours() === start.getHours() && l.getMinutes() === start.getMinutes()
-    ? `Encore ${start.getHours()}h ? T'es un être d'habitudes 😏` : null
+    ? `Encore ${start.getHours()}h ? T’es un être d’habitudes 😏` : null
 }
 
 /** Humeurs de la mascotte (appui long) ; licorne 1 fois sur 50 */

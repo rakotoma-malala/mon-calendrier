@@ -62,7 +62,7 @@ export default function Dispo({ id }: { id: string }) {
     if (fresh.some((r) => r.status === 'accepted')) { party('🎊'); flash('party'); setAnswer(`${nick} a dit oui 🎉 Tu peux te préparer.`) }
     else if (fresh.length) setAnswer(`${nick} a dit flemme, mais avec amour 💔`)
   }, [value])
-  useEffect(() => { document.title = `L'agenda de ${nick}` }, [nick])
+  useEffect(() => { document.title = `L’agenda de ${nick}` }, [nick])
   if (value === null || (error && !value)) return (
     <main className="dispo-wait">
       <Lights out />
@@ -135,7 +135,7 @@ export default function Dispo({ id }: { id: string }) {
           {state === 'pending' && <small className="muted">{line(LINES.pending)}</small>}
           {state === 'maybe' && <p className="dispo-maybe">{line(LINES.maybe)}</p>}
           {!valid && <small className="muted">{LINES.invalid[0]}</small>}
-          <label>C'est qui ? <input required maxLength={60} autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" value={name} onChange={(ev) => setName(ev.target.value)} placeholder="Ton prénom, ton blaze…" /></label>
+          <label>C’est qui ? <input required maxLength={60} autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" value={name} onChange={(ev) => setName(ev.target.value)} placeholder="Ton prénom, ton blaze…" /></label>
           <span className="ask">On fait quoi ? <small className="muted">(facultatif)</small></span>
           <div className="acts">
             {ACTIVITIES.map((a) => {
@@ -162,7 +162,7 @@ export default function Dispo({ id }: { id: string }) {
       </Pass>
       {answer && <p className="card answer">{answer}</p>}
       {topEgg && <p className="card">{topEgg}</p>}
-      {todayRace && sel !== today && <p className="dispo-info">Aujourd'hui · {todayRace}</p>}
+      {todayRace && sel !== today && <p className="dispo-info">Aujourd’hui · {todayRace}</p>}
       <div className="dispo-strip">
         {days.map((k) => {
           const d = keyToDate(k)

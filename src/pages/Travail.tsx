@@ -52,7 +52,7 @@ function Counters() {
           <label>Acquis par mois {num(w.cp.perMonth, (n) => set((x) => ({ ...x, cp: { ...x.cp, perMonth: n } })))}</label>
           <label>RTT acquis par mois {num(w.rtt.perMonth, (n) => set((x) => ({ ...x, rtt: { ...x.rtt, perMonth: n } })))}</label>
           <label>RTT déjà pris cette année {num(w.rtt.taken, (n) => set((x) => ({ ...x, rtt: { ...x.rtt, taken: n } })))} au <input type="date" value={w.rtt.baseDate} onChange={(e) => e.target.value && set((x) => ({ ...x, rtt: { ...x.rtt, baseDate: e.target.value } }))} /></label>
-          <small className="muted">Les jours marqués Congé / RTT après ces dates sont décomptés automatiquement ; congés s'ajoutent le 1er de chaque mois (mois écoulé), RTT au début de chaque mois et repartent de zéro en janvier.</small>
+          <small className="muted">Les jours marqués Congé / RTT après ces dates sont décomptés automatiquement ; congés s’ajoutent le 1er de chaque mois (mois écoulé), RTT au début de chaque mois et repartent de zéro en janvier.</small>
         </div>
       )}
     </div>
@@ -66,7 +66,7 @@ function RuleForm({ initial, onSave, onCancel, onDelete }: { initial: Rule; onSa
   const put = (p: Partial<Rule>) => setR((x) => ({ ...x, ...p }))
   return (
     <form className="card form" onSubmit={(e) => { e.preventDefault(); if (r.title.trim()) onSave({ ...r, title: r.title.trim(), end: r.end || undefined }) }}>
-      <Field label="Titre"><input value={r.title} autoFocus onChange={(e) => put({ title: e.target.value })} placeholder="Ex. Point d'équipe" /></Field>
+      <Field label="Titre"><input value={r.title} autoFocus onChange={(e) => put({ title: e.target.value })} placeholder="Ex. Point d’équipe" /></Field>
       <div className="row">
         <select aria-label="Se répète" value={r.nth ?? ''} onChange={(e) => put({ nth: e.target.value ? +e.target.value : undefined })}>{Object.entries(NTH).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
         <select aria-label="Jour" value={r.weekday} onChange={(e) => put({ weekday: +e.target.value })}>{[1, 2, 3, 4, 5].map((d) => <option key={d} value={d}>{WEEKDAYS[d]}</option>)}</select>

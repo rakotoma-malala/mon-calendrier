@@ -78,7 +78,7 @@ describe('note des matchs du jour', () => {
       { section: 'foot', title: 'Saint-Pierre Milizac – Paris Saint-Germain', start: new Date('2026-12-19T21:00').toISOString() },
       { section: 'esport', title: 'Gentle Mates – Team Liquid', tag: 'Valorant', start: new Date('2026-12-19T17:00').toISOString() },
     ] as never
-    expect(raceNote(ev, '2026-12-19', 'Mololo')).toBe("🎮 Valorant à 17:00, puis ⚽ PSG à 21:00 : grosse journée d'écran pour Mololo, prévois l'ambiance")
+    expect(raceNote(ev, '2026-12-19', 'Mololo')).toBe("🎮 Valorant à 17:00, puis ⚽ PSG à 21:00 : grosse journée d’écran pour Mololo, prévois l’ambiance")
   })
 })
 

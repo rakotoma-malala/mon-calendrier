@@ -101,7 +101,7 @@ export default function Jeux() {
           {list.map((g) => <Fiche key={g.id} g={g} />)}
         </ul>
       ) : (
-        <Empty>Rien ici pour l'instant.</Empty>
+        <Empty>Rien ici pour l’instant.</Empty>
       )}
     </>
   )

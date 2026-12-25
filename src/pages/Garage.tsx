@@ -82,7 +82,7 @@ function Backup() {
       const d = await readImport(f)
       if (confirm('Remplacer toutes tes données par celles du fichier ?')) replace(d)
     } catch {
-      alert("Ce fichier n'est pas une sauvegarde valide.")
+      alert("Ce fichier n’est pas une sauvegarde valide.")
     }
     if (file.current) file.current.value = '' // le même fichier peut être rechoisi
   }

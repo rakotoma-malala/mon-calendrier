@@ -32,7 +32,7 @@ export function RequestsBanner() {
                 <small className="muted" style={{ display: 'block' }}>{fmt(r.start_at)} → {time(r.end_at)}</small>
                 {r.message && <small className="muted" style={{ display: 'block', whiteSpace: 'pre-wrap' }}>« {r.message} »</small>}
               </span>
-              <button className="primary" disabled={busy === r.id} onClick={() => act(r.id, () => share.accept(r))}>Let's go 🚀</button>
+              <button className="primary" disabled={busy === r.id} onClick={() => act(r.id, () => share.accept(r))}>Let’s go 🚀</button>
               <button className="link danger" disabled={busy === r.id} onClick={() => act(r.id, () => share.refuse(r))}>Flemme 😴</button>
             </li>
           ))}
@@ -68,7 +68,7 @@ export function ShareSettings() {
       <input readOnly value={url} onFocus={(e) => e.target.select()} />
       <div className="row">
         <button className="grow" onClick={() => run(() => sendLink(url, 'Mes disponibilités'), '')}>Partager / copier</button>
-        <button onClick={() => confirm("L'ancien lien ne marchera plus. Continuer ?") && run(share.rotate, 'Nouveau lien créé')}>Changer</button>
+        <button onClick={() => confirm("L’ancien lien ne marchera plus. Continuer ?") && run(share.rotate, 'Nouveau lien créé')}>Changer</button>
       </div>
       <button onClick={() => create('libre')}>💬 Dire quand je suis libre</button>
       <button className="link danger" onClick={() => confirm('Arrêter le partage ? Le lien ne marchera plus.') && run(share.disable, 'Partage arrêté')}>Arrêter le partage</button>

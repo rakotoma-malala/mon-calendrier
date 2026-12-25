@@ -117,7 +117,7 @@ describe('agenda : événement perso sur plusieurs jours', () => {
     const ag = buildAgenda({ events: [{ id: 'st', section: 'sorties', title: 'Journée Strasbourg', start: '2026-12-22T08:00', end: '2026-12-23T18:00' }] })
     const last = ag.day('2026-12-23')
     expect(last.allDay).toEqual([])
-    expect(last.events[0]).toMatchObject({ id: 'st', start: '2026-12-23T00:00', end: '2026-12-23T18:00', detail: 'jusqu\'à 18:00' })
+    expect(last.events[0]).toMatchObject({ id: 'st', start: '2026-12-23T00:00', end: '2026-12-23T18:00', detail: 'jusqu’à 18:00' })
     expect(ag.day('2026-12-22').events[0]).toMatchObject({ start: '2026-12-22T08:00' })
   })
 })
@@ -129,8 +129,8 @@ describe('agenda : ce qu’est une ligne, et son détail', () => {
   it('événement sur plusieurs jours avec un billet : le dernier jour, la fin une seule fois et le lieu gardé', () => {
     const a = buildAgenda({ events: [festival], tickets: [ticket] })
     expect(a.day('2027-01-08').all[0].detail).toBe('🎟️ Lyon · Porte K · Fosse · → 10 janv. 17:00 · Apporter la tente')
-    expect(a.day('2027-01-10').all[0].detail).toBe('jusqu\'à 17:00 · 🎟️ Lyon · Porte K · Fosse · Apporter la tente')
-    expect(buildAgenda({ events: [festival] }).day('2027-01-10').all[0].detail).toBe('jusqu\'à 17:00 · Apporter la tente')
+    expect(a.day('2027-01-10').all[0].detail).toBe('jusqu’à 17:00 · 🎟️ Lyon · Porte K · Fosse · Apporter la tente')
+    expect(buildAgenda({ events: [festival] }).day('2027-01-10').all[0].detail).toBe('jusqu’à 17:00 · Apporter la tente')
   })
   it('« toute la journée » n’est finie qu’à minuit', () => {
     const a = buildAgenda({ events: [{ ...festival, allDay: true, start: at('2027-01-08T00:00'), end: undefined }] }), i = a.items[0]

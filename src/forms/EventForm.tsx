@@ -95,7 +95,7 @@ export function EventForm({ editing, onDone, date, preset }: { editing: string |
 
   return (
     <>
-      {old && <h2>✏️ {day ? `Événement qui se répète · ${dayLabel(keyToDate(day))}` : "Modification de l'événement"}</h2>}
+      {old && <h2>✏️ {day ? `Événement qui se répète · ${dayLabel(keyToDate(day))}` : "Modification de l’événement"}</h2>}
       <form className="card form" onChange={() => setTouched(true)} onSubmit={(e) => (e.preventDefault(), save(!!onceOk))}>
         <Field label="Titre"><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex. Resto avec Léa, week-end à Lyon…" /></Field>
         <label className="check">
@@ -128,7 +128,7 @@ export function EventForm({ editing, onDone, date, preset }: { editing: string |
             </select>
           </label>
         )}
-        {repeat && repeat !== 'an' && <label className="muted">Jusqu'au (facultatif) <input type="date" value={until} min={startDate} onChange={(e) => setUntil(e.target.value)} /></label>}
+        {repeat && repeat !== 'an' && <label className="muted">Jusqu’au (facultatif) <input type="date" value={until} min={startDate} onChange={(e) => setUntil(e.target.value)} /></label>}
         {repeat === 'an' && allDay && <p className="muted">🎂 Un anniversaire ne te met pas « occupé » sur ton lien partagé.</p>}
         {!repeat && <label className="check"><input type="checkbox" checked={countdown} onChange={(e) => setCountdown(e.target.checked)} /> ⏱️ Compte à rebours sur l’accueil</label>}
         <Field label="Note"><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (facultatif)" /></Field>

@@ -41,7 +41,7 @@ export function TaskForm({ date, setDate, editing, onDone, pickDate, log, preset
         <button type="button" onClick={toggleDone}>{done ? '✅ Faite — toucher pour décocher' : '⬜ À faire — toucher pour cocher'}</button>
       )}
       <div className="row">
-        <Field label={did ? "Ce que j'ai fait" : 'Tâche prévue'}><input value={text} onFocus={() => setOpen(true)} onChange={(e) => setText(e.target.value)} placeholder={did ? "Ce que j'ai fait" : 'Tâche prévue'} /></Field>
+        <Field label={did ? "Ce que j’ai fait" : 'Tâche prévue'}><input value={text} onFocus={() => setOpen(true)} onChange={(e) => setText(e.target.value)} placeholder={did ? "Ce que j’ai fait" : 'Tâche prévue'} /></Field>
         <button>{editId ? 'OK' : 'Ajouter'}</button>
       </div>
       {open && (
