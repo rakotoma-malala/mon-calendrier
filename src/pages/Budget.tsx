@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useBudget } from '../budget/budget'
 import { uid } from '../store'
-import { Empty } from '../components'
+import { Empty, Field, Tabs } from '../components'
 import { Icon } from '../icons'
 import { dayLabel, keyToDate, monthLabel, today } from '../dates'
 import type { Recurring, Transaction, TxKind } from '../types'
@@ -23,16 +23,12 @@ function RecForm({ initial, onSave, onCancel, onDelete }: { initial: Recurring; 
       const dates = r.frequency === 'dates' ? [...new Set((r.dates ?? []).filter(Boolean))].sort() : undefined
       onSave({ ...r, amount: a, label: r.label.trim(), dates, start: dates?.[0] ?? r.start })
     }}>
-      <div className="seg">
-        {(['depense', 'revenu'] as const).map((k) => (
-          <button type="button" key={k} className={r.kind === k ? 'on' : ''} onClick={() => set({ kind: k, category: cats(k)[0] })}>{k === 'depense' ? '➖ Dépense' : '➕ Revenu'}</button>
-        ))}
-      </div>
-      <input value={r.label} onChange={(e) => set({ label: e.target.value })} placeholder={r.kind === 'depense' ? 'Ex. Loyer, Netflix, Forfait mobile' : 'Ex. Salaire'} autoFocus />
-      <input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Montant (€)" inputMode="decimal" />
-      <select value={r.category} onChange={(e) => set({ category: e.target.value })}>
+      <Tabs options={[['depense', '➖ Dépense'], ['revenu', '➕ Revenu']]} value={r.kind} onChange={(k) => set({ kind: k, category: cats(k)[0] })} />
+      <Field label="Nom"><input value={r.label} onChange={(e) => set({ label: e.target.value })} placeholder={r.kind === 'depense' ? 'Ex. Loyer, Netflix, Forfait mobile' : 'Ex. Salaire'} autoFocus /></Field>
+      <Field label="Montant (€)"><input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Montant (€)" inputMode="decimal" /></Field>
+      <Field label="Catégorie"><select value={r.category} onChange={(e) => set({ category: e.target.value })}>
         {cats(r.kind).map((c) => <option key={c}>{c}</option>)}
-      </select>
+      </select></Field>
       <select value={r.frequency} onChange={(e) => { const f = e.target.value as Recurring['frequency']; set({ frequency: f, dates: f === 'dates' && !r.dates?.length ? [r.start] : r.dates }) }}>
         {Object.entries(FREQ).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
       </select>
@@ -109,11 +105,7 @@ export default function Budget() {
 
   return (
     <>
-      <div className="chips">
-        {([['mois', 'Mon mois'], ['recurrents', `Récurrents (${recs.length})`]] as const).map(([k, l]) => (
-          <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
-        ))}
-      </div>
+      <Tabs options={[['mois', 'Mon mois'], ['recurrents', `Récurrents (${recs.length})`]]} value={tab} onChange={setTab} />
 
       {tab === 'mois' && (
         <>

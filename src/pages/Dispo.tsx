@@ -135,8 +135,8 @@ export default function Dispo({ id }: { id: string }) {
           {state === 'pending' && <small className="muted">{line(LINES.pending)}</small>}
           {state === 'maybe' && <p className="dispo-maybe">{line(LINES.maybe)}</p>}
           {!valid && <small className="muted">{LINES.invalid[0]}</small>}
-          <label className="field">C'est qui ? <input required maxLength={60} autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" value={name} onChange={(ev) => setName(ev.target.value)} placeholder="Ton prénom, ton blaze…" /></label>
-          <span className="field">On fait quoi ? <small className="muted">(facultatif)</small></span>
+          <label>C'est qui ? <input required maxLength={60} autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" value={name} onChange={(ev) => setName(ev.target.value)} placeholder="Ton prénom, ton blaze…" /></label>
+          <span className="ask">On fait quoi ? <small className="muted">(facultatif)</small></span>
           <div className="acts">
             {ACTIVITIES.map((a) => {
               const m = activityMotif(a), on = !other && motif === m

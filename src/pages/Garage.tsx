@@ -7,7 +7,7 @@ import { Empty, Header } from '../components'
 import { Rolling } from '../Rolling'
 import { Art } from '../art/Art'
 import { enseigne } from '../art/enseignes'
-import { posterOf } from '../color'
+import { paper } from '../color'
 import { CarCard } from './garage/CarCard'
 import type { Section, SectionId } from '../types'
 import { dayLabel, keyToDate, today } from '../dates'
@@ -125,8 +125,6 @@ function Backup() {
 const bare = (s: string) => s.replace(/^\p{Extended_Pictographic}\S*\s+/u, '')
 /** Un nombre court en très grand ; un titre long, ou un mot long, en plus petit pour ne pas le couper */
 const size = (s: string) => (/\d/.test(s) && s.length <= 9 ? ' num' : s.length > 24 || s.split(/[\s-]/).some((w) => w.length > 9) ? ' long' : '')
-/** Couleurs d'une affiche : fond et texte, toujours lisibles */
-const paper = (s: Section) => { const { bg, ink } = posterOf(s.color); return { '--c': bg, color: ink } as React.CSSProperties }
 
 export default function Garage() {
   const { section, openSection, back } = useNav()
@@ -138,7 +136,7 @@ export default function Garage() {
   if (section) return (
     <div className="section-page" style={{ '--c': sectionById(section).color } as React.CSSProperties}>
       {/* La case du Garage s'agrandit pour devenir ce haut de page (`morph`, nav.tsx) */}
-      <header className="hero" style={paper(sectionById(section))}>
+      <header className="hero" style={paper(sectionById(section).color)}>
         <button type="button" className="round" aria-label="Retour" onClick={back}><Icon name="left" /></button>
         <h1>{sectionById(section).label}</h1>
         <Art of={enseigne(section)} />
@@ -151,7 +149,7 @@ export default function Garage() {
   const tile = (s: Section) => {
     const off = hidden.includes(s.id), t: Tile = edit ? { main: off ? 'Masquée' : 'Affichée', empty: off } : tileOf(s.id, { data, agenda, now })
     return (
-      <button type="button" key={s.id} data-tile={s.id} className={`tile${edit && off ? ' off' : ''}`} aria-pressed={edit ? !off : undefined} style={paper(s)}
+      <button type="button" key={s.id} data-tile={s.id} className={`tile${edit && off ? ' off' : ''}`} aria-pressed={edit ? !off : undefined} style={paper(s.color)}
         onClick={() => (edit ? set({ sections: flip(hidden, s.id) }) : openSection(s.id))}>
         <Art of={enseigne(s.id)} />
         <span className="tile-head">{s.label}</span>

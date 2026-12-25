@@ -1,3 +1,4 @@
+import { Field } from '../components'
 import { useState } from 'react'
 import { useWork } from '../useWork'
 import { dayLabel, keyToDate } from '../dates'
@@ -35,7 +36,7 @@ export function MeetingForm({ meetingId, date, onDone }: { meetingId: string; da
   return (
     <form className="stack" onSubmit={(e) => (e.preventDefault(), change(withException(fields)))}>
       <strong>👥 {m.title} · {dayLabel(keyToDate(date))}</strong>
-      <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Titre" />
+      <Field label="Titre"><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Titre" /></Field>
       <div className="row">
         <label className="grow">Début <input type="time" value={start} onChange={(e) => moveStart(e.target.value)} /></label>
         <label className="grow">Fin <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></label>

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useStore, uid } from '../store'
 import { useCollection } from '../collections'
-import { Choice, FormButtons, PriceInput, Stepper } from '../components'
+import { Choice, Field, FormButtons, PriceInput, Stepper } from '../components'
 import { Swatch } from './Swatch'
 import { today } from '../dates'
 import { countOf, expandWears, groupWears, wearName, wearParts } from '../wardrobe'
@@ -56,8 +56,8 @@ export function WearForm({ editing, copy, onDone }: { editing?: Wear; copy?: Wea
         {!editing && colors.length > 0 && <span className="wear-known">Déjà : {colors.map((c) => <span key={c}><Swatch color={c} />{c}</span>)}</span>}
       </label>
       <div className="stepper-line"><span>Exemplaires{pieces.length > 1 && <small className="muted"> de chaque</small>}</span><Stepper label="Exemplaires" value={w.count} min={1} onChange={(count) => set({ count })} /></div>
-      <input value={w.brand} onChange={(e) => set({ brand: e.target.value })} aria-label="Marque" placeholder="Marque (facultatif)" />
-      <PriceInput value={w.price} onChange={(price) => set({ price })} placeholder={w.count > 1 ? 'Prix payé pour un seul, en €' : 'Prix payé en € (pour le prix par porté)'} />
+      <Field label="Marque"><input value={w.brand} onChange={(e) => set({ brand: e.target.value })} placeholder="Marque (facultatif)" /></Field>
+      <Field label="Prix payé en €"><PriceInput value={w.price} onChange={(price) => set({ price })} placeholder={w.count > 1 ? 'Prix payé pour un seul, en €' : 'Prix payé en € (pour le prix par porté)'} /></Field>
       {pieces.length > 1 && <p className="muted">{pieces.length} pièces : {pieces.map((p) => `${wearName(p)}${p.count ? ` ×${p.count}` : ''}`).join(', ')}</p>}
       {twins.length > 0 && !finished && <p className="muted">Tu as déjà {twins.map(wearName).join(', ')}. Si c’est la même pièce en plus, change plutôt son nombre d’exemplaires.</p>}
       <FormButtons off={off} finished={finished} onCancel={onDone} onDelete={editing && (() => { col.remove(editing.id); onDone() })} />

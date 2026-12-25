@@ -12,7 +12,7 @@ import { useShopping } from '../shopping'
 
 type Item = [NewKind, string, string]
 const NOTE: Item[] = [
-  ['achat', '🛒', 'Courses'], ['fait', '⏳', 'C’est fait'], ['mot', '📝', 'Mot du jour'], ['billet', '🎟️', 'Billet'], ['valise', '🧳', 'Voyage'], ['compte', '⏱️', 'Compte à rebours'],
+  ['achat', '🛒', 'Courses'], ['fait', '⏳', 'C’est fait'], ['mot', '📝', 'Mot du jour'], ['billet', '🎟️', 'Billet'], ['valise', '🧳', 'Voyage'],
   ['cadeau', '🎁', 'Idée cadeau'], ['dette', '🤝', 'Qui doit quoi'], ['lieu', '🍽️', 'Resto, lieu'], ['envie', '💭', 'Envie d’achat'], ['papier', '📄', 'Papier'],
 ]
 const TOOLS: Item[] = [['story', '📸', 'Ta story du jour'], ['soir', '🎲', 'Ce soir ?'], ['semaine', '🗓️', 'Ma semaine'], ['libre', '💬', 'Libre quand ?'], ['sondage', '🗳️', 'On se voit quand ?']]

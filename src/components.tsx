@@ -28,11 +28,10 @@ export function ItemRow({ item, onClick, check, dated, score }: { item: AgendaIt
     <li className={`item${check?.done ? ' done' : ''}`} style={{ '--c': s.color } as React.CSSProperties}>
       <span className={`item-time${dated ? ' dated' : ''}`}>{dated && <b>{new Date(item.start).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</b>}{item.allDay ? (item.kind === 'budget' ? '€' : 'Jour') : timeLabel(item.start)}</span>
       <span className="item-body">
-        <span className="item-title"><Tap act={onClick}>{check ? item.title : titled(item)}</Tap></span>
+        <span className="item-title">{check && <Check {...check} />}<Tap act={onClick}>{check ? item.title : titled(item)}</Tap></span>
         {item.detail && <span className="item-detail">{item.detail}</span>}
       </span>
       {score && <b className="score">{score}</b>}
-      {check && <Check {...check} />}
     </li>
   )
 }
@@ -57,6 +56,9 @@ export const Stars = ({ value = 0, onChange }: { value?: number; onChange: (n: n
   </div>
 )
 
+/** Champ qui garde son nom : vide, le texte gris le dit ; rempli, le nom se met au-dessus (la hauteur ne bouge pas) */
+export const Field = ({ label, children }: { label: string; children: ReactNode }) => <label className="field"><span>{label}</span>{children}</label>
+
 /** Montant facultatif en euros (virgule ou point) */
 export function PriceInput({ value, onChange, placeholder, autoFocus }: { value?: number; onChange: (n: number | undefined) => void; placeholder: string; autoFocus?: boolean }) {
   const [text, setText] = useState(value ? String(value).replace('.', ',') : '')
@@ -79,6 +81,11 @@ export const Choice = <K extends string>({ options, value, onChange }: { options
   <div className="chips wrap">{options.map(([k, l]) => <button type="button" key={k} className={k === value ? 'on' : ''} aria-pressed={k === value} onClick={() => onChange(k)}>{l}</button>)}</div>
 )
 
+/** Onglets : partout la même forme, et tous visibles (ils passent à la ligne au lieu de sortir de l'écran) */
+export const Tabs = <K extends string>({ options, value, onChange }: { options: readonly (readonly [K, string, ...unknown[]])[]; value: K; onChange: (k: K) => void }) => (
+  <div className="seg" role="group" aria-label="Afficher">{options.map(([k, l]) => <button type="button" key={k} className={k === value ? 'on' : ''} aria-pressed={k === value} onClick={() => onChange(k)}>{l}</button>)}</div>
+)
+
 /** Petit nombre : − 1 + */
 export const Stepper = ({ label, value, min = 0, max = 99, onChange }: { label: string; value: number; min?: number; max?: number; onChange: (n: number) => void }) => (
   <div className="stepper" role="group" aria-label={label}>
@@ -89,8 +96,9 @@ export const Stepper = ({ label, value, min = 0, max = 99, onChange }: { label: 
 )
 
 /** Ligne : texte touchable (modifier) et une action à droite */
-export const Line = ({ title, detail, tone, onOpen, children }: { title: ReactNode; detail?: ReactNode; tone?: 'warn' | 'no'; onOpen: () => void; children?: ReactNode }) => (
+export const Line = ({ title, detail, tone, onOpen, check, children }: { /** Case à cocher, à gauche */ check?: ReactNode; title: ReactNode; detail?: ReactNode; tone?: 'warn' | 'no'; onOpen: () => void; children?: ReactNode }) => (
   <li>
+    {check}
     <button type="button" className="line" onClick={onOpen}><span><b>{title}</b>{detail && <small className={tone}>{detail}</small>}</span></button>
     {children}
   </li>

@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import { useCollection } from '../collections'
-import { Choice, Empty } from '../components'
+import { Choice, Empty, Tabs } from '../components'
 import { Sheet } from '../Sheet'
 import { useToday } from '../clock'
 import { span } from '../dates'
@@ -41,7 +41,7 @@ export default function Style() {
 
   return (
     <>
-      <div className="chips">{([['jour', 'Aujourd’hui'], ['stats', '📊 Mes habitudes'], ['collection', `Ma collection (${pieces})`]] as const).map(([k, l]) => <button key={k} className={k === tab ? 'on' : ''} aria-pressed={k === tab} onClick={() => setTab(k)}>{l}</button>)}</div>
+      <Tabs options={[['jour', 'Aujourd’hui'], ['stats', '📊 Mes habitudes'], ['collection', `Ma collection (${pieces})`]]} value={tab} onChange={setTab} />
       {(tab === 'collection' || !items.length) && <button className="add-wide" onClick={() => setForm({})}>+ Ajouter une pièce</button>}
       {!items.length && <Empty>Ajoute tes paires et tes pièces préférées, puis coche ce que tu portes.</Empty>}
 

@@ -1,3 +1,4 @@
+import { Field, Tabs } from '../components'
 import { useState } from 'react'
 import { uid, useStore } from '../store'
 import type { Transaction, TxKind } from '../types'
@@ -29,18 +30,14 @@ export function TxForm({ initial, onSave, onCancel, onDelete }: { initial: Trans
   const setLabel = (label: string) => setT((x) => ({ ...x, label, ...(picked ? {} : { category: guessCategory(label, x.kind, data.transactions) ?? (x.trip ? '✈️ Voyages' : cats(x.kind)[0]) }) }))
   return (
     <form className="card form" onSubmit={(e) => { e.preventDefault(); const a = parseAmount(amount); if (a && t.label.trim()) onSave({ ...t, amount: a, label: t.label.trim(), trip: onTrip ? trip!.id : undefined }, t.kind === 'depense' && shared ? people : []) }}>
-      <div className="seg">
-        {(['depense', 'revenu'] as const).map((k) => (
-          <button type="button" key={k} className={t.kind === k ? 'on' : ''} onClick={() => set({ kind: k, category: (picked ? null : guessCategory(t.label, k, data.transactions)) ?? cats(k)[0] })}>{k === 'depense' ? '➖ Dépense' : '➕ Revenu'}</button>
-        ))}
-      </div>
-      <input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Montant (€)" inputMode="decimal" autoFocus />
-      <input value={t.label} onChange={(e) => setLabel(e.target.value)} placeholder={t.kind === 'depense' ? 'À quoi ça correspond (ex. Courses Carrefour)' : 'Ex. Salaire décembre'} />
-      <select value={t.category} onChange={(e) => { setPicked(true); set({ category: e.target.value }) }}>
+      <Tabs options={[['depense', '➖ Dépense'], ['revenu', '➕ Revenu']]} value={t.kind} onChange={(k) => set({ kind: k, category: (picked ? null : guessCategory(t.label, k, data.transactions)) ?? cats(k)[0] })} />
+      <Field label="Montant (€)"><input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Montant (€)" inputMode="decimal" autoFocus /></Field>
+      <Field label="À quoi ça correspond"><input value={t.label} onChange={(e) => setLabel(e.target.value)} placeholder={t.kind === 'depense' ? 'À quoi ça correspond (ex. Courses Carrefour)' : 'Ex. Salaire décembre'} /></Field>
+      <Field label="Catégorie"><select value={t.category} onChange={(e) => { setPicked(true); set({ category: e.target.value }) }}>
         {cats(t.kind).map((c) => <option key={c}>{c}</option>)}
-      </select>
-      <input type="date" value={t.date} onChange={(e) => e.target.value && set({ date: e.target.value })} />
-      <input value={t.note ?? ''} onChange={(e) => set({ note: e.target.value || undefined })} placeholder="Note (facultatif)" />
+      </select></Field>
+      <Field label="Date"><input type="date" value={t.date} onChange={(e) => e.target.value && set({ date: e.target.value })} /></Field>
+      <Field label="Note"><input value={t.note ?? ''} onChange={(e) => set({ note: e.target.value || undefined })} placeholder="Note (facultatif)" /></Field>
       {t.kind === 'depense' && trip && <label className="check"><input type="checkbox" checked={onTrip} onChange={(e) => setInTrip(e.target.checked)} /> 🧳 Voyage : {trip.name}</label>}
       {t.kind === 'depense' && (parts.length ? <p className="muted">🤝 Partagée : {parts.map((x) => `${x.who} ${euros(x.amount)}${x.settledAt ? ' (remboursé)' : ''}`).join(', ')}. Si tu changes le montant, les parts suivent.</p> : <>
         <label className="check"><input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} /> 🤝 Partagée avec quelqu’un</label>

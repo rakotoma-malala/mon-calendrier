@@ -8,7 +8,7 @@ import { useAgenda } from '../useAgenda'
 import { sectionById } from '../sections'
 import { dayKey, dayLabel, keyToDate, monthLabel, mondayOf, addDays, today } from '../dates'
 import { Icon } from '../icons'
-import { Empty, Header, ItemRow } from '../components'
+import { Empty, Header, ItemRow, Tabs } from '../components'
 import type { Section } from '../types'
 import { useItemEditor } from '../ItemEditor'
 import { RequestsBanner } from '../RequestsBanner'
@@ -56,15 +56,13 @@ export default function Calendar() {
         <button className="round" aria-label="Mois suivant" onClick={() => shift(1)}><Icon name="right" /></button>
       </>} />
       <RequestsBanner />
-      <div className="seg" role="group" aria-label="Afficher">
-        {FILTERS.map(([k, label]) => <button type="button" key={k} className={k === filter ? 'on' : ''} aria-pressed={k === filter} onClick={() => setFilter(k)}>{label}</button>)}
-      </div>
+      <Tabs options={FILTERS} value={filter} onChange={setFilter} />
       <div className="card grid">
         {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => <span key={i} className="dow">{d}</span>)}
         {cells.map((d) => {
           const k = dayKey(d)
           const off = agenda.day(k).allDay.some((i) => i.kind === 'presence') // férié, congé, RTT
-          const { shown: marks, more } = signs(on(k).filter((i) => i.kind !== 'presence')), day = filter === 'budget' ? undefined : special.get(k), trip = tripOn(k, trips)
+          const { shown: marks, more } = signs(on(k).filter((i) => i.kind !== 'presence' && i.kind !== 'reunion')), day = filter === 'budget' ? undefined : special.get(k), trip = tripOn(k, trips)
           return (
             <button
               key={k}

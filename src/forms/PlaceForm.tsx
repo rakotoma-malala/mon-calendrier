@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useCollection } from '../collections'
-import { Choice, FormButtons, Stars } from '../components'
+import { Choice, Field, FormButtons, Stars } from '../components'
 import { today } from '../dates'
 import { PLACE_KINDS } from '../places'
 import type { Place, PlaceKind } from '../types'
@@ -20,15 +20,15 @@ export function PlaceForm({ editing, onDone }: { editing?: Place; onDone: () => 
   return (
     <form className="form" onSubmit={(e) => (e.preventDefault(), save())}>
       <h2>🍽️ {editing ? 'Modifier' : 'Resto ou lieu'}</h2>
-      <input value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} aria-label="Nom" placeholder="Nom" autoFocus={!editing} />
+      <Field label="Nom"><input value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} placeholder="Nom" autoFocus={!editing} /></Field>
       <Choice options={kindOptions} value={p.kind} onChange={(kind) => setP({ ...p, kind })} />
-      <input value={p.where ?? ''} onChange={(e) => setP({ ...p, where: e.target.value })} aria-label="Où" placeholder="Où (ville, quartier : pour l’ouvrir dans Plans)" />
+      <Field label="Où"><input value={p.where ?? ''} onChange={(e) => setP({ ...p, where: e.target.value })} placeholder="Où (ville, quartier : pour l’ouvrir dans Plans)" /></Field>
       <Choice options={[['a-tester', 'À tester'], ['fait', 'Déjà fait']]} value={p.status} onChange={(status) => setP({ ...p, status, doneAt: status === 'fait' ? p.doneAt ?? today() : undefined })} />
       {p.status === 'fait' && <>
         <Stars value={p.rating} onChange={(rating) => setP({ ...p, rating })} />
         <label className="muted">Le <input type="date" value={p.doneAt ?? today()} onChange={(e) => e.target.value && setP({ ...p, doneAt: e.target.value })} /></label>
       </>}
-      <textarea value={p.review ?? ''} onChange={(e) => setP({ ...p, review: e.target.value })} aria-label="Avis" placeholder={p.status === 'fait' ? 'Ton avis, le plat à reprendre…' : 'Qui te l’a conseillé, ce qu’il faut prendre…'} />
+      <Field label="Avis"><textarea value={p.review ?? ''} onChange={(e) => setP({ ...p, review: e.target.value })} placeholder={p.status === 'fait' ? 'Ton avis, le plat à reprendre…' : 'Qui te l’a conseillé, ce qu’il faut prendre…'} /></Field>
       <FormButtons off={!p.name.trim()} onCancel={onDone} onDelete={editing && (() => { col.remove(editing.id); onDone() })} />
     </form>
   )

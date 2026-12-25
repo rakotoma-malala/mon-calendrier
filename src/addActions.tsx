@@ -33,7 +33,7 @@ import { LiveryPick } from './forms/LiveryPick'
 import { StorySheet } from './forms/StorySheet'
 
 /** Valeurs proposées à l'ouverture (« On y va » d'un resto) */
-export interface Preset { title?: string; time?: string; end?: string; allDay?: boolean; lastDay?: string; repeat?: Repeat; amount?: number; income?: boolean; /** Dette : avec qui, dans quel sens ; `title` = pour quoi */ who?: string; mine?: boolean; /** Compte à rebours coché */ countdown?: boolean; /** Match à pronostiquer ou à montrer, ou élément d'agenda à envoyer à l'iPhone */ event?: string }
+export interface Preset { title?: string; time?: string; end?: string; allDay?: boolean; lastDay?: string; repeat?: Repeat; amount?: number; income?: boolean; /** Dette : avec qui, dans quel sens ; `title` = pour quoi */ who?: string; mine?: boolean; /** Match à pronostiquer ou à montrer, ou élément d'agenda à envoyer à l'iPhone */ event?: string }
 export interface FormProps { date: string; setDate: (d: string) => void; close: () => void; preset?: Preset }
 interface AddAction {
   icon: string
@@ -45,10 +45,10 @@ interface AddAction {
 }
 
 export const ADD_ACTIONS = {
-  tache: { icon: '✓', label: 'Tâche', color: '#8d8d86', on: ['home', 'calendar'], form: ({ date, setDate, close, preset }) => <TaskForm pickDate preset={preset} date={date} setDate={setDate} onDone={close} /> },
-  perso: { icon: '🙋', label: 'Perso', color: '#30a46c', on: ['home', 'calendar'], form: ({ date, close, preset }) => <EventForm editing={null} date={date} preset={preset} onDone={close} /> },
+  tache: { icon: '✓', label: 'Tâche', color: '#8d8d86', on: ['home', 'calendar'], form: ({ date, setDate, close, preset }) => <><h2>✓ Tâche</h2><TaskForm pickDate preset={preset} date={date} setDate={setDate} onDone={close} /></> },
+  perso: { icon: '🙋', label: 'Perso', color: '#30a46c', on: ['home', 'calendar'], form: ({ date, close, preset }) => <><h2>🙋 Perso</h2><EventForm editing={null} date={date} preset={preset} onDone={close} /></> },
   conges: { icon: '🌴', label: 'Congé', color: '#f5a524', on: ['home', 'calendar'], form: ({ date, close }) => <><h2>🌴 Poser des congés</h2><LeaveRange date={date} onDone={close} /><Bridges short /></> },
-  depense: { icon: '💸', label: 'Dépense', color: '#0090ff', on: ['home'], form: ({ date, close, preset }) => <QuickTx date={date} preset={preset} onDone={close} /> },
+  depense: { icon: '💸', label: 'Dépense', color: '#0090ff', on: ['home'], form: ({ date, close, preset }) => <><h2>💸 Dépense</h2><QuickTx date={date} preset={preset} onDone={close} /></> },
   parfum: { icon: '🌸', label: 'Parfum', color: '#d6409f', on: ['home'], form: ({ close }) => <><h2>🌸 Parfum du jour</h2><PerfumeOfDay onDone={close} /></> },
   plus: { icon: '＋', label: 'Ajouter', color: '#46a2b8', on: [], form: ({ date }) => <More date={date} /> },
   tenue: { icon: '👟', label: 'Tenue du jour', color: '#6a5cf0', on: [], form: ({ close }) => <OutfitPick onDone={close} /> },
@@ -61,7 +61,6 @@ export const ADD_ACTIONS = {
   lieu: { icon: '🍽️', label: 'Lieu', color: '#ad7f58', on: [], form: ({ close }) => <PlaceForm onDone={close} /> },
   envie: { icon: '💭', label: 'Envie', color: '#46a2b8', on: [], form: ({ close }) => <WishForm onDone={close} /> },
   valise: { icon: '🧳', label: 'Voyage', color: '#46a2b8', on: [], form: ({ close }) => <TripForm onDone={close} /> },
-  compte: { icon: '⏱️', label: 'Compte à rebours', color: '#30a46c', on: [], form: ({ date, close }) => <><h2>⏱️ Compte à rebours</h2><EventForm editing={null} date={date} preset={{ countdown: true }} onDone={close} /></> },
   billet: { icon: '🎟️', label: 'Billet', color: '#46a2b8', on: [], form: ({ close }) => <TicketForm onDone={close} /> },
   sondage: { icon: '🗳️', label: 'Sondage', color: '#30a46c', on: [], form: () => <PollForm /> },
   mot: { icon: '📝', label: 'Mot du jour', color: '#46a2b8', on: [], form: ({ close }) => <DiaryForm onDone={close} /> },

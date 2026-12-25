@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useCollection } from '../collections'
 import { uid, useStore } from '../store'
-import { Empty } from '../components'
+import { Empty, Field, Tabs } from '../components'
 import { today } from '../dates'
 import { useDataFile } from '../dataFile'
 import type { Lego as LegoSet, LegoStatus } from '../types'
@@ -57,14 +57,14 @@ function Editor({ initial, onSave, onCancel, onDelete }: { initial: LegoSet; onS
           ))}
         </ul>
       )}
-      <input value={l.name} onChange={(e) => set({ name: e.target.value })} placeholder="Nom (ex. Faucon Millenium)" />
-      <input value={l.setNumber ?? ''} onChange={(e) => set({ setNumber: e.target.value })} placeholder="N° du set (ex. 75192)" inputMode="numeric" />
-      <input value={l.theme ?? ''} onChange={(e) => set({ theme: e.target.value })} placeholder="Gamme (ex. Star Wars, Technic, Icons)" />
-      <input value={l.pieces ?? ''} onChange={(e) => set({ pieces: e.target.value ? Number(e.target.value) : undefined })} placeholder="Nombre de pièces" inputMode="numeric" />
+      <Field label="Nom"><input value={l.name} onChange={(e) => set({ name: e.target.value })} placeholder="Nom (ex. Faucon Millenium)" /></Field>
+      <Field label="N° du set"><input value={l.setNumber ?? ''} onChange={(e) => set({ setNumber: e.target.value })} placeholder="N° du set (ex. 75192)" inputMode="numeric" /></Field>
+      <Field label="Gamme"><input value={l.theme ?? ''} onChange={(e) => set({ theme: e.target.value })} placeholder="Gamme (ex. Star Wars, Technic, Icons)" /></Field>
+      <Field label="Nombre de pièces"><input value={l.pieces ?? ''} onChange={(e) => set({ pieces: e.target.value ? Number(e.target.value) : undefined })} placeholder="Nombre de pièces" inputMode="numeric" /></Field>
       <select value={l.status} onChange={(e) => set({ status: e.target.value as LegoStatus })}>
         {STATUS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
       </select>
-      <textarea value={l.note ?? ''} onChange={(e) => set({ note: e.target.value })} placeholder="Note (où il est exposé, pièces manquantes…)" />
+      <Field label="Note"><textarea value={l.note ?? ''} onChange={(e) => set({ note: e.target.value })} placeholder="Note (où il est exposé, pièces manquantes…)" /></Field>
       <div className="row">
         <button>Enregistrer</button>
         <button type="button" onClick={onCancel}>Annuler</button>
@@ -92,18 +92,15 @@ export default function Lego() {
   }
 
   const owned = legos.filter((l) => l.status !== 'wishlist')
+  const count = (k: LegoStatus | 'tous') => (k === 'tous' ? owned.length : legos.filter((l) => l.status === k).length)
+  // Un état sans aucun set n'a pas d'onglet
+  const filters = ([['tous', 'Tous'], ...STATUS] as [LegoStatus | 'tous', string][]).filter(([k]) => k === 'tous' || k === filter || count(k) > 0).map(([k, t]) => [k, `${t} (${count(k)})`] as const)
   const shown = filter === 'tous' ? owned : legos.filter((l) => l.status === filter)
   const order = STATUS.map(([k]) => k)
   return (
     <>
       {legos.length > 0 && <><p className="muted">{owned.length} set{owned.length > 1 ? "s" : ""} · {owned.filter((l) => l.status === 'a-construire').length} à construire · {owned.reduce((n, l) => n + (l.pieces ?? 0), 0).toLocaleString('fr-FR')} pièces</p>
-      <div className="row chips">
-        {([['tous', 'Tous'], ...STATUS] as [LegoStatus | 'tous', string][]).map(([k, t]) => (
-          <button key={k} className={filter === k ? 'chip on' : 'chip'} onClick={() => setFilter(k)}>
-            {t} ({k === 'tous' ? owned.length : legos.filter((l) => l.status === k).length})
-          </button>
-        ))}
-      </div></>}
+      <Tabs value={filter} onChange={setFilter} options={filters} /></>}
       <button className="add-wide" onClick={() => setEditing({ ...blank(), status: filter === 'tous' ? 'a-construire' : filter })}>+ Ajouter un set</button>
       {shown.length ? (
         <ul className="list">

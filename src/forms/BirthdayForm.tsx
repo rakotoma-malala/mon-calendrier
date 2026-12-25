@@ -2,7 +2,7 @@
 // À l'ajout, la fiche reste ouverte pour enchaîner plusieurs personnes.
 import { useRef, useState } from 'react'
 import { uid, useStore } from '../store'
-import { FormButtons } from '../components'
+import { Field, FormButtons } from '../components'
 import { keyToDate, today } from '../dates'
 import { birthdayEvent, birthdays, birthMask, birthText, editBirthday, parseBirth, personOf } from '../pense'
 import type { UserEvent } from '../types'
@@ -50,7 +50,7 @@ export function BirthdayForm({ editing, who: given = '', onDone }: { editing?: U
     <form className="form" onSubmit={(e) => (e.preventDefault(), save())}>
       <h2>🎂 {editing ? 'Modifier l’anniversaire' : 'Anniversaire'}</h2>
       {added && <p className="added" role="status">✓ {added}. Tu peux ajouter la personne suivante.</p>}
-      <input ref={name} value={who} onChange={(e) => setWho(e.target.value)} aria-label="Prénom" placeholder="Prénom" autoFocus={!editing && !given} />
+      <Field label="Prénom"><input ref={name} value={who} onChange={(e) => setWho(e.target.value)} placeholder="Prénom" autoFocus={!editing && !given} /></Field>
       {same && <p className="muted">Il y a déjà un anniversaire pour {same.who}, le {dayMonth(same.day)}. Ajoute une initiale si c’est quelqu’un d’autre.</p>}
       <BirthInput label="Date de naissance" value={text} onChange={setText} />
       <FormButtons off={!who.trim() || !birth} finished={!!added && !who && !text} onCancel={onDone} onDelete={editing && remove} />

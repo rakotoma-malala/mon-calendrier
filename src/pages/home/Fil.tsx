@@ -9,7 +9,8 @@ import { Row } from './Row'
 import { Icon } from '../../icons'
 import { TTToggle } from './TTToggle'
 import { useMinute, useReturn, useToday } from '../../clock'
-import { behindLabel, isLate, isSaid, splitToday } from '../../todayList'
+import { behindLabel, firstLate, isLate, isSaid, overdue, splitToday } from '../../todayList'
+import { useStore } from '../../store'
 import { SportsDown } from '../../SportsDown'
 
 /** `said` : lignes déjà dites par une grande carte au-dessus */
@@ -17,11 +18,16 @@ export default function Fil({ said, children }: { said: string[]; children?: Rea
   const agenda = useAgenda(), today = useToday()
   const [week, setWeek] = useState(false)
   const [open, setOpen] = useState(false)
+  const [allLate, setAllLate] = useState(false)
+  const { data } = useStore()
   useMinute()
-  const now = new Date(), it = agenda.day(today), all = [...it.allDay, ...it.events], ticked = all.filter((i) => i.done).map((i) => i.id)
+  const now = new Date(), it = agenda.day(today), all = [...it.allDay, ...it.events], ticked = data.tasks.filter((t) => t.done).map((t) => t.id)
   const [settled, setSettled] = useState<ReadonlySet<string>>(() => new Set(ticked))
   useReturn(() => { setSettled(new Set(ticked)); setOpen(false) })
   const { left, behind } = splitToday(all, now, { said, settled })
+  // Pas faites les jours d'avant : elles restent là jusqu'à ce qu'on les coche, les change de jour ou les supprime
+  const old = overdue(data.tasks, today, settled), shown = allLate ? old : firstLate(old)
+  const late = shown.flatMap((t) => { const d = agenda.day(t.date); return [...d.allDay, ...d.events].filter((i) => i.id === t.id) })
   const seen = (d: AgendaDay) => [...d.allDay, ...d.events].filter((i) => !isSaid(i, said))
   const line = (d: AgendaDay) => (i: AgendaItem) => <Row key={i.id} item={i} day={d.allDay.includes(i)} late={isLate(i, now)} />
   const rows = (d: AgendaDay, list: AgendaItem[]) => list.length + d.cinema.length > 0 && (
@@ -37,7 +43,9 @@ export default function Fil({ said, children }: { said: string[]; children?: Rea
     <div className="fil">
       <section>
         <div className="fil-head"><h2><span className="fil-date">Aujourd’hui</span></h2><TTToggle dayKey={today} /></div>
-        {rows(it, left) || <p className="fil-none">{all.length ? 'Rien d’autre aujourd’hui.' : 'Rien de prévu.'}</p>}
+        {late.length > 0 && <div className="group-card">{late.map((i) => <Row key={i.id} item={i} past late={!i.done} />)}</div>}
+        {old.length > shown.length && <button type="button" className="fil-behind" onClick={() => setAllLate(true)}>+ {old.length - shown.length} en retard <Icon name="right" size={16} /></button>}
+        {rows(it, left) || <p className="fil-none">{all.length || late.length ? 'Rien d’autre aujourd’hui.' : 'Rien de prévu.'}</p>}
         {behind.length > 0 && <button type="button" className="fil-behind" aria-expanded={open} onClick={() => setOpen(!open)}>{behindLabel(behind)} <Icon name="right" size={16} /></button>}
         {open && behind.length > 0 && <div className="group-card">{behind.map(line(it))}</div>}
         <SportsDown />

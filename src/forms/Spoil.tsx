@@ -4,11 +4,12 @@ import { useStore } from '../store'
 import { gives, spoilOps } from '../spoil'
 import type { SportEvent } from '../types'
 
-export function SpoilSwitch() {
+/** `short` : le nom seul (sections de sport) ; l'explication est dans les réglages */
+export function SpoilSwitch({ short }: { short?: boolean }) {
   const { data, update } = useStore()
   return (
     <label className="check spoil"><input type="checkbox" checked={!!data.spoil} onChange={(e) => { const on = e.target.checked; update((d) => (on ? spoilOps.on(d, new Date()) : spoilOps.off(d))) }} />
-      <span className="grow">🙈 Sans spoil<small className="muted block">Cache les résultats foot, esport, F1 et MotoGP des 7 derniers jours, partout dans l’app.</small></span></label>
+      <span className="grow">🙈 Sans spoil{!short && <small className="muted block">Cache les résultats foot, esport, F1 et MotoGP des 7 derniers jours, partout dans l’app.</small>}</span></label>
   )
 }
 

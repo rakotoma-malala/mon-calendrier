@@ -1,4 +1,5 @@
 // Calculs de couleur : contraste lisible (WCAG), mélange, fond d'affiche. Purs, testés.
+import type { CSSProperties } from 'react'
 export const INK = '#141722', PAPER = '#ffffff'
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
@@ -18,3 +19,5 @@ export function until(color: string, other: string, toward: string, min = 4.5) {
 
 /** Fond plein d'une affiche et couleur de son texte : encre sur les couleurs claires, blanc ailleurs (couleur foncée au besoin) */
 export const posterOf = (color: string): { bg: string; ink: string } => (contrast(color, INK) >= 5.6 ? { bg: color, ink: INK } : { bg: until(color, PAPER, '#0b0d14'), ink: PAPER })
+/** La même, en style : `--c` et l'encre */
+export const paper = (color: string) => { const { bg, ink } = posterOf(color); return { '--c': bg, color: ink } as CSSProperties }

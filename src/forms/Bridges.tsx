@@ -17,7 +17,9 @@ export function Bridges({ short }: { short?: boolean }) {
   if (!list.length) return null
   const best = bestBridge(list)!
   const ranked = [...list].sort((a, b) => b.off / b.take.length - a.off / a.take.length || a.from.localeCompare(b.from))
-  const shown = short ? ranked.slice(0, 2) : all ? list : list.slice(0, 4)
+  // Le meilleur en haut, puis dans l'ordre du calendrier
+  const sorted = [best, ...list.filter((b) => b !== best)]
+  const shown = short ? ranked.slice(0, 2) : all ? sorted : sorted.slice(0, 4)
   const take = (b: Bridge) => set((x) => withStatus(x, planDays(x, b.take)), `${b.take.length} jour${s(b.take.length)} posé${s(b.take.length)}`)
   /** « 3 RTT + 1 congé », et prévenir si les congés manquent à cette date */
   const cost = (b: Bridge) => {

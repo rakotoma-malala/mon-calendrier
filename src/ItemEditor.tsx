@@ -58,7 +58,7 @@ export function ItemEditorProvider({ children }: { children: ReactNode }) {
   }
   const fiche = (id: string): ReactNode => {
     const task = data.tasks.find((t) => t.id === id)
-    if (task) return <TaskForm key={id} compact date={date} setDate={setDate} editing={task} onDone={close} />
+    if (task) return <><h2>✓ Tâche</h2><TaskForm key={id} date={date} setDate={setDate} editing={task} onDone={close} /></>
     if (findEvent(data.events, id)) return <EventForm editing={id} onDone={close} />
     const m = parseMeetingItemId(id)
     if (m && data.work.meetings.some((x) => x.id === m.id)) return <MeetingForm key={id} meetingId={m.id} date={m.date} onDone={close} />

@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { uid, useStore } from '../store'
 import { useCollection } from '../collections'
-import { Choice, FormButtons } from '../components'
+import { Choice, Field, FormButtons } from '../components'
 import { addDays, dayKey, keyToDate, today } from '../dates'
 import { seasonOf } from '../perfumes/log'
 import { readWeather } from '../weather'
@@ -51,7 +51,7 @@ export function TripForm({ editing, again, onDone }: { editing?: Trip; again?: T
     <form className="form" onSubmit={(e) => (e.preventDefault(), save())}>
       <h2>🧳 {editing ? 'Modifier le voyage' : again ? `Refaire : ${again.name}` : 'Nouveau voyage'}</h2>
       {!editing && !again && ideas.length > 0 && <div className="chips wrap">{ideas.map((e) => <button type="button" key={e.id} className={t.name === e.title ? 'on' : ''} onClick={() => { const from = dayKey(new Date(e.start)); set({ name: e.title, from, to: dayKey(new Date(e.end!)), climate: usual(from) }) }}>{e.title}</button>)}</div>}
-      <input value={t.name} onChange={(e) => set({ name: e.target.value })} aria-label="Où" placeholder="Où tu vas (ex. Lisbonne)" autoFocus={!editing && !again && !ideas.length} />
+      <Field label="Où tu vas"><input value={t.name} onChange={(e) => set({ name: e.target.value })} placeholder="Où tu vas (ex. Lisbonne)" autoFocus={!editing && !again && !ideas.length} /></Field>
       <div className="duo-fields">
         <label className="muted">Départ <input type="date" value={t.from} onChange={(e) => e.target.value && moveFrom(e.target.value)} /></label>
         <label className="muted">Retour <input type="date" value={t.to} min={t.from} onChange={(e) => e.target.value && set({ to: e.target.value < t.from ? t.from : e.target.value })} /></label>

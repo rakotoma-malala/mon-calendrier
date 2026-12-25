@@ -2,8 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useCollection } from '../collections'
 import { useStore } from '../store'
-import { Empty } from '../components'
-import { Icon } from '../icons'
+import { Empty, Field, Stars, Tabs } from '../components'
+import { TitleForm } from '../forms/TitleForm'
 import { addDays, dayKey, keyToDate, mondayOf, until } from '../dates'
 import { useDataFile } from '../dataFile'
 import { useToday } from '../clock'
@@ -36,12 +36,8 @@ function Review({ m }: { m: Media }) {
   return (
     <>
       {m.finishedAt && <small className="muted">Fini le {keyToDate(m.finishedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</small>}
-      <span className="stars">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" aria-label={`${n} étoile${n > 1 ? 's' : ''}`} aria-pressed={n <= (m.rating ?? 0)} onClick={() => patch(m.id, { rating: n })}>{n <= (m.rating ?? 0) ? '★' : '☆'}</button>
-        ))}
-      </span>
-      <textarea value={m.review ?? ''} placeholder="Ton avis" aria-label={`Ton avis sur ${m.title}`} onChange={(e) => patch(m.id, { review: e.target.value })} />
+      <Stars value={m.rating} onChange={(rating) => patch(m.id, { rating })} />
+      <Field label="Ton avis"><textarea value={m.review ?? ''} placeholder="Ton avis" onChange={(e) => patch(m.id, { review: e.target.value })} /></Field>
     </>
   )
 }
@@ -49,15 +45,17 @@ function Review({ m }: { m: Media }) {
 function Fiche({ m, next }: { m: Media; /** Prochain épisode */ next?: string }) {
   const { patch, remove } = useCollection('medias')
   const { bump, end, resume, forget } = useSeries()
+  const [edit, setEdit] = useState(false)
   const day = useToday(), shelf = shelfOf(m), serie = m.kind === 'serie', back = isBack(m, day), again = resumeAt(m)
+  if (edit) return <li className="card media"><TitleForm title={m.title} type={m.kind} types={Object.entries(KINDS)} onCancel={() => setEdit(false)} onDelete={() => remove(m.id)} onSave={(title, kind) => { patch(m.id, { title, kind: kind as MediaKind }); setEdit(false) }} /></li>
   return (
     <li className="card media">
       <div className="media-top">
         <strong>{KINDS[m.kind]} · {m.title}{m.year ? <small className="muted"> ({m.year})</small> : null}</strong>
-        <button type="button" className="link danger" aria-label={`Supprimer ${m.title}`} onClick={() => remove(m.id)}><Icon name="close" size={18} /></button>
+        <button type="button" className="link" aria-label={`Modifier ${m.title}`} onClick={() => setEdit(true)}>Modifier</button>
       </div>
       {shelf === 'attente' ? <p className={`sequel${back ? ' back' : ''}`}>{back ? '🍿' : '⏳'} {sequelLabel(m, day)}</p> : next && <small className="muted">📅 {next}</small>}
-      {shelf === 'en-cours' && <input value={m.progress ?? ''} aria-label={`Où tu en es : ${m.title}`} placeholder={serie ? 'Où tu en es (S2E5…)' : 'Où tu en es (p. 120…)'} onChange={(e) => patch(m.id, { progress: e.target.value })} />}
+      {shelf === 'en-cours' && <Field label="Où tu en es"><input value={m.progress ?? ''} placeholder={serie ? 'Où tu en es (S2E5…)' : 'Où tu en es (p. 120…)'} onChange={(e) => patch(m.id, { progress: e.target.value })} /></Field>}
       {shelf === 'en-cours' && serie && (
         <>
           <button type="button" className="plus-one" onClick={() => bump(m)}>{m.progress?.trim() ? '+1 épisode' : `Commencer au ${nextEpisode()}`}</button>
@@ -127,10 +125,8 @@ export default function Medias() {
 
   return (
     <>
-      <div className="seg" role="group" aria-label="Afficher">
-        {SHELVES.map(([s, label]) => <button type="button" key={s} className={s === tab ? 'on' : ''} aria-pressed={s === tab} onClick={() => setTab(s)}>{label}</button>)}
-      </div>
-      <form className="row" onSubmit={(e) => (e.preventDefault(), add())}>
+      <Tabs options={SHELVES.map(([s, label]) => [s, label] as const)} value={tab} onChange={setTab} />
+      <form className="adder" onSubmit={(e) => (e.preventDefault(), add())}>
         {!waiting && <select aria-label="Type" value={kind} onChange={(e) => setKind(e.target.value as MediaKind)}>
           {(Object.keys(KINDS) as MediaKind[]).map((k) => <option key={k} value={k}>{KINDS[k]}</option>)}
         </select>}

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useStore } from '../store'
 import { useCollection } from '../collections'
 import { useBudget } from '../budget/budget'
-import { FormButtons, PriceInput } from '../components'
+import { Field, FormButtons, PriceInput } from '../components'
 import { today } from '../dates'
 import { askLater, leftThisMonth, wishDetail } from '../pense'
 import { newTx, TxForm } from './TxForm'
@@ -22,8 +22,8 @@ export function WishForm({ editing, onDone }: { editing?: Wish; onDone: () => vo
   return (
     <form className="form" onSubmit={(e) => (e.preventDefault(), save())}>
       <h2>💭 {editing ? 'Modifier' : 'Envie d’achat'}</h2>
-      <input value={w.name} onChange={(e) => setW({ ...w, name: e.target.value })} aria-label="Quoi" placeholder="Ce qui te tente (ex. casque Bose)" autoFocus={!editing} />
-      <PriceInput value={w.price} onChange={(price) => setW({ ...w, price })} placeholder="Prix en € (facultatif)" />
+      <Field label="Ce qui te tente"><input value={w.name} onChange={(e) => setW({ ...w, name: e.target.value })} placeholder="Ce qui te tente (ex. casque Bose)" autoFocus={!editing} /></Field>
+      <Field label="Prix en €"><PriceInput value={w.price} onChange={(price) => setW({ ...w, price })} placeholder="Prix en € (facultatif)" /></Field>
       <label className="muted">On en reparle le <input type="date" value={w.askAt} onChange={(e) => e.target.value && setW({ ...w, askAt: e.target.value })} /></label>
       {!editing && <p className="muted">Ce jour-là, l’accueil te demande si tu en as toujours envie, avec ce qu’il te reste dans le mois.</p>}
       <FormButtons off={!w.name.trim()} onCancel={onDone} onDelete={editing && (() => { col.remove(editing.id); onDone() })} />

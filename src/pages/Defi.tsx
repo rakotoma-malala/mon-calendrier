@@ -49,7 +49,7 @@ export default function Defi({ id }: { id: string }) {
         <h1>Bats {nick} aux pronos</h1>
         <p className="greet">Score exact 3 pts, bon écart 2 pts, bon résultat 1 pt</p>
       </div></section>
-      <label className="field defi-name">C’est qui ?<input maxLength={30} autoComplete="given-name" autoCapitalize="words" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ton prénom, ton blaze…" /></label>
+      <label className="defi-name">C’est qui ?<input maxLength={30} autoComplete="given-name" autoCapitalize="words" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ton prénom, ton blaze…" /></label>
       <h2 className="dispo-dayname">Les prochains matchs</h2>
       {next.length ? next.map((m) => { const p = mine(m); return p
         ? <Played key={m.id} m={m} mine={[p.a, p.b]} nick={nick} />

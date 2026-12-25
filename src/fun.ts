@@ -73,8 +73,8 @@ export const STATUS_FUN = {
   withdrawn: '↩️ retirée',
 }
 
-/** Espace insécable avant « : ; ! ? » : la ponctuation ne part pas seule à la ligne */
-export const nb = (t: string) => t.replace(/ ([:;!?»])/g, '\u00a0$1')
+/** Espaces insécables autour de « », et avant : ; ! ? — la ponctuation ne part pas seule à la ligne */
+export const nb = (t: string) => t.replace(/ ([:;!?»])/g, '\u00a0$1').replace(/« /g, '«\u00a0')
 
 /** Une passion de la maison citée par la personne */
 const FANS: [RegExp, string][] = [

@@ -26,7 +26,7 @@ function Launch() {
     <section className="card duel">
       <h2>⚔️ Défi pronos</h2>
       <p className="muted">Envoie un lien à tes potes : ils pronostiquent les matchs du PSG contre toi, avec un classement. Ton prono reste caché tant qu’ils n’ont pas joué.{!share.enabled && ' Ça active aussi ton lien de partage (occupé ou libre).'}</p>
-      <button type="button" className="add-wide primary" disabled={busy} onClick={() => void open()}>{busy ? 'Ouverture…' : 'Lancer le défi'}</button>
+      <button type="button" className="add-wide" disabled={busy} onClick={() => void open()}>{busy ? 'Ouverture…' : 'Lancer le défi'}</button>
       {msg && <p className="danger" role="alert">{msg}</p>}
     </section>
   )

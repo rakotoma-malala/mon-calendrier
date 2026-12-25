@@ -9,10 +9,10 @@ import { specialDay, type SpecialDay } from './special'
 /** L'emoji d'une chose : le sien s'il est écrit devant, sinon celui de sa section */
 export const signOf = (i: Pick<AgendaItem, 'title' | 'section'>) => /^\p{Extended_Pictographic}(\uFE0F|\p{Emoji_Modifier}|\u200D\p{Extended_Pictographic}\uFE0F?)*/u.exec(i.title)?.[0] ?? sectionById(i.section).emoji
 
-/** Au plus trois dessins, chacun une fois ; au-delà, deux et « +n » */
+/** Au plus deux dessins, assez grands pour se lire, chacun une fois ; puis « +n » */
 export function signs(items: Pick<AgendaItem, 'title' | 'section'>[]): { shown: string[]; more: number } {
   const all = [...new Set(items.map(signOf))]
-  return all.length > 3 ? { shown: all.slice(0, 2), more: all.length - 2 } : { shown: all, more: 0 }
+  return { shown: all.slice(0, 2), more: Math.max(0, all.length - 2) }
 }
 
 type Sports = Pick<SportEvent, 'section' | 'title' | 'start' | 'noTime'>

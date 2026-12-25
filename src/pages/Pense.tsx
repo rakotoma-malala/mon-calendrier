@@ -1,8 +1,8 @@
 // Pense-bête : choses à refaire, papiers, cadeaux, dettes, envies, voyages, billets, journal. Toucher une ligne la modifie.
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useStore } from '../store'
 import { useChoreDone, useCollection } from '../collections'
-import { Check, Empty, Line } from '../components'
+import { Check, Empty, Line, Tabs } from '../components'
 import { Sheet } from '../Sheet'
 import { useNav } from '../nav'
 import { useToday } from '../clock'
@@ -31,9 +31,6 @@ export default function Pense() {
   const day = useToday()
   const [tab, setTab] = useState<PenseTab>(TABS.some(([k]) => k === sub) ? (sub as PenseTab) : 'refaire')
   const [form, setForm] = useState<((close: () => void) => ReactNode) | null>(null)
-  // Onglet ouvert depuis l'accueil : visible, même s'il est au bout de la rangée
-  const tabs = useRef<HTMLDivElement>(null)
-  useEffect(() => { tabs.current?.querySelector('.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }) }, [tab])
   const open = (f: (close: () => void) => ReactNode) => setForm(() => f)
   const close = () => setForm(null)
   const choreDone = useChoreDone(), gifts = useCollection('gifts'), { settle } = useBudget()
@@ -63,9 +60,7 @@ export default function Pense() {
   const cadeaux = () => {
     const bs = birthdays(data.events, day)
     const line = (g: Gift) => (
-      <Line key={g.id} title={g.idea} detail={[g.price && euros(g.price), g.givenAt && `offert ${since(g.givenAt, day)}`].filter(Boolean).join(' · ') || undefined} onOpen={() => open((x) => <GiftForm editing={g} onDone={x} />)}>
-        <Check done={!!g.givenAt} label={g.givenAt ? 'Pas encore offert' : 'Marquer comme offert'} toggle={() => gifts.patch(g.id, { givenAt: g.givenAt ? undefined : day })} />
-      </Line>
+      <Line key={g.id} check={<Check done={!!g.givenAt} label={g.givenAt ? 'Pas encore offert' : 'Marquer comme offert'} toggle={() => gifts.patch(g.id, { givenAt: g.givenAt ? undefined : day })} />} title={g.idea} detail={[g.price && euros(g.price), g.givenAt && `offert ${since(g.givenAt, day)}`].filter(Boolean).join(' · ') || undefined} onOpen={() => open((x) => <GiftForm editing={g} onDone={x} />)} />
     )
     // Les proches dont l'anniversaire approche d'abord, puis ceux sans date connue
     const people = [...bs.map((b) => ({ key: b.id, who: b.who, when: `🎂 ${until(b.day, day)}`, list: data.gifts.filter((g) => isFor(g.who, b.title)), near: b.days <= 60 })),
@@ -94,9 +89,7 @@ export default function Pense() {
     const { toMe, byMe } = debtTotals(data.debts)
     const openOnes = data.debts.filter((d) => !d.settledAt), old = data.debts.filter((d) => d.settledAt)
     const line = (d: (typeof openOnes)[number]) => (
-      <Line key={d.id} title={<>{debtLabel(d)} <span className={d.mine ? 'neg' : 'pos'}>{euros(d.amount)}</span></>} detail={[d.what, d.settledAt ? `remboursé ${since(d.settledAt, day)}` : since(d.date, day)].filter(Boolean).join(' · ')} onOpen={() => open((x) => <DebtForm editing={d} onDone={x} />)}>
-        <Check done={!!d.settledAt} label={d.settledAt ? 'Pas encore remboursé' : 'Marquer comme remboursé'} toggle={() => settle(d, day)} />
-      </Line>
+      <Line key={d.id} check={<Check done={!!d.settledAt} label={d.settledAt ? 'Pas encore remboursé' : 'Marquer comme remboursé'} toggle={() => settle(d, day)} />} title={<>{debtLabel(d)} <span className={d.mine ? 'neg' : 'pos'}>{euros(d.amount)}</span></>} detail={[d.what, d.settledAt ? `remboursé ${since(d.settledAt, day)}` : since(d.date, day)].filter(Boolean).join(' · ')} onOpen={() => open((x) => <DebtForm editing={d} onDone={x} />)} />
     )
     return <>
       {openOnes.length > 0 && <div className="duo"><p className="card"><b className="pos">{euros(toMe)}</b><small>On te doit</small></p><p className="card"><b className="neg">{euros(byMe)}</b><small>Tu dois</small></p></div>}
@@ -126,7 +119,7 @@ export default function Pense() {
 
   return (
     <>
-      <div className="chips" ref={tabs}>{TABS.map(([k, l]) => <button key={k} className={k === tab ? 'on' : ''} aria-pressed={k === tab} onClick={() => setTab(k)}>{l}</button>)}</div>
+      <Tabs options={TABS} value={tab} onChange={setTab} />
       {{ refaire, papiers, cadeaux, dettes, envies, valises: () => <Trips />, billets: () => <Tickets open={open} />, journal: () => <Diary open={open} /> }[tab]()}
       {form && <Sheet onClose={close}>{form(close)}</Sheet>}
     </>

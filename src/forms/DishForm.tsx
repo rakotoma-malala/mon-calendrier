@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useStore } from '../store'
 import { useCollection } from '../collections'
 import { useShopping } from '../shopping'
-import { FormButtons } from '../components'
+import { Field, FormButtons } from '../components'
 import type { Dish } from '../types'
 
 const IDEAS: [name: string, items: string][] = [
@@ -26,7 +26,7 @@ export function DishForm({ editing, onDone }: { editing?: Dish; onDone: () => vo
     <form className="form" onSubmit={(e) => (e.preventDefault(), save())}>
       <h2>🍝 {editing ? 'Modifier le plat' : 'Plat habituel'}</h2>
       {!editing && <div className="chips wrap">{IDEAS.filter(([n]) => !col.items.some((x) => x.name === n)).map(([n, l]) => <button type="button" key={n} className={name === n ? 'on' : ''} onClick={() => { setName(n); setItems(l) }}>{n}</button>)}</div>}
-      <input value={name} onChange={(e) => setName(e.target.value)} aria-label="Plat" placeholder="Ou un autre plat" />
+      <Field label="Plat"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ou un autre plat" /></Field>
       <label className="muted">Ingrédients, séparés par des virgules
         <textarea value={items} onChange={(e) => setItems(e.target.value)} placeholder="Ex. riz, 2 avocats, saumon" />
       </label>

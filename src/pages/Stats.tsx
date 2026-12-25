@@ -1,6 +1,8 @@
 // Classements, arbres de coupe, forme du PSG et actus (public/data/stats.json, mis à jour chaque matin).
 import { useState, type ReactNode } from 'react'
 import { Empty } from '../components'
+import { compName } from '../comps'
+import { nb } from '../fun'
 import { useDataFile } from '../dataFile'
 import type { CupRound, StatRow, StatTableRow, StatsFile } from '../types'
 
@@ -29,7 +31,7 @@ function Ranking({ rows, sub }: { rows?: Row[]; sub?: (r: Row) => ReactNode }) {
       {rows.map((r) => (
         <li key={`${r.pos}${r.name}`}>
           <span className="rank-pos">{r.pos}</span>
-          <span className="grow">{r.name}{sub && <small className="muted"> {sub(r)}</small>}</span>
+          <span className="grow rank-name">{r.name}{sub?.(r) && <small className="muted">{sub(r)}</small>}</span>
           <strong>{r.pts} pts</strong>
         </li>
       ))}
@@ -109,9 +111,9 @@ export function MotoStats() {
       <Chips value={v} set={setV} options={[['f1p', 'F1 pilotes'], ['f1c', 'F1 constructeurs'], ['mgp', 'MotoGP pilotes'], ['mgpt', 'MotoGP équipes'], ['mgpc', 'MotoGP constructeurs']]} />
       {v.startsWith('f1') && s.f1 && <h2 className="day">Saison {s.f1.season}</h2>}
       {v.startsWith('mgp') && s.motogp && <h2 className="day">Saison {s.motogp.season}</h2>}
-      {v === 'f1p' && <Ranking rows={s.f1?.drivers} sub={(r) => `· ${r.team}${r.wins ? ` · ${r.wins} victoire${r.wins > 1 ? 's' : ''}` : ''}`} />}
-      {v === 'f1c' && <Ranking rows={s.f1?.teams} sub={(r) => (r.wins ? `· ${r.wins} victoire${r.wins > 1 ? 's' : ''}` : '')} />}
-      {v === 'mgp' && <Ranking rows={s.motogp?.riders} sub={(r) => `· ${[r.team, r.bike].filter(Boolean).join(' · ')}${r.wins ? ` · ${r.wins} victoire${r.wins > 1 ? 's' : ''}` : ''}`} />}
+      {v === 'f1p' && <Ranking rows={s.f1?.drivers} sub={(r) => `${r.team}${r.wins ? ` · ${r.wins} victoire${r.wins > 1 ? 's' : ''}` : ''}`} />}
+      {v === 'f1c' && <Ranking rows={s.f1?.teams} sub={(r) => (r.wins ? `${r.wins} victoire${r.wins > 1 ? 's' : ''}` : '')} />}
+      {v === 'mgp' && <Ranking rows={s.motogp?.riders} sub={(r) => `${[r.team, r.bike].filter(Boolean).join(' · ')}${r.wins ? ` · ${r.wins} victoire${r.wins > 1 ? 's' : ''}` : ''}`} />}
       {v === 'mgpt' && <Ranking rows={s.motogp?.teams} />}
       {v === 'mgpc' && <Ranking rows={s.motogp?.constructors} />}
       <Updated s={s} />
@@ -132,7 +134,7 @@ export function FootStats({ view }: { view: 'classements' | 'coupes' | 'psg' | '
       {t === 'l1' && f.buteurs?.length ? (
         <section className="card">
           <h2>⚽ Buteurs de Ligue 1</h2>
-          <ol className="rank">{f.buteurs.map((b, i) => <li key={b.name}><span className="rank-pos">{i + 1}</span><span className="grow">{b.name}{b.team && <small className="muted"> · {b.team}</small>}</span><strong>{b.v}</strong></li>)}</ol>
+          <ol className="rank">{f.buteurs.map((b, i) => <li key={b.name}><span className="rank-pos">{i + 1}</span><span className="grow rank-name">{b.name}{b.team && <small className="muted">{b.team}</small>}</span><strong>{b.v}</strong></li>)}</ol>
         </section>
       ) : null}
       <Updated s={s} />
@@ -158,7 +160,7 @@ export function FootStats({ view }: { view: 'classements' | 'coupes' | 'psg' | '
             {(f.psg?.form ?? []).map((g) => (
               <li key={g.date}>
                 <span className={`fd fd-${g.r}`}>{g.r}</span>
-                <span className="grow">{g.home ? 'PSG – ' + g.opp : g.opp + ' – PSG'}<small className="muted"> · {new Date(g.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}{g.comp ? ` · ${g.comp}` : ''}</small></span>
+                <span className="grow rank-name">{g.home ? 'PSG – ' + g.opp : g.opp + ' – PSG'}<small className="muted">{new Date(g.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}{g.comp ? ` · ${compName(g.comp)}` : ''}</small></span>
                 <strong>{g.home ? `${g.gf}–${g.ga}` : `${g.ga}–${g.gf}`}</strong>
               </li>
             ))}
@@ -189,7 +191,7 @@ export function FootStats({ view }: { view: 'classements' | 'coupes' | 'psg' | '
       <ul className="list news">
         {s.news.map((n) => (
           <li key={n.link} className="card">
-            <a href={n.link} target="_blank" rel="noreferrer">{n.title}</a>
+            <a href={n.link} target="_blank" rel="noreferrer">{nb(n.title)}</a>
             <small className="muted">{n.source} · {ago(n.date)}</small>
           </li>
         ))}

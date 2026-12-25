@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useStore } from '../store'
 import { useCollection } from '../collections'
 import { useItemEditor } from '../ItemEditor'
-import { Empty, Stars } from '../components'
+import { Empty, Stars, Tabs } from '../components'
 import { Sheet } from '../Sheet'
 import { since, today } from '../dates'
 import { drawOther } from '../draw'
@@ -30,9 +30,7 @@ export default function Lieux() {
   const kinds = kindOptions.filter(([k]) => data.places.some((p) => p.kind === k))
   return (
     <>
-      <div className="seg">
-        {([['a-tester', `À tester (${count('a-tester')})`], ['fait', `Déjà faits (${count('fait')})`]] as const).map(([k, l]) => <button key={k} className={k === tab ? 'on' : ''} aria-pressed={k === tab} onClick={() => { setTab(k); setSeen([]) }}>{l}</button>)}
-      </div>
+      <Tabs options={[['a-tester', `À tester (${count('a-tester')})`], ['fait', `Déjà faits (${count('fait')})`]]} value={tab} onChange={(k) => { setTab(k); setSeen([]) }} />
       {kinds.length > 1 && <div className="chips">{([['', 'Tout'], ...kinds] as [PlaceKind | '', string][]).map(([k, l]) => <button key={k} className={k === kind ? 'on' : ''} aria-pressed={k === kind} onClick={() => { setKind(k); setSeen([]) }}>{l}</button>)}</div>}
       {pool.length > 1 && (drawn ? (
         <section className="card pick" key={drawn.id}>

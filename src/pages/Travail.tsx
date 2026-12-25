@@ -1,14 +1,13 @@
 import { useState } from 'react'
 import { uid } from '../store'
-import { Check, Empty } from '../components'
+import { Check, Empty, Field, FormButtons, Tabs, Tap } from '../components'
 import { Icon } from '../icons'
 import { addDays, dayKey, dayLabel, keyToDate, today } from '../dates'
-import type { WorkTask } from '../types'
 import { useTasks } from '../tasks'
+import { useItemEditor } from '../ItemEditor'
 import { useWork } from '../useWork'
 import { TaskForm, duree } from '../forms/TaskForm'
 import { Bridges } from '../forms/Bridges'
-import { LeaveRange } from '../forms/LeaveRange'
 import { dayAvailability, isWorkday, leaveBalances, meetingOn, statusOf, type DayStatus, type WorkMeeting, withStatus } from '../work'
 
 const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
@@ -25,15 +24,8 @@ function DayStatusPicker({ date }: { date: string }) {
   const meetings = w.meetings.filter((m) => cur !== 'conge' && cur !== 'rtt' && meetingOn(m, date))
   return (
     <>
-      <div className="chips wrap">
-        {([['bureau', '💼 Bureau'], ['tt', '🏠 Télétravail'], ['conge', '🌴 Congé'], ['rtt', '🌴 RTT']] as const).map(([k, l]) => (
-          <button key={k} className={cur === k ? 'on' : ''} onClick={() => choose(k)}>{l}</button>
-        ))}
-      </div>
-      <p className="muted">
-        Côté Perso : {dayAvailability(w, date)}
-        {meetings.map((m) => <span key={m.id} style={{ display: 'block' }}>👥 {m.start}{m.end ? `–${m.end}` : ''} {m.title}</span>)}
-      </p>
+      <Tabs options={[['bureau', '💼 Bureau'], ['tt', '🏠 Télétravail'], ['conge', '🌴 Congé'], ['rtt', '🌴 RTT']]} value={cur} onChange={choose} />
+      {meetings.length > 0 && <p className="muted">{meetings.map((m) => <span key={m.id} style={{ display: 'block' }}>👥 {m.start}{m.end ? `–${m.end}` : ''} {m.title}</span>)}</p>}
     </>
   )
 }
@@ -67,55 +59,59 @@ function Counters() {
   )
 }
 
+type Rule = Pick<WorkMeeting, 'title' | 'weekday' | 'nth' | 'start' | 'end'>
+/** Règle d'une réunion qui revient : ajout, ou modification (`onDelete`) pour toutes les fois */
+function RuleForm({ initial, onSave, onCancel, onDelete }: { initial: Rule; onSave: (r: Rule) => void; onCancel: () => void; onDelete?: () => void }) {
+  const [r, setR] = useState(initial)
+  const put = (p: Partial<Rule>) => setR((x) => ({ ...x, ...p }))
+  return (
+    <form className="card form" onSubmit={(e) => { e.preventDefault(); if (r.title.trim()) onSave({ ...r, title: r.title.trim(), end: r.end || undefined }) }}>
+      <Field label="Titre"><input value={r.title} autoFocus onChange={(e) => put({ title: e.target.value })} placeholder="Ex. Point d'équipe" /></Field>
+      <div className="row">
+        <select aria-label="Se répète" value={r.nth ?? ''} onChange={(e) => put({ nth: e.target.value ? +e.target.value : undefined })}>{Object.entries(NTH).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        <select aria-label="Jour" value={r.weekday} onChange={(e) => put({ weekday: +e.target.value })}>{[1, 2, 3, 4, 5].map((d) => <option key={d} value={d}>{WEEKDAYS[d]}</option>)}</select>
+      </div>
+      <div className="row">
+        <label className="grow">Début <input type="time" value={r.start} onChange={(e) => e.target.value && put({ start: e.target.value })} /></label>
+        <label className="grow">Fin <input type="time" value={r.end ?? ''} onChange={(e) => put({ end: e.target.value })} /></label>
+      </div>
+      <FormButtons off={!r.title.trim()} onCancel={onCancel} onDelete={onDelete} />
+      {!onDelete && <button type="button" className="link" onClick={onCancel}>Annuler</button>}
+    </form>
+  )
+}
+
 function Meetings() {
   const [w, set] = useWork()
-  const [title, setTitle] = useState('')
-  const [weekday, setWeekday] = useState(1)
-  const [nth, setNth] = useState('')
-  const [start, setStart] = useState('10:00')
-  const [end, setEnd] = useState('11:00')
-  const add = () => {
-    if (!title.trim()) return
-    const m: WorkMeeting = { id: uid(), title: title.trim(), weekday, start, end: end || undefined, ...(nth ? { nth: +nth } : {}) }
-    set((x) => ({ ...x, meetings: [...x.meetings, m] }))
-    setTitle('')
-  }
+  /** Réunion ouverte, ou 'new' */
+  const [open, setOpen] = useState<string | null>(null)
+  const change = (fn: (m: WorkMeeting[]) => WorkMeeting[], undo?: string) => { set((x) => ({ ...x, meetings: fn(x.meetings) }), undo); setOpen(null) }
+  const close = () => setOpen(null)
   return (
     <>
-      <h2 className="day">Réunions récurrentes</h2>
+      <div className="day-head"><h2 className="day">Réunions récurrentes</h2>{open !== 'new' && <button className="link" onClick={() => setOpen('new')}>+ Ajouter</button>}</div>
+      {open === 'new' && <RuleForm initial={{ title: '', weekday: 1, start: '10:00', end: '11:00' }} onCancel={close} onSave={(r) => change((l) => [...l, { id: uid(), ...r }])} />}
       {w.meetings.length > 0 && (
         <ul className="tasks">
-          {w.meetings.map((m) => (
-            <li key={m.id}>
-              <span className="grow">👥 {m.title}<small className="muted" style={{ display: 'block' }}>{ruleLabel(m)} · {m.start}{m.end ? `–${m.end}` : ''}
-                {Object.keys(m.exceptions ?? {}).length > 0 && <> · {Object.keys(m.exceptions!).length} exception(s) <button className="link" onClick={() => set((x) => ({ ...x, meetings: x.meetings.map((y) => (y.id === m.id ? { ...y, exceptions: {} } : y)) }))}>tout rétablir</button></>}</small></span>
-              <button className="link danger" aria-label={`Supprimer ${m.title}`} onClick={() => set((x) => ({ ...x, meetings: x.meetings.filter((y) => y.id !== m.id) }), 'Réunion supprimée')}><Icon name="close" size={18} /></button>
+          {w.meetings.map((m) => (open === m.id ? (
+            <li key={m.id} className="in-form"><RuleForm initial={m} onCancel={close} onSave={(r) => change((l) => l.map((y) => (y.id === m.id ? { ...y, ...r } : y)))} onDelete={() => change((l) => l.filter((y) => y.id !== m.id), 'Réunion supprimée')} /></li>
+          ) : (
+            <li key={m.id} className="taps">
+              <span className="grow"><Tap act={() => setOpen(m.id)}>👥 {m.title}</Tap><small className="muted" style={{ display: 'block' }}>{ruleLabel(m)} · {m.start}{m.end ? `–${m.end}` : ''}
+                {Object.keys(m.exceptions ?? {}).length > 0 && <> · {Object.keys(m.exceptions!).length} exception(s) <button className="link over" onClick={() => set((x) => ({ ...x, meetings: x.meetings.map((y) => (y.id === m.id ? { ...y, exceptions: {} } : y)) }))}>tout rétablir</button></>}</small></span>
             </li>
-          ))}
+          )))}
         </ul>
       )}
-      <form className="stack" onSubmit={(e) => (e.preventDefault(), add())}>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex. Point d'équipe" />
-        <div className="row">
-          <select value={nth} onChange={(e) => setNth(e.target.value)}>{Object.entries(NTH).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-          <select className="grow" value={weekday} onChange={(e) => setWeekday(+e.target.value)}>{[1, 2, 3, 4, 5].map((d) => <option key={d} value={d}>{WEEKDAYS[d]}</option>)}</select>
-        </div>
-        <div className="row">
-          <input type="time" value={start} onChange={(e) => e.target.value && setStart(e.target.value)} /> → <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} />
-          <button className="grow">Ajouter</button>
-        </div>
-      </form>
     </>
   )
 }
 
 
 export default function Travail() {
-  const { tasks: all, toggle, remove: del } = useTasks()
+  const { tasks: all, toggle } = useTasks()
   const [date, setDate] = useState(today())
-  const [editing, setEditing] = useState<WorkTask | null>(null)
-  const remove = (id: string) => { del(id); if (id === editing?.id) setEditing(null) }
-  const edit = (t: WorkTask) => { setDate(t.date); setEditing(t) }
+  const editor = useItemEditor()
   const list = all.filter((t) => t.date === date).sort((a, b) => (a.start ?? '99').localeCompare(b.start ?? '99'))
   const go = (n: number) => setDate(dayKey(addDays(keyToDate(date), n)))
 
@@ -127,27 +123,24 @@ export default function Travail() {
         <button className="round" aria-label="Jour suivant" onClick={() => go(1)}><Icon name="right" /></button>
       </div>
       <DayStatusPicker date={date} />
-      <TaskForm key={editing?.id ?? 'new'} date={date} setDate={setDate} editing={editing ?? undefined} onDone={() => setEditing(null)} />
+      <TaskForm log key={date} date={date} setDate={setDate} />
       {list.length ? (
         <ul className="tasks">
           {list.map((t) => (
-            <li key={t.id}>
+            <li key={t.id} className="taps">
               <Check done={t.done} toggle={() => toggle(t.id)} />
-              <span className="grow" onClick={() => edit(t)}>
+              <span className="grow">
                 {t.start && <small className="muted">{t.start}{t.end ? `–${t.end}` : ''}{duree(t.start, t.end) ? ` · ${duree(t.start, t.end)}` : ''} </small>}
-                {t.text}
+                <Tap act={() => editor.open(t.id)}>{t.text}</Tap>
                 {t.note && <small className="muted" style={{ display: 'block', whiteSpace: 'pre-wrap' }}>{t.note}</small>}
               </span>
-              <button className="link" aria-label="Modifier" onClick={() => edit(t)}><Icon name="pencil" size={18} /></button>
-              <button className="link danger" aria-label="Supprimer" onClick={() => remove(t.id)}><Icon name="close" size={18} /></button>
             </li>
           ))}
         </ul>
       ) : (
         <Empty>Aucune tâche ce jour‑là.</Empty>
       )}
-      <h2 className="day">Poser des congés</h2>
-      <LeaveRange />
+      <button type="button" className="add-wide" onClick={() => editor.create('conges', date)}>🌴 Poser des congés</button>
       <Bridges />
       <h2 className="day">Compteurs</h2>
       <Counters />

@@ -2,7 +2,7 @@ import { PerfumeProfileCard } from './PerfumeProfileCard'
 import { useEffect, useState } from 'react'
 import { useCollection } from '../collections'
 import { uid, useStore } from '../store'
-import { Choice, Empty, PriceInput } from '../components'
+import { Choice, Empty, Field, PriceInput, Tabs } from '../components'
 import { euros } from '../budget/logic'
 import { keyToDate, today } from '../dates'
 import type { Perfume } from '../types'
@@ -10,6 +10,7 @@ import { dataFile } from '../dataFile'
 import { PerfumeOfDay } from '../forms/PerfumeOfDay'
 import { Sheet } from '../Sheet'
 import { Vitrine } from '../Vitrine'
+import { Art } from '../art/Art'
 import { flacon } from '../art/flacon'
 import { SIZE_GROUPS, sizeGroup } from '../perfumes/size'
 import { almostEmpty, bottlesLeft, LEVELS, mlOf } from '../perfumes/level'
@@ -62,7 +63,7 @@ function Editor({ initial, catalog, onSave, onCancel, onDelete }: { initial: Per
       const done = { ...p, name: p.name.trim(), brand: p.brand.trim() || c?.brand || '' }
       onSave(c ? fromCatalog(done, c) : done)
     }}>
-      <input value={p.name} onChange={(e) => { setPicked(false); set({ name: e.target.value }) }} placeholder="Nom (ex. Sauvage Elixir) — tape pour chercher" autoFocus />
+      <Field label="Nom"><input value={p.name} onChange={(e) => { setPicked(false); set({ name: e.target.value }) }} placeholder="Nom (ex. Sauvage Elixir) — tape pour chercher" autoFocus /></Field>
       {matches.length > 0 && (
         <ul className="suggest">
           {matches.map((c) => (
@@ -74,19 +75,19 @@ function Editor({ initial, catalog, onSave, onCancel, onDelete }: { initial: Per
           ))}
         </ul>
       )}
-      <input value={p.brand} onChange={(e) => set({ brand: e.target.value })} placeholder="Marque (ex. Dior)" />
-      <input value={p.perfumers ?? ''} onChange={(e) => set({ perfumers: e.target.value })} placeholder="Nez / parfumeur(s) (ex. François Demachy)" />
-      {p.list === 'collection' && <input value={p.size ?? ''} onChange={(e) => set({ size: e.target.value })} placeholder="Taille (ex. 100 ml, 50 ml, 5 ml, échantillon)" />}
-      {p.list === 'collection' && <PriceInput value={p.price} onChange={(price) => set({ price })} placeholder="Prix payé en € (pour le prix par porté)" />}
+      <Field label="Marque"><input value={p.brand} onChange={(e) => set({ brand: e.target.value })} placeholder="Marque (ex. Dior)" /></Field>
+      <Field label="Nez / parfumeur(s)"><input value={p.perfumers ?? ''} onChange={(e) => set({ perfumers: e.target.value })} placeholder="Nez / parfumeur(s) (ex. François Demachy)" /></Field>
+      {p.list === 'collection' && <Field label="Taille"><input value={p.size ?? ''} onChange={(e) => set({ size: e.target.value })} placeholder="Taille (ex. 100 ml, 50 ml, 5 ml, échantillon)" /></Field>}
+      {p.list === 'collection' && <Field label="Prix payé en €"><PriceInput value={p.price} onChange={(price) => set({ price })} placeholder="Prix payé en € (pour le prix par porté)" /></Field>}
       {p.list === 'collection' && !!mlOf(p.size) && <>
         <span className="muted">Ce qu’il reste aujourd’hui (facultatif, l’app compte ensuite les jours portés)</span>
         {p.level && p.level.at !== today() && <span className="muted">Noté le {shortDay(p.level.at)} : {LEVELS.find(([part]) => part === p.level!.part)?.[1].toLowerCase()}</span>}
         <Choice options={LEVELS.map(([part, l]) => [String(part), l])} value={p.level?.at === today() ? String(p.level.part) : ''} onChange={(k) => set({ level: { part: Number(k), at: today() } })} />
       </>}
-      <textarea value={p.description ?? ''} onChange={(e) => set({ description: e.target.value })} placeholder="Petite description (ton ressenti, le style…)" />
-      <input value={p.notes.top} onChange={(e) => note('top', e.target.value)} placeholder="Notes de tête (ex. bergamote, poivre)" />
-      <input value={p.notes.heart} onChange={(e) => note('heart', e.target.value)} placeholder="Notes de cœur (ex. lavande, iris)" />
-      <input value={p.notes.base} onChange={(e) => note('base', e.target.value)} placeholder="Notes de fond (ex. ambre, vanille)" />
+      <Field label="Petite description"><textarea value={p.description ?? ''} onChange={(e) => set({ description: e.target.value })} placeholder="Petite description (ton ressenti, le style…)" /></Field>
+      <Field label="Notes de tête"><input value={p.notes.top} onChange={(e) => note('top', e.target.value)} placeholder="Notes de tête (ex. bergamote, poivre)" /></Field>
+      <Field label="Notes de cœur"><input value={p.notes.heart} onChange={(e) => note('heart', e.target.value)} placeholder="Notes de cœur (ex. lavande, iris)" /></Field>
+      <Field label="Notes de fond"><input value={p.notes.base} onChange={(e) => note('base', e.target.value)} placeholder="Notes de fond (ex. ambre, vanille)" /></Field>
       <span className="muted">Quand le porter</span>
       <Toggles options={SEASONS} value={p.seasons} onChange={(seasons) => set({ seasons })} />
       <Toggles options={MOMENTS} value={p.moments} onChange={(moments) => set({ moments })} />
@@ -103,7 +104,7 @@ function Card({ p, left, onEdit, extra }: { p: Perfume; left?: number; onEdit: (
   const notes = [['Tête', p.notes.top], ['Cœur', p.notes.heart], ['Fond', p.notes.base]].filter(([, v]) => v)
   return (
     <li className="card perfume">
-      <span className={`perfume-ph ${SEASON[p.seasons[0] as Season]?.[1] ?? ''}`} aria-hidden="true">🌸</span>
+      <span className="perfume-ph"><Art of={flacon(p, left)} /></span>
       <div className="perfume-body">
         <strong>{p.name}</strong>
         <span className="muted">{[p.brand, p.size, left !== undefined && `reste environ ${Math.round(left * 20) * 5} %`, p.price && euros(p.price)].filter(Boolean).join(' · ')}</span>
@@ -179,11 +180,7 @@ export default function Parfums() {
 
   return (
     <>
-      <div className="chips">
-        {([['jour', 'Parfum du jour'], ['stats', '📊 Mes habitudes'], ['collection', `Ma collection (${collection.length})`], ['wishlist', `Wishlist (${data.perfumes.filter((p) => p.list === 'wishlist').length})`], ['finis', `Finis (${finis.length})`]] as const).map(([k, l]) => (
-          <button key={k} className={k === tab ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
-        ))}
-      </div>
+      <Tabs value={tab} onChange={setTab} options={[['jour', 'Parfum du jour'], ['stats', '📊 Mes habitudes'], ['collection', `Ma collection (${collection.length})`], ['wishlist', `Wishlist (${data.perfumes.filter((p) => p.list === 'wishlist').length})`], ['finis', `Finis (${finis.length})`]]} />
 
       {(missing.length > 0 || incomplete.length > 0) && (
         <button className="add-wide" onClick={importAll}>

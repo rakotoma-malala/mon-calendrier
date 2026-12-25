@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import { buildAgenda, detailOf } from '../agenda'
-import { Empty, ItemRow } from '../components'
+import { Empty, ItemRow, Tabs } from '../components'
 import { dayLabel } from '../dates'
 import Lineup from './Lineup'
 import { FootStats, MotoStats } from './Stats'
@@ -14,9 +14,13 @@ import { ToCalendarLink } from '../forms/ToCalendar'
 import { Weekend } from '../forms/Weekend'
 import { SportsDown } from '../SportsDown'
 
+/** À venir : les premiers seulement, le reste au toucher ; les pronos viennent juste après */
+const FIRST = 3
+
 export default function SportSection({ section }: { section: 'foot' | 'esport' | 'moto' }) {
   const { sports, sportsUpdatedAt, sportsDown } = useStore()
   const [tag, setTag] = useState('all')
+  const [all, setAll] = useState(false)
   /** `undefined` = rien touché encore : le programme du prochain week-end de course est déplié */
   const [touched, setOpen] = useState<string | null>()
   const [view, setView] = useState<'matchs' | 'classements' | 'coupes' | 'psg' | 'actus'>('matchs')
@@ -79,11 +83,7 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
   const views: [typeof view, string][] = section === 'foot'
     ? [['matchs', 'Matchs'], ['classements', 'Classements'], ['coupes', 'Coupes'], ['psg', 'Forme'], ['actus', 'Actus']]
     : section === 'moto' ? [['matchs', 'Courses'], ['classements', 'Classements']] : []
-  const tabs = views.length > 0 && (
-    <div className="seg">
-      {views.map(([k, l]) => <button key={k} className={k === view ? 'on' : ''} onClick={() => setView(k)}>{l}</button>)}
-    </div>
-  )
+  const tabs = views.length > 0 && <Tabs options={views} value={view} onChange={setView} />
   if (view !== 'matchs') return (
     <>
       {tabs}
@@ -97,7 +97,6 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
   return (
     <>
       {tabs}
-      {section !== 'esport' && <Pronos section={section} />}
       {tags.length > 1 && (
         <div className="chips">
           {['all', ...tags].map((t) => (
@@ -108,9 +107,11 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
         </div>
       )}
       <h2 className="day">À venir</h2>
-      {upcoming.length ? <ul className="list">{upcoming.map(row)}</ul> : <Empty>Aucun événement à venir.</Empty>}
+      {upcoming.length ? <ul className="list">{(all ? upcoming : upcoming.slice(0, FIRST)).map(row)}</ul> : <Empty>Aucun événement à venir.</Empty>}
+      {!all && upcoming.length > FIRST && <button type="button" className="fil-week" onClick={() => setAll(true)}>Voir le reste ({upcoming.length - FIRST})</button>}
+      {section !== 'esport' && <Pronos section={section} />}
       <h2 className="day">Résultats</h2>
-      <SpoilSwitch />
+      <SpoilSwitch short />
       <RevealAll ids={past.filter((i) => i.veiled).map((i) => i.id)} />
       {past.length ? <ul className="list">{past.map(row)}</ul> : <Empty>Pas encore de résultats.</Empty>}
       <p className="muted">Mis à jour : {dayLabel(new Date(sportsUpdatedAt))}</p>

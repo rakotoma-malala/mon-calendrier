@@ -58,7 +58,7 @@ export default function Sondage({ id }: { id: string }) {
           })}
         </div>
         {chosen === undefined && <>
-          <label className="field defi-name">C’est qui ?<input maxLength={POLL_LIMITS.name} autoComplete="given-name" autoCapitalize="words" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ton prénom, ton blaze…" /></label>
+          <label className="defi-name">C’est qui ?<input maxLength={POLL_LIMITS.name} autoComplete="given-name" autoCapitalize="words" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ton prénom, ton blaze…" /></label>
           <button className="primary add-wide" disabled={!name.trim() || state.busy}>{state.busy ? 'Envoi…' : !name.trim() ? 'Mets ton prénom pour répondre' : mine ? 'Changer ma réponse' : on.length ? 'Envoyer ma réponse' : 'Aucune ne me va'}</button>
         </>}
         {state.msg && <p className={`sent${state.bad ? ' danger' : ''}`} role="status">{state.msg}</p>}

@@ -1,16 +1,45 @@
 import { useState } from 'react'
 import { useCollection } from '../collections'
 import { useStore } from '../store'
-import { Empty } from '../components'
+import { Empty, Field, Stars, Tabs } from '../components'
 import { today } from '../dates'
-import type { GameStatus } from '../types'
+import type { Game, GameStatus } from '../types'
 import Genshin from './Genshin'
 import { StartGame } from '../StartGame'
+import { TitleForm } from '../forms/TitleForm'
 import { useShare } from '../ShareProvider'
 import { fmtReaction, rivals } from '../fun'
 
 const STATUS: Record<GameStatus, string> = { 'a-jouer': 'À jouer', 'en-cours': 'En cours', termine: 'Terminé' }
 const PLATFORMS = ['PC', 'PS5', 'Xbox', 'Switch', 'Mobile']
+
+function Fiche({ g }: { g: Game }) {
+  const { patch, remove } = useCollection('games')
+  const [edit, setEdit] = useState(false)
+  if (edit) return <li className="card media"><TitleForm label="Titre du jeu" title={g.title} type={g.platform} types={[...new Set([...PLATFORMS, g.platform])].map((p) => [p, p])} onCancel={() => setEdit(false)} onDelete={() => remove(g.id)} onSave={(title, platform) => { patch(g.id, { title, platform }); setEdit(false) }} /></li>
+  return (
+    <li className="card media">
+      <div className="media-top">
+        <strong>🕹️ {g.title} <span className="muted">· {g.platform}</span></strong>
+        <button type="button" className="link" aria-label={`Modifier ${g.title}`} onClick={() => setEdit(true)}>Modifier</button>
+      </div>
+      {g.status === 'en-cours' && (
+        <Field label="Progression"><input value={g.progress ?? ''} placeholder="Progression (chapitre, heures…)" onChange={(e) => patch(g.id, { progress: e.target.value })} /></Field>
+      )}
+      {g.status === 'termine' && (
+        <>
+          {g.finishedAt && <small className="muted">fini le {new Date(`${g.finishedAt}T12:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</small>}
+          <Stars value={g.rating} onChange={(rating) => patch(g.id, { rating })} />
+          <Field label="Ton avis"><textarea value={g.review ?? ''} placeholder="Ton avis" onChange={(e) => patch(g.id, { review: e.target.value })} /></Field>
+        </>
+      )}
+      {g.status !== 'termine' && <div className="row two">
+        {g.status === 'a-jouer' && <button onClick={() => patch(g.id, { status: 'en-cours' })}>Commencer</button>}
+        <button onClick={() => patch(g.id, { status: 'termine', finishedAt: today() })}>Terminé ✓</button>
+      </div>}
+    </li>
+  )
+}
 
 export default function Jeux() {
   const { data, update } = useStore()
@@ -30,7 +59,7 @@ export default function Jeux() {
 
   if (genshin) return <Genshin back={() => setGenshin(false)} />
 
-  const { patch, add: addGame, remove } = games
+  const { add: addGame } = games
   const add = () => {
     if (!title.trim()) return
     addGame({ title: title.trim(), platform, status: tab })
@@ -59,12 +88,8 @@ export default function Jeux() {
         </details>
       )}
       {start && <StartGame best={best} rival={rival} onClose={() => setStart(false)} onResult={(ms) => update((d) => ({ ...d, reaction: Math.min(ms, d.reaction ?? Infinity) }))} />}
-      <div className="chips">
-        {(Object.keys(STATUS) as GameStatus[]).map((s) => (
-          <button key={s} className={s === tab ? 'on' : ''} onClick={() => setTab(s)}>{STATUS[s]}</button>
-        ))}
-      </div>
-      <form className="row" onSubmit={(e) => (e.preventDefault(), add())}>
+      <Tabs options={Object.entries(STATUS) as [GameStatus, string][]} value={tab} onChange={setTab} />
+      <form className="adder" onSubmit={(e) => (e.preventDefault(), add())}>
         <select value={platform} onChange={(e) => setPlatform(e.target.value)}>
           {PLATFORMS.map((p) => <option key={p}>{p}</option>)}
         </select>
@@ -73,30 +98,7 @@ export default function Jeux() {
       </form>
       {list.length ? (
         <ul className="list">
-          {list.map((g) => (
-            <li key={g.id} className="card media">
-              <strong>🕹️ {g.title} <span className="muted">· {g.platform}</span></strong>
-              {g.status === 'en-cours' && (
-                <input value={g.progress ?? ''} placeholder="Progression (chapitre, heures…)" onChange={(e) => patch(g.id, { progress: e.target.value })} />
-              )}
-              {g.status === 'termine' && (
-                <>
-                  <span className="stars">
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <button key={n} onClick={() => patch(g.id, { rating: n })}>{n <= (g.rating ?? 0) ? '★' : '☆'}</button>
-                    ))}
-                    {g.finishedAt && <span className="muted"> fini le {new Date(`${g.finishedAt}T12:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</span>}
-                  </span>
-                  <textarea value={g.review ?? ''} placeholder="Ton avis" onChange={(e) => patch(g.id, { review: e.target.value })} />
-                </>
-              )}
-              <div className="row">
-                {g.status === 'a-jouer' && <button onClick={() => patch(g.id, { status: 'en-cours' })}>Commencer</button>}
-                {g.status !== 'termine' && <button onClick={() => patch(g.id, { status: 'termine', finishedAt: today() })}>Terminé ✓</button>}
-                <button className="danger" onClick={() => remove(g.id)}>Supprimer</button>
-              </div>
-            </li>
-          ))}
+          {list.map((g) => <Fiche key={g.id} g={g} />)}
         </ul>
       ) : (
         <Empty>Rien ici pour l'instant.</Empty>

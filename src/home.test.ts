@@ -10,7 +10,7 @@ import { radioLine, radioLines, type RadioContext } from './radio'
 import { liveEvents, specialDay } from './special'
 import { backupDue } from './storage'
 import { finishLine, tally } from './tasks'
-import { behindLabel, isLate, splitToday } from './todayList'
+import { behindLabel, firstLate, isLate, overdue, splitToday } from './todayList'
 import type { AgendaItem } from './agenda'
 import type { Perfume, SportEvent } from './types'
 
@@ -95,6 +95,15 @@ describe('accueil', () => {
     expect(backupDue('2026-12-09', undefined, '2026-12-24')).toBe(true)
     expect(backupDue(undefined, '2026-12-27', '2026-12-26')).toBe(false)
     expect(backupDue(undefined, '2026-12-27', '2026-12-27')).toBe(true)
+  })
+  it('garde les tâches pas faites des jours d’avant, la plus récente en haut, sans envahir', () => {
+    const t = (id: string, date: string, done = false) => ({ id, date, done, text: id })
+    const l = [t('vieille', '2026-11-02'), t('hier', '2026-12-23'), t('faite', '2026-12-23', true), t('auj', '2026-12-24'), t('demain', '2026-12-25')]
+    expect(overdue(l, '2026-12-24', new Set(['faite'])).map((x) => x.id)).toEqual(['hier', 'vieille'])
+    // Cochée à l'instant : elle reste en place jusqu'au retour sur l'app
+    expect(overdue([t('hier', '2026-12-23', true)], '2026-12-24').map((x) => x.id)).toEqual(['hier'])
+    expect(firstLate([1, 2, 3])).toEqual([1, 2, 3])
+    expect(firstLate([1, 2, 3, 4])).toEqual([1, 2])
   })
 })
 

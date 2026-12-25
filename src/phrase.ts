@@ -323,8 +323,8 @@ export function addPhrase(d: AppData, p: Phrase, today: string, ids: string[]): 
   if (p.kind === 'tt') return { ...d, work: withStatus(d.work, Object.fromEntries(p.days!.filter(isWorkday).map((k) => [k, 'tt' as const]))) }
   if (p.kind === 'tache') {
     // Une phrase dit ce qu'il y a à faire : même datée d'aujourd'hui, la tâche n'est pas déjà cochée
-    const t = newTask({ date: p.day, text: p.title, start: p.time, end: p.end && p.time && p.end > p.time ? p.end : undefined }, today, id())
-    return { ...d, tasks: [...d.tasks, { ...t, done: p.day < today }] }
+    const t = newTask({ date: p.day, text: p.title, start: p.time, end: p.end && p.time && p.end > p.time ? p.end : undefined }, today, { id: id() })
+    return { ...d, tasks: [...d.tasks, t] }
   }
   if (p.kind === 'depense') {
     const trip = p.income ? undefined : tripOn(d.trips, p.day)?.id

@@ -1,3 +1,4 @@
+import { Field } from '../components'
 import { useState } from 'react'
 import { uid, useStore } from '../store'
 import type { Repeat, UserEvent } from '../types'
@@ -28,8 +29,8 @@ export function EventForm({ editing, onDone, date, preset }: { editing: string |
   /** Début proposé : maintenant, ou à la même heure le jour choisi */
   const initial = () => (old ? local(new Date(old.start)) : date ? `${date}${preset?.time ? `T${preset.time}` : local().slice(10)}` : local())
   const [title, setTitle] = useState(old?.title ?? preset?.title ?? '')
-  const [allDay, setAllDay] = useState(old ? !!old.allDay : !!preset?.countdown || !!preset?.allDay)
-  const [countdown, setCountdown] = useState(old ? !!old.countdown : !!preset?.countdown)
+  const [allDay, setAllDay] = useState(old ? !!old.allDay : !!preset?.allDay)
+  const [countdown, setCountdown] = useState(!!old?.countdown)
   const [start, setStart] = useState(initial)
   const [end, setEnd] = useState(() => {
     if (old?.end) return local(new Date(old.end))
@@ -94,9 +95,9 @@ export function EventForm({ editing, onDone, date, preset }: { editing: string |
 
   return (
     <>
-      {old && <p className="muted">✏️ {day ? `Événement qui se répète · ${dayLabel(keyToDate(day))}` : "Modification de l'événement"}</p>}
+      {old && <h2>✏️ {day ? `Événement qui se répète · ${dayLabel(keyToDate(day))}` : "Modification de l'événement"}</h2>}
       <form className="card form" onChange={() => setTouched(true)} onSubmit={(e) => (e.preventDefault(), save(!!onceOk))}>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Titre" placeholder="Ex. Resto avec Léa, week-end à Lyon…" />
+        <Field label="Titre"><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex. Resto avec Léa, week-end à Lyon…" /></Field>
         <label className="check">
           <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} /> Toute la journée
         </label>
@@ -130,7 +131,7 @@ export function EventForm({ editing, onDone, date, preset }: { editing: string |
         {repeat && repeat !== 'an' && <label className="muted">Jusqu'au (facultatif) <input type="date" value={until} min={startDate} onChange={(e) => setUntil(e.target.value)} /></label>}
         {repeat === 'an' && allDay && <p className="muted">🎂 Un anniversaire ne te met pas « occupé » sur ton lien partagé.</p>}
         {!repeat && <label className="check"><input type="checkbox" checked={countdown} onChange={(e) => setCountdown(e.target.checked)} /> ⏱️ Compte à rebours sur l’accueil</label>}
-        <input value={note} onChange={(e) => setNote(e.target.value)} aria-label="Note" placeholder="Note (facultatif)" />
+        <Field label="Note"><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (facultatif)" /></Field>
         {day ? (
           <>
             {onceOk && <button disabled={off}>Seulement ce jour-là</button>}

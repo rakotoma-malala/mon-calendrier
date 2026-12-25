@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { uid, useStore } from '../store'
 import { useCollection } from '../collections'
 import { useToday } from '../clock'
-import { Choice, FormButtons } from '../components'
+import { Choice, Field, FormButtons } from '../components'
 import { dayKey, daysBetween } from '../dates'
 import { isPsg } from '../special'
 import { follow, TICKET_KINDS, ticketLink } from '../tickets'
@@ -47,7 +47,7 @@ export function TicketForm({ editing, day: given, onDone }: { editing?: Ticket; 
           <span className="muted">Déjà dans ton agenda ?</span>
           <div className="picks">{options.slice(0, SHOWN).map((e) => <button type="button" key={e.id} onClick={() => set({ ...follow({ ...t, eventId: e.id }, known), travel: t.travel, name: e.title })}><b>{e.title}</b><small>{eventWhen(e)}</small></button>)}</div>
         </>}
-        <input value={t.name} onChange={(e) => set({ name: e.target.value })} aria-label="Nom" placeholder={t.kind === 'train' || t.kind === 'avion' ? 'Ex. Paris → Lyon' : t.kind === 'concert' ? 'Ex. Orelsan à Bercy' : 'C’est pour quoi ?'} />
+        <Field label="Nom"><input value={t.name} onChange={(e) => set({ name: e.target.value })} placeholder={t.kind === 'train' || t.kind === 'avion' ? 'Ex. Paris → Lyon' : t.kind === 'concert' ? 'Ex. Orelsan à Bercy' : 'C’est pour quoi ?'} /></Field>
         <label className="muted">Jour<input type="date" value={t.day} onChange={(e) => e.target.value && set({ day: e.target.value })} /></label>
         <div className="duo-fields">
           <label className="muted">{t.kind === 'train' || t.kind === 'avion' ? 'Départ' : 'Début'}<input type="time" value={t.time ?? ''} onChange={(e) => set({ time: e.target.value || undefined })} /></label>

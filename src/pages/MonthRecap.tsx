@@ -1,5 +1,6 @@
 // Bilan du mois : une affiche par sujet, seulement ceux qui ont quelque chose à dire.
 import { useState } from 'react'
+import { paper } from '../color'
 import { useStore } from '../store'
 import { Icon } from '../icons'
 import { dayKey, keyToDate, monthLabel, today } from '../dates'
@@ -40,7 +41,7 @@ export default function MonthRecap() {
         <button className="round" aria-label="Mois suivant" disabled={month >= day.slice(0, 7)} onClick={() => go(1)}><Icon name="right" /></button>
       </div>
       {cards.length ? <div className="month">{cards.map((x) => (
-        <section key={x.k} className="month-card" style={{ '--c': x.c } as React.CSSProperties}><b>{x.big}</b><p>{x.text}</p></section>
+        <section key={x.k} className="month-card" style={paper(x.c)}><b>{x.big}</b><p>{x.text}</p></section>
       ))}</div> : <p className="empty">Rien de noté ce mois-là.</p>}
     </>
   )

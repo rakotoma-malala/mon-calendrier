@@ -1,5 +1,6 @@
 // Rétro › Année : les affiches en grille, et le bouton pour les revoir une par une.
 import { useState } from 'react'
+import { paper } from '../color'
 import { useStore } from '../store'
 import { Icon } from '../icons'
 import { Empty, pressable } from '../components'
@@ -26,7 +27,7 @@ export default function YearRecap() {
         <button className="add-wide primary" onClick={() => setOpen('')}>▶ Lancer le bilan {year}</button>
         {whole && <button type="button" className="add-wide" onClick={() => void share()}>Partager mon année en image</button>}
         {sent && <p className="muted center" role="status">{sent.msg}</p>}
-        <div className="month">{posters.map((x) => <section key={x.k} className="month-card" style={{ '--c': x.c } as React.CSSProperties} onClick={() => setOpen(x.k)} {...pressable(() => setOpen(x.k))}><small>{x.title}</small><b>{x.big}</b>{x.text && <p>{x.text}</p>}</section>)}</div>
+        <div className="month">{posters.map((x) => <section key={x.k} className="month-card" style={paper(x.c)} onClick={() => setOpen(x.k)} {...pressable(() => setOpen(x.k))}><small>{x.title}</small><b>{x.big}</b>{x.text && <p>{x.text}</p>}</section>)}</div>
       </> : <Empty>Rien de noté en {year}.</Empty>}
       {open !== undefined && <YearStory year={year} posters={posters} from={open} onClose={() => setOpen(undefined)} />}
     </>

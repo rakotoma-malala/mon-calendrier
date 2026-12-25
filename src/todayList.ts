@@ -3,6 +3,7 @@
 // Une tâche pas faite n'est jamais « derrière » : l'heure passée, elle est en retard et se montre.
 // ---------------------------------------------------------------------------
 import type { AgendaItem } from './agenda'
+import type { WorkTask } from './types'
 
 const MIN = 60e3
 /** Sans heure de fin (match, dîner), encore en cours pendant deux heures */
@@ -27,6 +28,12 @@ export function splitToday(items: AgendaItem[], now: Date, { said = [], settled 
   return { left, behind }
 }
 export const isSaid = (i: AgendaItem, said: string[]) => i.kind !== 'tache' && said.includes(i.id)
+
+/** Tâches des jours d'avant, pas faites : la plus récente d'abord. `settled` : cochées avant l'ouverture, donc réglées. */
+export const overdue = (tasks: WorkTask[], today: string, settled: ReadonlySet<string> = new Set()): WorkTask[] =>
+  tasks.filter((t) => t.date < today && (!t.done || !settled.has(t.id))).sort((a, b) => b.date.localeCompare(a.date))
+/** Au plus trois à l'écran ; au-delà, deux et le reste au toucher */
+export const firstLate = <T>(l: T[]): T[] => (l.length > 3 ? l.slice(0, 2) : l)
 
 /** « 1 chose faite », « 3 choses passées » */
 export const behindLabel = (behind: AgendaItem[]) => {
