@@ -48,6 +48,8 @@ jobs:
       - if: github.event_name != 'push'
         run: node scripts/fetch-medias.mjs # catalogue films et séries (Wikidata, titres FR)
       - if: github.event_name != 'push'
+        run: node scripts/fetch-episodes.mjs # prochains épisodes (TVmaze + Wikidata, sans clé)
+      - if: github.event_name != 'push'
         run: node scripts/fetch-stats.mjs # classements F1/MotoGP/foot, forme PSG, actus
       # Partage : un appel par jour pour que le projet Supabase gratuit ne soit pas mis en pause (sans effet sinon)
       - if: github.event_name == 'schedule'

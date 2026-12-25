@@ -1,11 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { AppData, SportEvent } from './types'
+import type { Show } from './episodes'
 import { today } from './dates'
 import { normalizeData } from './data'
 import { useReturn } from './clock'
 import { dataFile } from './dataFile'
 import { dataStorage, KEY } from './storage'
 import { undoOf } from './undo'
+import { sendFile } from './sendLink'
 
 export const storage = dataStorage()
 export const uid = () => crypto.randomUUID()
@@ -18,8 +20,11 @@ interface Store {
   replace: (d: AppData) => void
   sports: SportEvent[]
   sportsUpdatedAt?: string
+  /** Programme des séries (vide sans série dans la liste) */
+  shows: Show[]
 }
 
+const NO_SHOWS: Show[] = []
 const Ctx = createContext<Store | null>(null)
 
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -27,6 +32,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AppData>(first.data)
   const [sports, setSports] = useState<SportEvent[]>([])
   const [sportsUpdatedAt, setUpdatedAt] = useState<string>()
+  const [shows, setShows] = useState<Show[]>(NO_SHOWS)
   const [full, setFull] = useState(false)
   const [recovered, setRecovered] = useState(first.recovered)
   const [undo, setUndo] = useState<{ label: string; run: (d: AppData) => AppData }>()
@@ -55,7 +61,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     dataFile<{ updatedAt: string; events: SportEvent[] }>('sports.json').then((j) => { setSports(j.events); setUpdatedAt(j.updatedAt) }).catch(() => {})
   }, [])
   useEffect(readSports, [readSports])
-  useReturn(readSports)
+  // Le programme des séries : seulement si la liste en contient une
+  const series = data.medias.some((m) => m.kind === 'serie')
+  const readShows = useCallback(() => { if (series) dataFile<Show[]>('episodes.json').then(setShows).catch(() => {}) }, [series])
+  useEffect(readShows, [readShows])
+  useReturn(() => { readSports(); readShows() })
 
   useEffect(() => {
     if (!undo) return
@@ -73,7 +83,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const replace = useCallback((d: AppData) => { storage.keepCurrent(); setData(d) }, [])
 
   return (
-    <Ctx.Provider value={{ data, update, replace, sports, sportsUpdatedAt }}>
+    <Ctx.Provider value={{ data, update, replace, sports, sportsUpdatedAt, shows: series ? shows : NO_SHOWS }}>
       {full && <p className="alert" role="alert">⚠️ Stockage du téléphone plein : tes derniers changements ne sont pas enregistrés. Exporte tes données (Sections › Sauvegarde) puis libère de la place.</p>}
       {recovered !== undefined && (
         <p className="alert" role="alert">⚠️ Tes données étaient illisibles. {recovered ? `Paddock a repris la copie automatique du ${recovered.split('-').reverse().join('/')}.` : 'Aucune copie automatique : importe ta dernière sauvegarde.'} <button className="link" onClick={() => setRecovered(undefined)}>OK</button></p>
@@ -99,24 +109,9 @@ export function useStore() {
 
 /** Export : feuille de partage de l'iPhone (« Enregistrer dans Fichiers »), sinon téléchargement. false = annulé. */
 export async function exportData(data: AppData): Promise<boolean> {
-  const name = `paddock-${today()}.json`
-  const file = new File([JSON.stringify(data, null, 2)], name, { type: 'application/json' })
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file] })
-      storage.exported()
-      return true
-    } catch (e) {
-      if ((e as Error).name === 'AbortError') return false
-    }
-  }
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(file)
-  a.download = name
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
-  storage.exported()
-  return true
+  const sent = await sendFile(new File([JSON.stringify(data, null, 2)], `paddock-${today()}.json`, { type: 'application/json' }))
+  if (sent) storage.exported()
+  return !!sent
 }
 
 export const readImport = async (file: File): Promise<AppData> => normalizeData(JSON.parse(await file.text()))

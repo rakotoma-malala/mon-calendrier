@@ -4,7 +4,7 @@
 import { writeFile } from 'node:fs/promises'
 import { loadPreviousText } from './lib/previous.mjs'
 
-export const FILES = ['sports.json', 'genshin.json', 'lego-sets.json', 'medias.json', 'stats.json']
+export const FILES = ['sports.json', 'genshin.json', 'lego-sets.json', 'medias.json', 'episodes.json', 'stats.json']
 for (const name of FILES) {
   const t = await loadPreviousText(name)
   if (t) await writeFile(new URL(`../public/data/${name}`, import.meta.url), t)

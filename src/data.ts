@@ -6,6 +6,7 @@
 import type { AppData } from './types'
 import { dayKey } from './dates'
 import { emptyLists, fixLists } from './lists'
+import { SECTIONS } from './sections'
 import { dict, isDay, isText, list, only, positive } from './valid'
 import { normalizeWork } from './work'
 
@@ -27,6 +28,7 @@ export function normalizeData(raw: unknown, today = dayKey(new Date())): AppData
     challenge: isDay(j.challenge?.since) ? j.challenge : undefined,
     usuals: dict(j.usuals, (_, v) => positive(v)),
     city: j.city && isText(j.city.name) && Number.isFinite(j.city.lat) && Number.isFinite(j.city.lon) ? j.city : undefined,
+    layout: j.layout && typeof j.layout === 'object' ? { hide: list(j.layout.hide).filter(isText), order: list(j.layout.order).filter(isText), sections: SECTIONS.map((s) => s.id).filter((id) => list(j.layout!.sections).includes(id)) } : undefined,
     genshin: { ...j.genshin, checks: j.genshin?.checks ?? {} },
     limits: dict(j.limits, (_, v) => positive(v)),
     reaction: only(positive, j.reaction),

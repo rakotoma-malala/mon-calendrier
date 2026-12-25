@@ -7,6 +7,8 @@ import { dayLabel, keyToDate, today } from '../dates'
 import { useNav } from '../nav'
 import { useItemEditor } from '../ItemEditor'
 import { searchAll } from '../search'
+import { flip, useLayout } from '../forms/HomeSettings'
+import { Icon } from '../icons'
 import SportSection from './SportSection'
 import Medias from './Medias'
 import Sorties from './Sorties'
@@ -116,6 +118,8 @@ function Backup() {
 export default function Sections() {
   const { section, openSection, back } = useNav()
   const [text, setText] = useState('')
+  const [edit, setEdit] = useState(false)
+  const { layout: { sections: hidden }, set } = useLayout()
 
   if (section) return (
     <div className="section-page" style={{ '--c': sectionById(section).color } as React.CSSProperties}>
@@ -130,14 +134,23 @@ export default function Sections() {
       {text.trim().length > 1 ? <Results text={text} /> : (
         <>
           <ul className="sections">
-            {SECTIONS.map((s) => (
+            {SECTIONS.filter((s) => edit || !hidden.includes(s.id)).map((s) => (
               <li key={s.id}>
-                <button style={{ '--c': s.color } as React.CSSProperties} onClick={() => openSection(s.id)}>
+                <button style={{ '--c': s.color } as React.CSSProperties} className={edit && hidden.includes(s.id) ? 'off' : undefined} aria-pressed={edit ? !hidden.includes(s.id) : undefined}
+                  onClick={() => (edit ? set({ sections: flip(hidden, s.id) }) : openSection(s.id))}>
                   <span aria-hidden="true">{s.emoji}</span>{s.label}
+                  {edit && <i>{hidden.includes(s.id) ? 'Masquée' : 'Affichée'}</i>}
                 </button>
               </li>
             ))}
           </ul>
+          {edit && <p className="muted">Touche une section pour la masquer ou la remettre. Rien n’est effacé : ce qu’elle contient reste dans le calendrier et la recherche.</p>}
+          {!edit && hidden.length > 0 && (
+            <details className="card"><summary className="muted">Sections masquées ({hidden.length})</summary>
+              <div className="chips">{SECTIONS.filter((s) => hidden.includes(s.id)).map((s) => <button key={s.id} onClick={() => openSection(s.id)}>{s.emoji} {s.label}</button>)}</div>
+            </details>
+          )}
+          <button className={edit ? 'add-wide primary' : 'link customize'} onClick={() => setEdit(!edit)}>{edit ? 'Terminé' : <><Icon name="gear" size={18} /> Choisir les sections affichées</>}</button>
           <Backup />
         </>
       )}

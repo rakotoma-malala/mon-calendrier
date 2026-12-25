@@ -14,6 +14,9 @@ import { PronoCard } from './Pronos'
 import { YearCard } from './YearRecap'
 import { TicketStub } from './Tickets'
 import { TrophyCard } from './Trophies'
+import { OutfitPick } from '../forms/OutfitPick'
+import { useItemEditor } from '../ItemEditor'
+import { Icon } from '../icons'
 import { WeekCard } from '../forms/WeekSheet'
 import { PollWaiting } from '../forms/PollForm'
 import { Souvenir } from './home/Souvenir'
@@ -39,6 +42,7 @@ export default function Home() {
     return VIEWS.some((x) => x.id === v) ? (v as ViewId) : 'fil'
   })
   const { data, sports } = useStore()
+  const { create } = useItemEditor()
   const asked = useShare().pending.length
   const minute = useMinute()
   const [, saved] = useState(0)
@@ -50,6 +54,7 @@ export default function Home() {
       case 'billet': return <TicketStub key={c.ticket.id} t={c.ticket} />
       case 'demandes': return <RequestsBanner key={c.id} />
       case 'prono': return <PronoCard key={c.id} next={c.next} done={c.done} />
+      case 'tenue': return <OutfitPick key={c.id} />
       case 'semaine': return <WeekCard key={c.id} />
       case 'sondage': return <PollWaiting key={c.poll.id} p={c.poll} />
       case 'trophees': return <TrophyCard key={c.id} won={c.won} />
@@ -89,6 +94,7 @@ export default function Home() {
       <Shortcuts />
       {cards.below.map(show)}
       {VIEWS.find((v) => v.id === view)!.el}
+      <button type="button" className="link customize" onClick={() => create('accueil')}><Icon name="gear" size={18} /> Personnaliser l’accueil</button>
     </>
   )
 }

@@ -6,7 +6,7 @@ import type { AppData } from './types'
 /** Tous les champs, même les facultatifs : TypeScript refuse d'en oublier un */
 const full: Required<AppData> = {
   ...(emptyData() as Required<AppData>),
-  challenge: { since: '2026-12-01' }, city: { name: 'Lyon', lat: 45, lon: 4 }, reaction: 212, yearSeen: 2025, share: { id: 'a', owner: 'b' }, perfumesImported: ['x'],
+  challenge: { since: '2026-12-01' }, city: { name: 'Lyon', lat: 45, lon: 4 }, reaction: 212, yearSeen: 2025, share: { id: 'a', owner: 'b' }, perfumesImported: ['x'], layout: { hide: ['bilan'], order: [], sections: [] },
 }
 const { version: _, ...fields } = full
 const keys = Object.keys(fields) as (keyof typeof fields)[]

@@ -105,6 +105,18 @@ textarea { width: 100%; min-height: 72px; resize: vertical; }
 label.grow { display: flex; align-items: center; gap: 8px; }
 label.grow input { flex: 1; }
 .check { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+/* Lien qui a la même place et le même poids qu'un bouton de la feuille */
+.as-button { display: grid; place-items: center; min-height: 48px; padding: 0 16px; border-radius: 14px; font-weight: 600; text-decoration: none; color: var(--fg); background: var(--well); }
+.as-button.primary { color: var(--bg); background: var(--fg); }
+.customize { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin: 4px 0 14px; color: var(--muted); }
+.arrange .tasks { margin: 0; }
+.arrange li { gap: 6px; padding: 2px 0; }
+.arrange li button { width: 44px; min-height: 44px; flex: none; padding: 0; font-size: 18px; }
+.arrange li button:disabled { opacity: .3; }
+.arrange .check { min-width: 0; min-height: 44px; }
+.arrange .check input { flex: none; margin: 0; }
+.arrange p { margin: 0; }
+.arrange h3 { margin: 6px 0 0; font-size: 15px; }
 .add-wide { width: 100%; min-height: 48px; margin-bottom: 14px; font-weight: 600; }
 .search { width: 100%; min-height: 48px; margin-bottom: 16px; -webkit-appearance: none; appearance: none; border-color: transparent; border-radius: 16px; box-shadow: var(--lift); }
 .filter { font-weight: 500; }
@@ -426,6 +438,8 @@ label.grow input { flex: 1; }
 .sections { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 24px; }
 .sections button { width: 100%; height: 100%; min-height: 104px; padding: 14px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 12px; text-align: left; font-weight: 600; line-height: 1.2; border-radius: 20px; background: linear-gradient(150deg, color-mix(in srgb, var(--c) 26%, var(--card)), var(--card) 80%); }
 .sections button span { font-size: 32px; line-height: 1; }
+.sections button.off { opacity: .55; filter: grayscale(1); }
+.sections button i { font: inherit; font-size: 13px; font-weight: 500; color: var(--muted); }
 .tasks, .cats { padding: 2px 14px; margin-bottom: 12px; background: var(--card); border-radius: 18px; box-shadow: var(--lift), inset 0 0 0 1px var(--edge); }
 .card .tasks, .sheet .tasks, .cats .tasks { padding: 0; margin-bottom: 0; background: none; box-shadow: none; }
 .tasks li { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 0; border-bottom: 1px solid var(--line); }
@@ -831,6 +845,7 @@ a.do { display: grid; place-items: center; color: var(--fg); text-decoration: no
 /* Pages publiques du défi et du sondage : même pass, sans cordon */
 .defi .pass, .sondage .pass { margin-top: 16px; --c: #1d4fd0; }
 .sondage .pass { --c: #1f9d57; }
+.handoff { padding-top: calc(env(safe-area-inset-top) + 24px); }
 .defi .greet, .sondage .greet { display: block; text-wrap: balance; }
 .defi-icon { font-size: 52px; line-height: 1; }
 .defi-name { display: grid; gap: 8px; margin: 0 0 16px; font-size: 15px; font-weight: 600; }

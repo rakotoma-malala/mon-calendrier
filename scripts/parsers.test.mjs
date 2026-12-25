@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { addMissing, parseEspnSchedule, parseF1, parsePopups, playedMaps } from './fetch-sports.mjs'
 import { bracket, mapEvents, roundLabel } from './fetch-stats.mjs'
 import { psgYears } from './lib/espnPsg.mjs'
+import { parseSchedule, parseTitles } from './fetch-episodes.mjs'
 
 const fixture = (f) => readFileSync(new URL(`./__fixtures__/${f}`, import.meta.url), 'utf8')
 
@@ -147,5 +148,31 @@ describe('PSG : bilan par année', () => {
     const g = (id, date, gf, ga, x = {}) => ({ id, date, gf, ga, done: true, comp: 'Ligue 1', ...x })
     expect(psgYears([g('1', '2026-01-10', 2, 0), g('1', '2026-01-10', 2, 0), g('2', '2026-08-10', 1, 1), g('3', '2026-07-10', 5, 0, { comp: 'Club Friendly' }), g('4', '2025-12-10', 3, 0), g('5', '2026-12-30', undefined, undefined, { done: false })], 2026))
       .toEqual({ 2026: { v: 1, n: 1, d: 0, gf: 3, ga: 1 } })
+  })
+})
+
+describe('Prochains épisodes (TVmaze + Wikidata)', () => {
+  const v = (value) => ({ value })
+  const titles = parseTitles([
+    { m: v('1'), l: v('90'), fr: v('La Casa de papel'), en: v('Money Heist'), y: v('2017') }, { m: v('1'), l: v('6'), en: v('Doublon'), y: v('2020') },
+    { m: v('2'), l: v('95'), fr: v('Severance'), en: v('Severance'), y: v('2022') }, { m: v('3'), l: v('9') },
+  ])
+  const ep = (id, season, number, airstamp, show) => ({ season, number, airstamp, _embedded: { show: { id, name: `TVmaze ${id}`, premiered: '2019-05-01', weight: 50, ...show } } })
+
+  it('titres : la fiche la plus connue, original seulement s’il diffère, rien sans titre', () => {
+    expect([...titles]).toEqual([[1, ['La Casa de papel', 'Money Heist', 2017, 90]], [2, ['Severance', '', 2022, 95]]])
+  })
+  it('jour de Paris, dans l’ordre, sans doublon ; sans fiche Wikidata : après, au nom de TVmaze ; épisodes spéciaux, passé et trop loin ignorés', () => {
+    const list = [
+      ep(1, 6, 2, '2027-01-08T12:00:00+00:00'), ep(1, 6, 1, '2027-01-08T12:00:00+00:00'), ep(1, 6, 1, '2027-01-08T12:00:00+00:00'),
+      ep(2, 3, 4, '2027-01-04T02:00:00+00:00'), ep(2, 3, 5, '2027-01-10T20:00:00-05:00'), ep(2, 3, null, '2027-01-05T12:00:00+00:00'),
+      ep(2, 3, 1, '2026-12-01T12:00:00+00:00'), ep(2, 4, 1, '2027-12-01T12:00:00+00:00'), ep(2, 5, 1, null), {},
+      ep(98, 1, 1, '2027-01-08T12:00:00+00:00', { premiered: null }), ep(99, 1, 1, '2027-01-08T12:00:00+00:00', { weight: 90 }),
+    ]
+    expect(parseSchedule(list, titles, new Date('2026-12-25T06:00:00Z'))).toEqual([
+      ['Severance', '', 2022, [['2027-01-04', 3, 4], ['2027-01-11', 3, 5]]],
+      ['La Casa de papel', 'Money Heist', 2017, [['2027-01-08', 6, 1], ['2027-01-08', 6, 2]]],
+      ['TVmaze 99', '', 2019, [['2027-01-08', 1, 1]]], ['TVmaze 98', '', 0, [['2027-01-08', 1, 1]]],
+    ])
   })
 })

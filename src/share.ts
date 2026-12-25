@@ -52,7 +52,7 @@ export async function rpc<T>(fn: string, args: Record<string, unknown>): Promise
 export const secret = () => Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) => b.toString(36).padStart(2, '0')).join('')
 
 /** Pages publiques, toutes ouvertes par un lien secret */
-export type PublicPage = 'dispo' | 'defi' | 'sondage'
+export type PublicPage = 'dispo' | 'defi' | 'sondage' | 'agenda'
 export const shareUrl = (id: string, page: PublicPage = 'dispo') => `${location.origin}${location.pathname.replace(/index\.html$/, '')}#/${page}/${id}`
 
 /**

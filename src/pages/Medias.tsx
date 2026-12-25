@@ -2,16 +2,17 @@ import { useMemo, useState } from 'react'
 import { useCollection } from '../collections'
 import { useStore } from '../store'
 import { Empty } from '../components'
-import { addDays, dayKey, keyToDate, mondayOf, today } from '../dates'
+import { addDays, dayKey, keyToDate, mondayOf, today, until } from '../dates'
 import { useDataFile } from '../dataFile'
+import { useToday } from '../clock'
 import type { MediaKind, MediaStatus } from '../types'
 import { nextEpisode, nextSeason } from '../progress'
+import { airings, normTitle as norm } from '../episodes'
 
 const KINDS: Record<MediaKind, string> = { serie: '📺 Série', film: '🎬 Film', livre: '📖 Livre' }
 const STATUS: Record<MediaStatus, string> = { 'a-voir': 'À voir', 'en-cours': 'En cours', termine: 'Terminé' }
 
 type Entry = [string, string, number, 'f' | 's', number]
-const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 const IGNORE = new Set(['le', 'la', 'les', 'l', 'the', 'a', 'de', 'et', 'and', 'of', 'du', 'des'])
 
 /** « Cette semaine · », « Semaine prochaine · », rien au-delà */
@@ -24,7 +25,9 @@ function weekLabel(day: string) {
 export default function Medias() {
   const { data: entries } = useDataFile<Entry[]>('medias.json')
   const catalog = useMemo(() => (entries ?? []).map((e) => ({ e, n: ` ${norm(e[0])} ${norm(e[1])} ` })), [entries])
-  const { data, sports } = useStore()
+  const { data, sports, shows } = useStore()
+  const day = useToday()
+  const next = useMemo(() => new Map(airings(data.medias, shows, day).reverse().map((a) => [a.media.id, a])), [data.medias, shows, day])
   const medias = useCollection('medias')
   const [tab, setTab] = useState<MediaStatus>('en-cours')
   const [title, setTitle] = useState('')
@@ -117,6 +120,7 @@ export default function Medias() {
           {list.map((m) => (
             <li key={m.id} className="card media">
               <strong>{KINDS[m.kind]} · {m.title}{m.year ? <small className="muted"> ({m.year})</small> : null}</strong>
+              {next.has(m.id) && <small className="muted">📅 {next.get(m.id)!.label}, {until(next.get(m.id)!.day, day)}</small>}
               {m.status === 'en-cours' && (
                 <input value={m.progress ?? ''} placeholder="Progression (S2E5, p. 120…)" onChange={(e) => patch(m.id, { progress: e.target.value })} />
               )}
@@ -148,6 +152,7 @@ export default function Medias() {
       ) : (
         <Empty>Rien ici pour l'instant.</Empty>
       )}
+      {next.size > 0 && <p className="muted">Les dates viennent de <a href="https://www.tvmaze.com" target="_blank" rel="noreferrer">TVmaze</a> : première diffusion, la version française peut arriver plus tard.</p>}
     </>
   )
 }

@@ -6,6 +6,8 @@ import { dropEvent } from '../shareSync'
 import { availability } from '../work'
 import { dayKey, dayLabel, keyToDate } from '../dates'
 import type { Preset } from '../addActions'
+import { useItemEditor } from '../ItemEditor'
+import { ToCalendarLink } from './ToCalendar'
 
 /** Valeur d'un champ date + heure (heure locale) */
 const local = (d = new Date()) => `${dayKey(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
@@ -32,6 +34,9 @@ export function EventForm({ editing, onDone, date, preset }: { editing: string |
   const [note, setNote] = useState(old?.note ?? '')
   const [repeat, setRepeat] = useState<Repeat | ''>(old?.repeat ?? '')
   const [until, setUntil] = useState(old?.repeatUntil ?? '')
+  /** Changements pas encore enregistrés : le Calendrier recevrait l'ancienne version */
+  const [touched, setTouched] = useState(false)
+  const { create } = useItemEditor()
 
   const startDate = start.slice(0, 10)
   const endDate = end.slice(0, 10) || startDate
@@ -82,7 +87,7 @@ export function EventForm({ editing, onDone, date, preset }: { editing: string |
   return (
     <>
       {old && <p className="muted">✏️ {day ? `Événement qui se répète · ${dayLabel(keyToDate(day))}` : "Modification de l'événement"}</p>}
-      <form className="card form" onSubmit={(e) => (e.preventDefault(), save(!!onceOk))}>
+      <form className="card form" onChange={() => setTouched(true)} onSubmit={(e) => (e.preventDefault(), save(!!onceOk))}>
         <input value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Titre" placeholder="Ex. Resto avec Léa, week-end à Lyon…" />
         <label className="check">
           <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} /> Toute la journée
@@ -137,6 +142,7 @@ export function EventForm({ editing, onDone, date, preset }: { editing: string |
           <button disabled={off}>Ajouter</button>
         )}
       </form>
+      {old && !touched && <ToCalendarLink onClick={() => create('iphone', undefined, { event: editing! })} />}
     </>
   )
 }

@@ -259,6 +259,8 @@ export interface ShopItem { id: string; name: string; done?: boolean }
 /** Ville de la météo */
 export interface City { name: string; lat: number; lon: number }
 
+export interface Layout { hide: string[]; order: string[]; sections: SectionId[] }
+
 export interface AppData {
   version: 1
   events: UserEvent[]
@@ -302,6 +304,8 @@ export interface AppData {
   /** Achats habituels : nom → nombre de fois acheté */
   usuals: Record<string, number>
   city?: City
+  /** Affichage choisi : cartes de l'accueil masquées et leur ordre (`src/homeCards.ts`), sections masquées */
+  layout?: Layout
   /** Plafond de dépenses par mois : catégorie → euros */
   limits: Record<string, number>
   /** Meilleur départ au jeu des 5 feux (ms) */

@@ -22,9 +22,11 @@ import { Bridges } from './forms/Bridges'
 import { TicketForm } from './forms/TicketForm'
 import { PollForm } from './forms/PollForm'
 import { WeekSheet } from './forms/WeekSheet'
+import { HomeSettings } from './forms/HomeSettings'
+import { ToCalendar } from './forms/ToCalendar'
 
 /** Valeurs proposées à l'ouverture (« On y va » d'un resto) */
-export interface Preset { title?: string; time?: string; /** Compte à rebours coché */ countdown?: boolean; /** Événement sportif à pronostiquer */ event?: string }
+export interface Preset { title?: string; time?: string; /** Compte à rebours coché */ countdown?: boolean; /** Match à pronostiquer, ou élément d'agenda à envoyer à l'iPhone */ event?: string }
 export interface FormProps { date: string; setDate: (d: string) => void; close: () => void; preset?: Preset }
 interface AddAction {
   icon: string
@@ -58,6 +60,8 @@ export const ADD_ACTIONS = {
   prono: { icon: '🔮', label: 'Prono', color: '#8e4ec6', on: [], form: ({ close, preset }) => <PredictForm id={preset?.event} onDone={close} /> },
   soir: { icon: '🎲', label: 'Ce soir', color: '#8e4ec6', on: [], form: ({ close }) => <Tonight onDone={close} /> },
   meteo: { icon: '⛅', label: 'Météo', color: '#0090ff', on: [], form: () => <WeatherSheet /> },
+  accueil: { icon: '⚙️', label: 'Personnaliser l’accueil', color: '#8d8d86', on: [], form: ({ close }) => <HomeSettings close={close} /> },
+  iphone: { icon: '📅', label: 'Calendrier de l’iPhone', color: '#e5484d', on: [], form: ({ close, preset }) => <ToCalendar id={preset?.event ?? ''} onDone={close} /> },
   partage: { icon: '🔗', label: 'Partage', color: '#3e63dd', on: [], form: () => <ShareSettings /> },
 } satisfies Record<string, AddAction>
 

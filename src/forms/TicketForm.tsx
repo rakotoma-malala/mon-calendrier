@@ -9,6 +9,8 @@ import { isPsg } from '../special'
 import { follow, TICKET_KINDS, ticketLink } from '../tickets'
 import type { Ticket, TicketKind } from '../types'
 import { eventWhen } from './PredictForm'
+import { useItemEditor } from '../ItemEditor'
+import { ToCalendarLink } from './ToCalendar'
 
 const SHOWN = 6
 
@@ -18,7 +20,9 @@ export function TicketForm({ editing, onDone }: { editing?: Ticket; onDone: () =
   const day = useToday()
   const known = [...sports, ...data.events]
   const [t, setT] = useState<Ticket>(() => editing ? follow(editing, known) : { id: uid(), kind: 'match', name: '', day })
-  const set = (p: Partial<Ticket>) => setT((x) => ({ ...x, ...p }))
+  const [touched, setTouched] = useState(false)
+  const { create } = useItemEditor()
+  const set = (p: Partial<Ticket>) => { setTouched(true); setT((x) => ({ ...x, ...p })) }
   const kind = TICKET_KINDS[t.kind], link = known.find((e) => e.id === t.eventId)
   const soon = (iso: string) => { const n = daysBetween(day, dayKey(new Date(iso))); return n >= 0 && n <= 120 }
   // Matchs du PSG d'abord : c'est là qu'il a des places. Sinon ses événements perso
@@ -56,6 +60,7 @@ export function TicketForm({ editing, onDone }: { editing?: Ticket; onDone: () =
       {badLink && <p className="danger">Colle l’adresse complète, avec https://</p>}
       {text('note', 'Note', 'Ex. arriver 1 h avant')}
       <FormButtons off={!t.name.trim() || badLink} onCancel={onDone} onDelete={editing && (() => { col.remove(editing.id); onDone() })} />
+      {editing && !touched && <ToCalendarLink onClick={() => create('iphone', undefined, { event: `ticket-${editing.id}` })} />}
     </form>
   )
 }

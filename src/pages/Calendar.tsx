@@ -1,5 +1,7 @@
 import { QuickAdd } from '../QuickAdd'
 import { useState } from 'react'
+import { useStore } from '../store'
+import { useNav } from '../nav'
 import { useAgenda } from '../useAgenda'
 import { SECTIONS, sectionById } from '../sections'
 import { dayKey, dayLabel, keyToDate, monthLabel, mondayOf, addDays, today } from '../dates'
@@ -11,7 +13,9 @@ import { RequestsBanner } from '../RequestsBanner'
 import { useTasks } from '../tasks'
 
 export default function Calendar() {
+  const { data, sports } = useStore()
   const agenda = useAgenda()
+  const { openSection } = useNav()
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1))
   const [selected, setSelected] = useState(today())
   const editor = useItemEditor()
@@ -35,6 +39,10 @@ export default function Calendar() {
   const shift = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1))
 
   const shown = on(selected)
+  /** Sa fiche ; pour un match à venir, l'envoi dans le Calendrier de l'iPhone */
+  const tap = (id: string) => (editor.editable(id) ? () => editor.open(id)
+    : sports.some((s) => s.id === id && new Date(s.start) > new Date()) ? () => editor.create('iphone', undefined, { event: id })
+    : id.startsWith('ep-') ? () => openSection('medias') : undefined)
 
   return (
     <>
@@ -47,7 +55,7 @@ export default function Calendar() {
         <select className="filter" aria-label="Filtrer" value={filter} onChange={(e) => setFilter(e.target.value as SectionId | 'all' | 'vie')}>
           <option value="all">Toutes les sections</option>
           <option value="vie">🙋💼 Perso + Travail</option>
-          {SECTIONS.map((s) => (
+          {SECTIONS.filter((s) => s.id === filter || !data.layout?.sections.includes(s.id)).map((s) => (
             <option key={s.id} value={s.id}>{s.emoji} {s.label}</option>
           ))}
         </select>
@@ -76,7 +84,7 @@ export default function Calendar() {
       <div className="day-head"><h2 className="day">{dayLabel(keyToDate(selected))}</h2>{away && <button className="link" onClick={() => choose(today())}>Aujourd’hui</button>}</div>
       <QuickAdd where="calendar" date={selected} />
       {shown.length ? (
-        <ul className="list">{shown.map((it) => <ItemRow key={it.id} item={it} check={taskCheck(it.id)} onClick={editor.editable(it.id) ? () => editor.open(it.id) : undefined} />)}</ul>
+        <ul className="list">{shown.map((it) => <ItemRow key={it.id} item={it} check={taskCheck(it.id)} onClick={tap(it.id)} />)}</ul>
       ) : (
         <Empty>Rien ce jour‑là.</Empty>
       )}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { emptyData } from './data'
-import { homeCards, type HomeState } from './homeCards'
+import { cardOrder, homeCards, type HomeState } from './homeCards'
 import type { AppData, SportEvent, Ticket } from './types'
 
 const match: SportEvent = { id: 'm', section: 'foot', title: 'PSG – Lens', start: new Date('2027-02-07T21:00').toISOString(), competition: 'Ligue 1' }
@@ -51,5 +51,25 @@ describe('accueil : le reste', () => {
   it('compte à rebours : passé, il disparaît', () => {
     const e = { id: 'e', section: 'sorties' as const, title: 'Lyon', start: new Date('2027-02-03T10:00').toISOString(), countdown: true }
     expect([at('2027-02-03T23:00', { events: [e] }), at('2027-02-04T10:00', { events: [e] })]).toEqual([' | rebours', ' | '])
+  })
+})
+
+describe('accueil personnalisé', () => {
+  const busy: Partial<AppData> = { tickets: [ticket()], trophies: { flacon: { at: '2027-02-06' } }, papers: [{ id: 'p', name: 'Passeport', due: '2027-02-10', before: 30 }] }
+  const layout = (hide: string[], order: string[] = []) => ({ ...busy, layout: { hide, order, sections: [] } })
+  it('masquer, y compris au-dessus des boutons ; les demandes de RDV restent', () => {
+    expect(at('2027-02-07T10:00', busy, { asked: 1 })).toBe('t demandes | prono trophees rappels')
+    expect(at('2027-02-07T10:00', layout(['billet', 'trophees', 'demandes']), { asked: 1 })).toBe('demandes | prono rappels')
+    expect(at('2027-02-07T21:10', layout(['direct', 'billet', 'trophees', 'rappels', 'semaine']))).toBe(' | ')
+  })
+  it('ordre choisi ; une carte ajoutée par une mise à jour garde sa place, un nom inconnu est ignoré', () => {
+    expect(at('2027-02-07T10:00', layout([], ['rappels', 'trophees']))).toBe('t | prono rappels trophees')
+    expect(cardOrder(['x', 'souvenir', 'souvenir', 'tenue'])).toEqual(['souvenir', 'tenue', ...cardOrder().slice(1, -1)])
+    expect(new Set(cardOrder(['bilan'])).size).toBe(cardOrder().length)
+  })
+  it('tenue proposée : le matin, tant que rien n’est noté, avec au moins deux pièces', () => {
+    const wears = [{ id: 'h', name: 'Hoodie', kind: 'haut' as const, addedAt: '2027-01-01' }, { id: 'b', name: 'Jean', kind: 'bas' as const, addedAt: '2027-01-01' }]
+    expect(['04:59', '07:00', '13:00'].map((h) => at(`2027-02-02T${h}`, { wears }))).toEqual([' | ', ' | tenue', ' | '])
+    expect([at('2027-02-02T08:00', { wears, wearLog: { '2027-02-02': 'h' } }), at('2027-02-02T08:00', { wears: wears.slice(1) })]).toEqual([' | ', ' | '])
   })
 })

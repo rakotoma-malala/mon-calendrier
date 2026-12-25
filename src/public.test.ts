@@ -16,8 +16,8 @@ function reach(entry: string) {
   }
   return [...seen]
 }
-it.each(['Dispo', 'Defi', 'Sondage'])('la page %s n’importe pas le store', (page) => {
+it.each([['Dispo', 8], ['Defi', 8], ['Sondage', 8], ['Agenda', 3]])('la page %s n’importe pas le store', (page, least) => {
   const files = reach(`src/pages/${page}.tsx`)
-  expect(files.length).toBeGreaterThan(8)
+  expect(files.length).toBeGreaterThan(least)
   expect(files.filter((f) => /\/(store|storage|data|useAgenda|ItemEditor|ShareProvider)\.tsx?$/.test(f))).toEqual([])
 })

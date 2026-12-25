@@ -10,10 +10,9 @@ import { euros } from '../budget/logic'
 import { drawOther } from '../draw'
 import { frequency, neglected, pricePerWear, toggleWorn, topLayerings, wornOn } from '../perfumes/log'
 import { WEAR_KINDS, WearForm } from '../forms/WearForm'
+import { OutfitPick } from '../forms/OutfitPick'
 import { Swatch } from '../forms/Swatch'
-import { countOf, groupWears, outfit, wearName, wearParts, type WearGroup } from '../wardrobe'
-import { rankPerfumes } from '../perfumes/suggest'
-import { useDayPlan } from '../perfumes/useDayPlan'
+import { countOf, groupWears, wearName, wearParts, type WearGroup } from '../wardrobe'
 import type { Wear } from '../types'
 
 export default function Style() {
@@ -27,16 +26,6 @@ export default function Style() {
   const toggle = (id: string) => update((d) => ({ ...d, wearLog: toggleWorn(d.wearLog, day, id) }))
   const known = (id: string) => items.find((w) => w.id === id)
   const name = (id: string) => { const w = known(id); return w ? wearName(w) : '—' }
-  const [turn, setTurn] = useState(0)
-  const plan = useDayPlan()
-  const look = outfit(items, data.wearLog, day, { max: plan.temp, rain: plan.rain }, turn)
-  // Le parfum ne se propose que s'il n'est pas déjà noté
-  const scents = wornOn(data.perfumeLog, day) ? [] : rankPerfumes(data.perfumes.filter((p) => p.list === 'collection' && !p.finished), data.perfumeLog, day, plan)
-  const scent = scents[turn % Math.min(scents.length, 5)]
-  const wearLook = () => update((d) => ({
-    ...d, wearLog: look.reduce((log, x) => toggleWorn(log, day, x.w.id), d.wearLog),
-    perfumeLog: scent ? toggleWorn(d.perfumeLog, day, scent.p.id) : d.perfumeLog,
-  }))
   const forgotten = neglected(items, data.wearLog, day, 21)
   const tip = forgotten.find((x) => x.item.id === seen.at(-1)) ?? forgotten[0]
   const freq = frequency(data.wearLog).filter((x) => known(x.id)), max = freq[0]?.count ?? 1
@@ -53,20 +42,7 @@ export default function Style() {
       {!items.length && <Empty>Ajoute tes paires et tes pièces préférées, puis coche ce que tu portes.</Empty>}
 
       {tab === 'jour' && items.length > 0 && <>
-        {!worn.length && look.length >= 2 && (
-          <section className="card pick" key={turn}>
-            <small>Aujourd’hui, je mettrais{plan.temp !== undefined && ` (${Math.round(plan.temp)}°${plan.rain ? ', pluie' : ''})`}</small>
-            <ul className="look">
-              {look.map(({ w, why }) => <li key={w.id}><span aria-hidden="true">{WEAR_KINDS.find(([k]) => k === w.kind)![1].split(' ')[0]}</span><span><b>{wearName(w)}</b>{why && <small>{why}</small>}</span></li>)}
-              {scent && <li><span aria-hidden="true">🌸</span><span><b>{scent.p.name}</b><small>{scent.why}</small></span></li>}
-            </ul>
-            <div className="row">
-              <button type="button" className="primary grow" onClick={wearLook}>Je mets ça</button>
-              <button type="button" onClick={() => setTurn(turn + 1)}>🎲 Une autre</button>
-            </div>
-          </section>
-        )}
-        {!worn.length && look.length < 2 && tip && (
+        {!worn.length && <OutfitPick instead={tip && (
           <section className="card pick" key={tip.item.id}>
             <small>Ça fait longtemps</small>
             <strong>{wearName(tip.item)}</strong>
@@ -76,7 +52,7 @@ export default function Style() {
               {forgotten.length > 1 && <button type="button" onClick={() => { const s = seen.length ? seen : [tip.item.id]; setSeen([...s, drawOther(forgotten.map((x) => x.item), s)!.id]) }}>🎲 Un autre</button>}
             </div>
           </section>
-        )}
+        )} />}
         <p className="muted">Touche ce que tu portes aujourd’hui.</p>
         {groups.map((g) => (
           <section key={g.k}>

@@ -7,6 +7,8 @@ import Lineup from './Lineup'
 import { FootStats, MotoStats } from './Stats'
 import { useLivePsg } from '../useLivePsg'
 import { Pronos } from './Pronos'
+import { useItemEditor } from '../ItemEditor'
+import { ToCalendarLink } from '../forms/ToCalendar'
 
 export default function SportSection({ section }: { section: 'foot' | 'esport' | 'moto' }) {
   const { sports, sportsUpdatedAt } = useStore()
@@ -16,6 +18,8 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
   const { event: liveEv, live } = useLivePsg()
   /** Pas encore de résultat dans les données du matin : celui du direct */
   const liveScore = (id: string) => (liveEv?.id === id && live && (live.state === 'in' || live.state === 'post') ? `${live.home.score}–${live.away.score}` : undefined)
+  const { create } = useItemEditor()
+  const toPhone = (i: { id: string; start: string }) => new Date(i.start) > new Date() && <ToCalendarLink onClick={() => create('iphone', undefined, { event: i.id })} />
   const byId = new Map(sports.map((s) => [s.id, s]))
   const row = (i: (typeof items)[number]) => {
     const ev = byId.get(i.id)
@@ -44,8 +48,14 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
       <div key={i.id}>
         <ItemRow dated score={sc ? ev?.result : liveScore(i.id)} item={{ ...i, detail: `${liveScore(i.id) && live?.state === 'in' ? `🔴 ${live.clock || 'En direct'} · ` : ''}${detail} · ${open === i.id ? '▾' : '▸'} compos` }} onClick={() => setOpen(open === i.id ? null : i.id)} />
         {open === i.id && <Lineup start={i.start} />}
+        {open === i.id && toPhone(i)}
       </div>
-    ) : <ItemRow key={i.id} dated score={sc ? ev?.result : undefined} item={{ ...i, detail }} />
+    ) : (
+      <div key={i.id}>
+        <ItemRow dated score={sc ? ev?.result : undefined} item={{ ...i, detail }} onClick={toPhone(i) ? () => setOpen(open === i.id ? null : i.id) : undefined} />
+        {open === i.id && toPhone(i)}
+      </div>
+    )
   }
   const mine = sports.filter((s) => s.section === section)
   const tags = [...new Set(mine.map((s) => s.tag).filter(Boolean))] as string[]

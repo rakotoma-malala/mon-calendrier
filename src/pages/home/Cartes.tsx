@@ -31,7 +31,7 @@ export default function Cartes() {
     <div className="cartes">
       <NextUp />
       <div className="tiles">
-        {SECTIONS.map((s) => {
+        {SECTIONS.filter((s) => !data.layout?.sections.includes(s.id)).map((s) => {
           let body: React.ReactNode
           if (s.id === 'travail') {
             body = <>
