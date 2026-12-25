@@ -193,14 +193,13 @@ export function availability(w: WorkSettings, startIso: string, endIso?: string,
 }
 
 /**
- * Poser une plage de jours : RTT tant qu'il en reste au moins 1 (acquis au mois du jour,
+ * Poser des jours (AAAA-MM-JJ, dans l'ordre) : RTT tant qu'il en reste au moins 1 (acquis au mois du jour,
  * moins tous ceux posés dans l'année), le reste en congés. Week-ends et fériés ignorés.
  */
-export function planLeave(w: WorkSettings, from: string, to: string): Record<string, 'conge' | 'rtt'> {
+export function planDays(w: WorkSettings, keys: string[]): Record<string, 'conge' | 'rtt'> {
   const days = { ...w.days }
   const plan: Record<string, 'conge' | 'rtt'> = {}
-  for (let d = keyToDate(from); dayKey(d) <= to; d = addDays(d, 1)) {
-    const k = dayKey(d)
+  for (const k of keys) {
     if (!isWorkday(k)) continue
     if (days[k] === 'conge' || days[k] === 'rtt') delete days[k] // on repart de zéro sur la plage
     const y = k.slice(0, 4)
@@ -209,4 +208,10 @@ export function planLeave(w: WorkSettings, from: string, to: string): Record<str
     days[k] = plan[k]
   }
   return plan
+}
+/** Poser tous les jours ouvrés d'une plage */
+export function planLeave(w: WorkSettings, from: string, to: string) {
+  const keys: string[] = []
+  for (let d = keyToDate(from); dayKey(d) <= to; d = addDays(d, 1)) keys.push(dayKey(d))
+  return planDays(w, keys)
 }

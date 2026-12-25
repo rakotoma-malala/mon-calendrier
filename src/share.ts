@@ -26,6 +26,11 @@ export interface RdvRequest {
   edited?: boolean
 }
 
+/** Fonction absente du serveur : partage.sql n'a pas encore été relancé dans Supabase */
+export class MissingRpc extends Error {
+  constructor() { super('Pas encore activé : relance partage.sql dans Supabase (SQL Editor), puis réessaie.') }
+}
+
 export async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     signal: AbortSignal.timeout(15_000),
@@ -35,8 +40,9 @@ export async function rpc<T>(fn: string, args: Record<string, unknown>): Promise
   }).catch(() => { throw new Error('serveur injoignable, vérifie ta connexion') })
   const text = await r.text()
   if (!r.ok) {
-    let message: string | undefined
-    try { message = JSON.parse(text).message } catch { /* page d'erreur, pas du JSON */ }
+    let message: string | undefined, code: string | undefined
+    try { ({ message, code } = JSON.parse(text)) } catch { /* page d'erreur, pas du JSON */ }
+    if (code === 'PGRST202') throw new MissingRpc()
     throw new Error(message ?? `Erreur ${r.status}`)
   }
   return (text ? JSON.parse(text) : null) as T
@@ -45,7 +51,9 @@ export async function rpc<T>(fn: string, args: Record<string, unknown>): Promise
 /** Identifiant aléatoire long (lien secret, clé propriétaire, jeton visiteur) */
 export const secret = () => Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) => b.toString(36).padStart(2, '0')).join('')
 
-export const shareUrl = (id: string) => `${location.origin}${location.pathname.replace(/index\.html$/, '')}#/dispo/${id}`
+/** Pages publiques, toutes ouvertes par un lien secret */
+export type PublicPage = 'dispo' | 'defi' | 'sondage'
+export const shareUrl = (id: string, page: PublicPage = 'dispo') => `${location.origin}${location.pathname.replace(/index\.html$/, '')}#/${page}/${id}`
 
 /**
  * Créneaux à publier : ce qui est « occupé » ou « peut-être » sur les `days` prochains jours.

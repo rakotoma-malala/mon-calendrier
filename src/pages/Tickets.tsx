@@ -1,0 +1,65 @@
+// Billets : la carte du jour J (accueil) et la liste (Pense-bête › Billets).
+import { useState, type ReactNode } from 'react'
+import { useStore } from '../store'
+import { useMinute, useToday } from '../clock'
+import { useItemEditor } from '../ItemEditor'
+import { Empty, Line } from '../components'
+import { keyToDate, until } from '../dates'
+import { sortTickets, TICKET_KINDS, ticketDetail, ticketLink, ticketsNow } from '../tickets'
+import type { Ticket } from '../types'
+import { TicketForm } from '../forms/TicketForm'
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+const lastWord = (s: string) => cap(s.split(',').at(-1)!.trim())
+
+/** Le billet en grand : porte et place lisibles à bout de bras devant le portique */
+export function TicketStub({ t }: { t: Ticket }) {
+  const day = useToday()
+  const { open } = useItemEditor()
+  const [copied, setCopied] = useState(false)
+  const kind = TICKET_KINDS[t.kind], link = ticketLink(t)
+  const bits = [[lastWord(kind.gate), t.gate], [lastWord(kind.seat), t.seat], ['Résa', t.ref]].filter((x) => x[1])
+  const copy = async () => { try { await navigator.clipboard.writeText(t.ref!); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { /* refusé : le numéro reste affiché */ } }
+  return (
+    <section className="board billet">
+      <div className="billet-in">
+        <div className="billet-top">
+          <span className="board-kicker">{kind.icon} {cap(until(t.day, day))}{t.time ? ` à ${t.time}` : ''}{t.end ? `, jusqu’à ${t.end}` : ''}</span>
+          <button type="button" className="link" onClick={() => open(`ticket-${t.id}`)}>Modifier</button>
+        </div>
+        <strong>{t.name}</strong>
+        {t.where && <small>📍 {t.where}</small>}
+        {bits.length > 0 && <dl>{bits.map(([k, v]) => <div key={k}><dt>{k}</dt><dd className={v!.length > 8 ? 'long' : ''}>{v}</dd></div>)}</dl>}
+        {t.note && <small>{t.note}</small>}
+        {(link || t.ref) && <div className="billet-acts">
+          {link && <a href={link} target="_blank" rel="noreferrer">Ouvrir le billet</a>}
+          {t.ref && <button type="button" onClick={() => void copy()}>{copied ? 'Copié ✓' : 'Copier la résa'}</button>}
+        </div>}
+      </div>
+    </section>
+  )
+}
+
+/** Accueil : seulement le jour J (et la veille au soir pour un départ du matin) */
+export function TicketsToday() {
+  const { data, sports } = useStore()
+  useMinute()
+  return ticketsNow(data.tickets, [...sports, ...data.events], new Date()).map((t) => <TicketStub key={t.id} t={t} />)
+}
+
+export function Tickets({ open }: { open: (f: (close: () => void) => ReactNode) => void }) {
+  const { data, sports } = useStore()
+  const day = useToday()
+  const { next, past } = sortTickets(data.tickets, [...sports, ...data.events], new Date())
+  const line = (t: Ticket) => (
+    <Line key={t.id} title={`${TICKET_KINDS[t.kind].icon} ${t.name}`} onOpen={() => open((x) => <TicketForm editing={data.tickets.find((y) => y.id === t.id)} onDone={x} />)}
+      detail={[`${keyToDate(t.day).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}${t.time ? ` à ${t.time}` : ''}`, t.day >= day && until(t.day, day), ticketDetail(t)].filter(Boolean).join(' · ')}>
+      {ticketLink(t) && <a className="do" href={ticketLink(t)} target="_blank" rel="noreferrer">Ouvrir</a>}
+    </Line>
+  )
+  return <>
+    <button className="add-wide" onClick={() => open((x) => <TicketForm onDone={x} />)}>+ Ajouter un billet</button>
+    {next.length ? <ul className="tasks">{next.map(line)}</ul> : <Empty>Match, concert, train : note la porte et la place, elles s’affichent en grand sur l’accueil le jour J.</Empty>}
+    {past.length > 0 && <details className="card"><summary className="muted">Déjà passés ({past.length})</summary><ul className="tasks">{past.map(line)}</ul></details>}
+  </>
+}

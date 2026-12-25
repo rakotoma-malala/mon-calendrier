@@ -7,6 +7,7 @@ import { ItemEditorProvider } from './ItemEditor'
 import { ShareProvider } from './ShareProvider'
 import { BudgetUpkeep } from './budget/budget'
 import { PredictionUpkeep } from './predictions'
+import { TrophyUpkeep } from './trophies'
 
 export default function Paddock() {
   return (
@@ -14,6 +15,7 @@ export default function Paddock() {
       <StoreProvider>
         <BudgetUpkeep />
         <PredictionUpkeep />
+        <TrophyUpkeep />
         <ShareProvider>
           <NavProvider>
             <ItemEditorProvider>

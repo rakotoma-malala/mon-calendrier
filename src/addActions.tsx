@@ -18,6 +18,10 @@ import { PlaceForm } from './forms/PlaceForm'
 import { WishForm } from './forms/WishForm'
 import { TripForm } from './forms/TripForm'
 import { PredictForm } from './forms/PredictForm'
+import { Bridges } from './forms/Bridges'
+import { TicketForm } from './forms/TicketForm'
+import { PollForm } from './forms/PollForm'
+import { WeekSheet } from './forms/WeekSheet'
 
 /** Valeurs proposées à l'ouverture (« On y va » d'un resto) */
 export interface Preset { title?: string; time?: string; /** Compte à rebours coché */ countdown?: boolean; /** Événement sportif à pronostiquer */ event?: string }
@@ -34,7 +38,7 @@ interface AddAction {
 export const ADD_ACTIONS = {
   tache: { icon: '✓', label: 'Tâche', color: '#8d8d86', on: ['home', 'calendar'], form: ({ date, setDate, close }) => <TaskForm pickDate date={date} setDate={setDate} onDone={close} /> },
   perso: { icon: '🙋', label: 'Perso', color: '#30a46c', on: ['home', 'calendar'], form: ({ date, close, preset }) => <EventForm editing={null} date={date} preset={preset} onDone={close} /> },
-  conges: { icon: '🌴', label: 'Congé', color: '#f5a524', on: ['home', 'calendar'], form: ({ date, close }) => <LeaveRange date={date} onDone={close} /> },
+  conges: { icon: '🌴', label: 'Congé', color: '#f5a524', on: ['home', 'calendar'], form: ({ date, close }) => <><h2>🌴 Poser des congés</h2><LeaveRange date={date} onDone={close} /><Bridges short /></> },
   depense: { icon: '💸', label: 'Dépense', color: '#0090ff', on: ['home'], form: ({ date, close }) => <QuickTx date={date} onDone={close} /> },
   parfum: { icon: '🌸', label: 'Parfum', color: '#d6409f', on: ['home'], form: ({ close }) => <><h2>🌸 Parfum du jour</h2><PerfumeOfDay onDone={close} /></> },
   plus: { icon: '＋', label: 'Plus', color: '#46a2b8', on: ['home'], form: () => <More /> },
@@ -48,6 +52,9 @@ export const ADD_ACTIONS = {
   envie: { icon: '💭', label: 'Envie', color: '#46a2b8', on: [], form: ({ close }) => <WishForm onDone={close} /> },
   valise: { icon: '🧳', label: 'Valise', color: '#46a2b8', on: [], form: ({ close }) => <TripForm onDone={close} /> },
   compte: { icon: '⏱️', label: 'Compte à rebours', color: '#30a46c', on: [], form: ({ date, close }) => <><h2>⏱️ Compte à rebours</h2><EventForm editing={null} date={date} preset={{ countdown: true }} onDone={close} /></> },
+  billet: { icon: '🎟️', label: 'Billet', color: '#46a2b8', on: [], form: ({ close }) => <TicketForm onDone={close} /> },
+  sondage: { icon: '🗳️', label: 'Sondage', color: '#30a46c', on: [], form: () => <PollForm /> },
+  semaine: { icon: '🗓️', label: 'Ma semaine', color: '#8e4ec6', on: [], form: ({ close }) => <WeekSheet onDone={close} /> },
   prono: { icon: '🔮', label: 'Prono', color: '#8e4ec6', on: [], form: ({ close, preset }) => <PredictForm id={preset?.event} onDone={close} /> },
   soir: { icon: '🎲', label: 'Ce soir', color: '#8e4ec6', on: [], form: ({ close }) => <Tonight onDone={close} /> },
   meteo: { icon: '⛅', label: 'Météo', color: '#0090ff', on: [], form: () => <WeatherSheet /> },

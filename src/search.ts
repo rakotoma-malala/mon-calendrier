@@ -5,6 +5,7 @@
 import type { AppData, SectionId, SportEvent } from './types'
 import { euros } from './budget/logic'
 import { repeatLabel } from './repeat'
+import { ticketDetail } from './tickets'
 import { countOf, wearName } from './wardrobe'
 
 export interface Found {
@@ -39,6 +40,7 @@ function* rows(d: AppData, sports: SportEvent[]): Generator<Found & { more?: str
   for (const x of d.debts) yield { id: x.id, section: 'pense', sub: 'dettes', title: `🤝 ${x.who}`, detail: join(`${x.mine ? 'tu dois' : 'te doit'} ${euros(x.amount)}`, x.what, x.settledAt && 'remboursé'), date: x.date }
   for (const w of d.wishes) yield { id: w.id, section: 'pense', sub: 'envies', title: `💭 ${w.name}`, detail: join(w.price && euros(w.price), w.decided === 'achete' ? 'acheté' : w.decided && 'plus envie'), date: w.addedAt }
   for (const t of d.trips) yield { id: t.id, section: 'pense', sub: 'valises', title: `🧳 ${t.name}`, detail: 'Valise', date: t.from, more: t.items.map((x) => x.name).join(' ') }
+  for (const t of d.tickets) yield { id: `ticket-${t.id}`, section: 'pense', sub: 'billets', title: `🎟️ ${t.name}`, detail: ticketDetail(t), date: t.day }
   for (const x of d.dishes) yield { id: x.id, section: 'courses', title: `🍝 ${x.name}`, detail: x.items.join(', ') }
   for (const s of d.shopping) yield { id: s.id, section: 'courses', title: s.name, detail: 'Liste de courses' }
   for (const s of sports) yield { id: s.id, section: s.section, title: s.title, detail: join(s.tag, s.competition, s.result), date: s.start }

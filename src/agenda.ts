@@ -1,8 +1,9 @@
-import type { WorkTask, Recurring, SectionId, SportEvent, Transaction, UserEvent } from './types'
+import type { WorkTask, Recurring, SectionId, SportEvent, Ticket, Transaction, UserEvent } from './types'
 import { CINEMA_TAG } from './types'
 import { euros, upcomingOccurrences } from './budget/logic'
 import { addDays, dayKey, keyToDate } from './dates'
 import { repeatLabel } from './repeat'
+import { withTickets } from './tickets'
 
 /** Élément affiché dans le calendrier : événement perso ou match/course */
 export interface AgendaItem {
@@ -46,6 +47,8 @@ export interface AgendaSources {
   tasks?: WorkTask[]
   /** Éléments déjà calculés (travail) */
   extra?: AgendaItem[]
+  /** Billets : accrochés à leur événement, ou sur leur propre ligne */
+  tickets?: Ticket[]
   /** Budget : notés + échéances récurrentes jusqu'à `until` (AAAA-MM-JJ) */
   budget?: { transactions: Transaction[]; recurrings: Recurring[]; today: string; until: string }
 }
@@ -94,8 +97,8 @@ function indexByDay(items: AgendaItem[]) {
   return index
 }
 
-export function buildAgenda({ events = [], sports = [], tasks = [], extra = [], budget }: AgendaSources): Agenda {
-  const items: AgendaItem[] = [
+export function buildAgenda({ events = [], sports = [], tasks = [], extra = [], tickets = [], budget }: AgendaSources): Agenda {
+  const items: AgendaItem[] = withTickets([
     ...events.map((e) => ({
       id: e.id, section: e.section, title: e.title, start: e.start, end: e.end, allDay: e.allDay,
       // Un anniversaire (toute la journée, chaque année) ne rend pas occupé
@@ -114,7 +117,7 @@ export function buildAgenda({ events = [], sports = [], tasks = [], extra = [], 
     })),
     ...extra,
     ...(budget ? budgetItems(budget.transactions, budget.recurrings, budget.today, budget.until) : []),
-  ].sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())
+  ], tickets).sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())
 
   const index = indexByDay(items)
   const known = new Map<string, AgendaDay>()

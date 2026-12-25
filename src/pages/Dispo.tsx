@@ -5,6 +5,7 @@ import { blockHours, dayBlocks, daySegments, hourLabel, workLikeSpan, openBlocks
 import { backend, type VisitorRequest } from '../shareClient'
 import { visitorMemory } from '../visitorMemory'
 import { Hunt } from './dispo/Hunt'
+import { Lights } from './dispo/Lights'
 import { Pass } from './dispo/Pass'
 import { habit, liveMatch, nb } from '../fun'
 import { badge, dateEgg, greeting, raceNote, type FollowedEvent, type Mood } from '../fun'
@@ -21,9 +22,6 @@ const hm = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute:
 
 const LEGEND: Record<string, string> = { free: 'libre', maybe: 'peut-être', busy: 'occupé', pending: 'déjà demandé' }
 const LEGEND_GP: Record<string, string> = { free: 'piste libre', maybe: 'drapeau jaune', busy: 'au stand', pending: 'en qualif' }
-
-/** Les cinq feux de départ : allumés pendant le chargement, éteints si le lien ne répond plus */
-const Lights = ({ out }: { out?: boolean }) => <div className={`lights${out ? ' out' : ''}`} aria-hidden="true">{[1, 2, 3, 4, 5].map((n) => <i key={n} />)}</div>
 
 export default function Dispo({ id }: { id: string }) {
   const formRef = useRef<HTMLFormElement>(null)
@@ -44,6 +42,7 @@ export default function Dispo({ id }: { id: string }) {
   const [nick, setNick] = useState(DEFAULT_NICK)
   const [other, setOther] = useState(false)
   const [note, setNote] = useState<string>()
+  const [duel, setDuel] = useState(false)
   const [sports, setSports] = useState<FollowedEvent[]>([])
   const [answer, setAnswer] = useState<string>()
   const [accepted, setAccepted] = useState(memory.acceptedCount)
@@ -64,6 +63,7 @@ export default function Dispo({ id }: { id: string }) {
       if (s.nickname) setNick(s.nickname)
       setUpdated(s.updatedAt)
       setNote(s.note)
+      setDuel(!!s.duel)
       const list = await backend.mine(id, memory.token())
       setMine(list)
       const { accepted: n0, fresh } = memory.absorb(list)
@@ -246,6 +246,7 @@ export default function Dispo({ id }: { id: string }) {
           </ul>
         </>
       )}
+      {duel && <a className="card duel-link" href={`#/defi/${id}`}><span aria-hidden="true">⚔️</span><span className="grow"><b>Bats {nick} aux pronos</b><small className="muted block">Les matchs du PSG, et un classement</small></span></a>}
       <Hunt found={fun.found} />
     </main>
     {fun.overlay}

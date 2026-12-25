@@ -11,6 +11,11 @@ import { Reminders } from './home/Reminders'
 import { Countdowns } from './home/Countdowns'
 import { PronoCard } from './Pronos'
 import { YearCard } from './YearRecap'
+import { TicketsToday } from './Tickets'
+import { TrophyCard } from './Trophies'
+import { WeekCard } from '../forms/WeekSheet'
+import { PollsWaiting } from '../forms/PollForm'
+import { Souvenir } from './home/Souvenir'
 import { BackupReminder } from '../BackupReminder'
 import { RequestsBanner } from '../RequestsBanner'
 import { useStore } from '../store'
@@ -57,14 +62,19 @@ export default function Home() {
         </div>
       </header>
       <LiveBoard />
+      <TicketsToday />
+      <TrophyCard />
       <YearCard />
+      <WeekCard />
       <PronoCard />
       <BackupReminder />
       <RequestsBanner />
+      <PollsWaiting />
       <QuickAdd where="home" />
       <Shortcuts />
       <Countdowns />
       <Reminders />
+      <Souvenir />
       {VIEWS.find((v) => v.id === view)!.el}
     </>
   )

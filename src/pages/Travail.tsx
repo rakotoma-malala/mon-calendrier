@@ -7,6 +7,7 @@ import type { WorkTask } from '../types'
 import { useTasks } from '../tasks'
 import { useWork } from '../useWork'
 import { TaskForm, duree } from '../forms/TaskForm'
+import { Bridges } from '../forms/Bridges'
 import { LeaveRange } from '../forms/LeaveRange'
 import { dayAvailability, isWorkday, leaveBalances, meetingOn, statusOf, type DayStatus, type WorkMeeting, withStatus } from '../work'
 
@@ -147,6 +148,7 @@ export default function Travail() {
       )}
       <h2 className="day">Poser des congés</h2>
       <LeaveRange />
+      <Bridges />
       <h2 className="day">Compteurs</h2>
       <Counters />
       <Meetings />

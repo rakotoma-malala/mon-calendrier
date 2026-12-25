@@ -87,3 +87,45 @@ describe('modifier sa demande', () => {
     await expect(b.edit(owner.id, 'visiteur-sam-xxxxxxxx', id, { motif: '', message: '', start: '2026-12-20T10:00:00.000Z', end: '2026-12-20T11:00:00.000Z' })).rejects.toThrow('non modifiable')
   })
 })
+
+describe('défi pronos', () => {
+  const sam = 'visiteur-sam-xxxxxxxx', lea = 'visiteur-lea-yyyyyyyy'
+  const futur = { id: 'futur', title: 'PSG – OM', start: '2026-12-18T20:00:00.000Z', pick: [3, 1] as [number, number], result: null }
+  const passe = { id: 'passe', title: 'PSG – Lyon', start: '2026-12-14T20:00:00.000Z', pick: [2, 0] as [number, number], result: [2, 1] as [number, number] }
+  it('mon prono reste caché avant de jouer, on joue une fois, les autres restent cachés jusqu’au match', async () => {
+    let t = '2026-12-15T12:00:00Z'
+    const b = memoryBackend(() => new Date(t))
+    await b.publish(owner, [])
+    expect(await b.duel(owner.id, sam)).toBeNull()
+    await expect(b.setDuel({ ...owner, owner: 'intrus-zzzzzzzzzzzzzz' }, [])).rejects.toThrow('non autorisé')
+    await b.setDuel(owner, [passe, futur])
+    expect((await b.get(owner.id))!.duel).toBe(true)
+    const see = async (who: string) => { const v = (await b.duel(owner.id, who))!; return [v.matches.map((m) => m.pick), v.matches[1].count, v.picks.length] }
+    expect(await see(sam)).toEqual([[[2, 0], null], 0, 0])
+    await expect(b.playDuel(owner.id, sam, 'Sam', 'passe', [1, 0])).rejects.toThrow('trop tard')
+    await expect(b.playDuel(owner.id, sam, ' ', 'futur', [1, 0])).rejects.toThrow('prénom')
+    await b.playDuel(owner.id, sam, 'Sam', 'futur', [1, 0])
+    await expect(b.playDuel(owner.id, sam, 'Sam', 'futur', [3, 1])).rejects.toThrow('déjà joué')
+    expect([await see(sam), await see(lea), await see('')]).toEqual([[[[2, 0], [3, 1]], 1, 1], [[[2, 0], null], 1, 0], [[[2, 0], null], 1, 0]])
+    t = '2026-12-18T20:00:01Z'
+    expect(await see(lea)).toEqual([[[2, 0], [3, 1]], 1, 1])
+  })
+})
+
+describe('sondage de dates', () => {
+  it('voter, changer d’avis, date retenue, lien de partage changé', async () => {
+    const b = memoryBackend(now), slots = [18, 19, 20].map((d) => ({ start: `2026-12-${d}T19:00:00.000Z`, end: `2026-12-${d}T21:00:00.000Z` }))
+    await b.publish(owner, [])
+    await expect(b.openPoll(owner, { id: 'sondage-dddddddddddd', title: 'Resto', slots: slots.slice(0, 1) })).rejects.toThrow('entre 2 et 5')
+    await b.openPoll(owner, { id: 'sondage-dddddddddddd', title: ' Resto ', slots })
+    await b.votePoll('sondage-dddddddddddd', 'visiteur-sam-xxxxxxxx', 'Sam', [0, 2, 2])
+    await b.votePoll('sondage-dddddddddddd', 'visiteur-sam-xxxxxxxx', 'Sam', [1])
+    await expect(b.votePoll('sondage-dddddddddddd', 'visiteur-sam-xxxxxxxx', 'Sam', [3])).rejects.toThrow('date inconnue')
+    expect(await b.poll('sondage-dddddddddddd', '')).toMatchObject({ title: 'Resto', chosen: undefined, votes: [{ n: 'Sam', s: [1], me: false }] })
+    await b.rotate(owner, 'nouveau-cccccccccccccccc')
+    await b.closePoll({ ...owner, id: 'nouveau-cccccccccccccccc' }, 'sondage-dddddddddddd', 1)
+    await expect(b.votePoll('sondage-dddddddddddd', 'visiteur-lea-yyyyyyyy', 'Léa', [0])).rejects.toThrow('déjà choisie')
+    await b.dropPoll({ ...owner, id: 'nouveau-cccccccccccccccc' }, 'sondage-dddddddddddd')
+    expect(await b.poll('sondage-dddddddddddd', '')).toBeNull()
+  })
+})

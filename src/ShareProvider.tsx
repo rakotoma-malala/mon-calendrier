@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { uid, useStore } from './store'
 import { useAgenda } from './useAgenda'
+import { duelMatches } from './duel'
 import { busySlots, secret, SHARE_LIMITS, type RdvRequest } from './share'
 import { DEFAULT_NICK } from './fun'
-import { backend, toCancel, toMove, toUnbook } from './shareClient'
+import { backend, toCancel, toMove, toUnbook, type Owner } from './shareClient'
 
 // ---------------------------------------------------------------------------
 // Côté propriétaire : publie les créneaux occupés, lit les demandes, accepte / refuse.
@@ -26,12 +27,16 @@ interface ShareState {
   accept: (r: RdvRequest) => Promise<void>
   refuse: (r: RdvRequest) => Promise<void>
   refresh: () => Promise<void>
+  /** Le partage, créé et connu du serveur (défi pronos, sondages) */
+  ensure: () => Promise<Owner>
+  /** Défi pronos : dernier envoi raté */
+  duelError?: string
 }
 
 const Ctx = createContext<ShareState | null>(null)
 
 export function ShareProvider({ children }: { children: ReactNode }) {
-  const { data, update } = useStore()
+  const { data, update, sports } = useStore()
   const agenda = useAgenda()
   const share = data.share
   const [requests, setRequests] = useState<RdvRequest[]>([])
@@ -43,6 +48,11 @@ export function ShareProvider({ children }: { children: ReactNode }) {
   const accepting = useRef(new Set<string>())
   /** Dernier surnom et petit mot envoyés (inutile de les renvoyer à chaque changement d'agenda) */
   const sent = useRef<string>(undefined)
+  const sentDuel = useRef<string>(undefined)
+  const [duelError, setDuelError] = useState<string>()
+
+  // Défi fermé (puis peut-être rouvert avec « Annuler ») : tout est à renvoyer
+  useEffect(() => { if (!data.challenge) sentDuel.current = undefined }, [data.challenge])
 
   const refresh = useCallback(async () => {
     if (!share) return
@@ -82,12 +92,19 @@ export function ShareProvider({ children }: { children: ReactNode }) {
         }
         setLastSync(new Date())
         await refresh()
+        // Défi pronos : les matchs (calendrier lu), tes pronos et les résultats, seulement s'ils ont changé
+        if (data.challenge && sports.length) {
+          const matches = duelMatches(sports, data.predictions, data.challenge.since, new Date()), key = share.id + JSON.stringify(matches)
+          if (sentDuel.current !== key) {
+            try { await backend.setDuel(share, matches); sentDuel.current = key; setDuelError(undefined) } catch (e) { setDuelError((e as Error).message) }
+          }
+        }
       } catch (e) {
         setError((e as Error).message)
       }
     }, 1500)
     return () => clearTimeout(t)
-  }, [share, agenda, refresh])
+  }, [share, agenda, refresh, data.challenge, data.predictions, sports])
 
   useEffect(() => {
     const onVisible = () => document.visibilityState === 'visible' && void refresh()
@@ -123,8 +140,9 @@ export function ShareProvider({ children }: { children: ReactNode }) {
       // Le lien est déplacé vers un id jeté : l'ancien ne mène plus à rien. Si ça échoue (hors ligne…), le partage
       // reste affiché actif : sans la clé gardée ici, le lien ne pourrait plus jamais être coupé.
       await backend.publish(share, [])
+      for (const p of data.polls) await backend.dropPoll(share, p.id).catch(() => {}) // leur lien à eux marcherait encore
       await backend.rotate(share, secret())
-      update((d) => ({ ...d, share: undefined }))
+      update((d) => ({ ...d, share: undefined, challenge: undefined, polls: [] }))
       setRequests([])
     },
     accept: async (r) => {
@@ -146,6 +164,14 @@ export function ShareProvider({ children }: { children: ReactNode }) {
       setRequests((l) => l.map((x) => (x.id === r.id ? { ...x, status: 'refused' } : x)))
     },
     refresh,
+    duelError,
+    ensure: async () => {
+      if (share && lastSync) return share
+      const o = share ?? { id: secret(), owner: secret() }
+      await backend.publish(o, busySlots(agenda.items, new Date()))
+      if (!share) { await backend.setNickname(o, DEFAULT_NICK); update((d) => (d.share ? d : { ...d, share: o })) }
+      return o
+    },
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

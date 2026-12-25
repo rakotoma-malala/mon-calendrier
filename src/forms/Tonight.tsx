@@ -6,6 +6,7 @@ import { useNav } from '../nav'
 import { useItemEditor } from '../ItemEditor'
 import { today } from '../dates'
 import { time } from '../pages/home/shared'
+import { dishesOn } from '../menu'
 import { drawIdea, eveningIdeas, freeTonight, type Idea } from '../tonight'
 
 const long = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`)
@@ -21,6 +22,7 @@ export function Tonight({ onDone }: { onDone: () => void }) {
     return { evening: e, ideas: eveningIdeas(data, day.events, e) }
   })
   const [seen, setSeen] = useState<string[]>(() => { const i = drawIdea(ideas, []); return i ? [i.id] : [] })
+  const menu = dishesOn(data.menu, data.dishes, today())
   const cur = ideas.find((i) => i.id === seen.at(-1))
   const take = (i: Idea) => {
     if (i.family === 'lieu') return create('perso', today(), { title: `${i.icon} ${i.title}`, time: time(evening.from) })
@@ -31,6 +33,7 @@ export function Tonight({ onDone }: { onDone: () => void }) {
     <>
       <h2>🎲 Je fais quoi ce soir ?</h2>
       <p className="muted">{evening.minutes >= 20 ? `Tu as ${long(evening.minutes)} devant toi, à partir de ${time(evening.from)}.` : 'Ta soirée est déjà pleine. Profite.'}</p>
+      {menu.length > 0 && <p className="tonight-menu">🍝 Au menu : <b>{menu.map((x) => x.name).join(', ')}</b></p>}
       {cur ? (
         <section className="tonight" key={seen.length}>
           <span aria-hidden="true">{cur.icon}</span>

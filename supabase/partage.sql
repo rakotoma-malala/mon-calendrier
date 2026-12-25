@@ -1,4 +1,4 @@
--- Paddock : partage occupé/libre et demandes de rendez-vous.
+-- Paddock : partage occupé/libre, demandes de rendez-vous, défi pronos et sondages de dates.
 -- À coller une fois dans Supabase → SQL Editor → Run. Peut être relancé sans risque.
 -- Aucun accès direct aux tables : tout passe par les fonctions ci-dessous.
 
@@ -30,6 +30,39 @@ alter table public.shares add column if not exists nickname text;
 alter table public.shares add column if not exists note text; -- petit mot de Mololo en haut de la page -- surnom affiché sur la page (seul texte publié)
 alter table public.requests add column if not exists moved boolean not null default false; -- horaire changé après acceptation
 alter table public.requests add column if not exists edited boolean not null default false; -- modifiée par la personne (à revoir)
+alter table public.shares add column if not exists duel jsonb; -- défi pronos : [{ id, title, start, pick: [a,b] | null, result: [a,b] | null }]
+
+-- Défi pronos : un prono par personne et par match
+create table if not exists public.picks (
+  share_id text not null references public.shares(id) on update cascade on delete cascade,
+  match_id text not null check (length(match_id) between 1 and 60),
+  who text not null,                   -- sha256 du jeton gardé par la personne
+  name text not null check (length(name) between 1 and 30),
+  a int not null check (a between 0 and 20),
+  b int not null check (b between 0 and 20),
+  created_at timestamptz not null default now(),
+  primary key (share_id, match_id, who)
+);
+-- Sondage « On se voit quand ? » : son id est le lien secret
+create table if not exists public.polls (
+  id text primary key check (length(id) >= 16),
+  share_id text not null references public.shares(id) on update cascade on delete cascade,
+  title text not null check (length(title) between 1 and 60),
+  slots jsonb not null check (jsonb_typeof(slots) = 'array' and jsonb_array_length(slots) between 2 and 5),
+  chosen int,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.votes (
+  poll_id text not null references public.polls(id) on delete cascade,
+  who text not null,
+  name text not null check (length(name) between 1 and 30),
+  slots int[] not null,
+  created_at timestamptz not null default now(),
+  primary key (poll_id, who)
+);
+alter table public.picks enable row level security;
+alter table public.polls enable row level security;
+alter table public.votes enable row level security;
 -- Pas de policy : anon ne lit ni n'écrit les tables directement.
 
 create or replace function public._h(t text) returns text language sql immutable as
@@ -98,12 +131,12 @@ end $$;
 
 -- Page partagée : créneaux occupés + créneaux déjà demandés (sans nom ni motif)
 drop function if exists public.get_share(text);
-create function public.get_share(p_share text) returns table (busy jsonb, pending jsonb, updated_at timestamptz, nickname text, note text)
+create function public.get_share(p_share text) returns table (busy jsonb, pending jsonb, updated_at timestamptz, nickname text, note text, duel boolean)
 language sql stable security definer set search_path = public as
 $$ select s.busy,
      coalesce((select jsonb_agg(jsonb_build_object('s', r.start_at, 'e', r.end_at, 'k', 'pending') order by r.start_at)
                from requests r where r.share_id = s.id and r.status = 'pending' and r.end_at > now()), '[]'::jsonb),
-     s.updated_at, s.nickname, s.note
+     s.updated_at, s.nickname, s.note, coalesce(jsonb_array_length(s.duel), 0) > 0
    from shares s where s.id = p_share $$;
 
 -- Page partagée : demander un créneau (renvoie l'id de la demande)
@@ -162,6 +195,98 @@ begin
   if not found then raise exception 'demande non modifiable'; end if;
 end $$;
 
+-- Téléphone : matchs du défi pronos (avec ses pronos et les résultats) ; [] = défi fermé, les pronos des potes restent
+create or replace function public.set_duel(p_share text, p_owner text, p_matches jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not _owner_ok(p_share, p_owner) then raise exception 'non autorisé'; end if;
+  if jsonb_typeof(p_matches) <> 'array' or length(p_matches::text) > 30000 then raise exception 'matchs invalides'; end if;
+  update shares set duel = p_matches where id = p_share;
+end $$;
+
+-- Page du défi : les matchs. Son prono à lui reste caché tant que le match n'a pas commencé, sauf si on a déjà joué
+-- (on ne peut alors plus changer). Les pronos des autres ne sortent qu'au coup d'envoi.
+create or replace function public.get_duel(p_share text, p_visitor text) returns jsonb
+language sql stable security definer set search_path = public as
+$$ select jsonb_build_object('nick', s.nickname,
+     'matches', coalesce((select jsonb_agg(jsonb_build_object('id', m->>'id', 'title', m->>'title', 'start', m->>'start', 'result', m->'result',
+         'ready', jsonb_typeof(m->'pick') = 'array',
+         'count', (select count(*) from picks p where p.share_id = s.id and p.match_id = m->>'id'),
+         'pick', case when (m->>'start')::timestamptz <= now()
+             or exists (select 1 from picks p where p.share_id = s.id and p.match_id = m->>'id' and p.who = _h(p_visitor)) then m->'pick' end)
+       order by m->>'start') from jsonb_array_elements(s.duel) m), '[]'::jsonb),
+     'picks', coalesce((select jsonb_agg(jsonb_build_object('p', left(_h(p.who), 12), 'n', p.name, 'm', p.match_id, 'a', p.a, 'b', p.b, 'me', p.who = _h(p_visitor)) order by p.created_at)
+       from picks p join jsonb_array_elements(s.duel) m on m->>'id' = p.match_id
+       where p.share_id = s.id and (p.who = _h(p_visitor) or (m->>'start')::timestamptz <= now())), '[]'::jsonb))
+   from shares s where s.id = p_share and coalesce(jsonb_array_length(s.duel), 0) > 0 $$;
+
+-- Page du défi : jouer un match, une seule fois, avant le coup d'envoi
+create or replace function public.play_duel(p_share text, p_visitor text, p_name text, p_match text, p_a int, p_b int) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_start timestamptz;
+begin
+  if length(coalesce(p_visitor, '')) < 16 then raise exception 'jeton invalide'; end if;
+  if length(trim(coalesce(p_name, ''))) not between 1 and 30 then raise exception 'prénom invalide'; end if;
+  if p_a not between 0 and 20 or p_b not between 0 and 20 then raise exception 'score invalide'; end if;
+  select (m->>'start')::timestamptz into v_start from shares s, jsonb_array_elements(s.duel) m where s.id = p_share and m->>'id' = p_match;
+  if v_start is null then raise exception 'match inconnu'; end if;
+  if v_start <= now() then raise exception 'trop tard, le match a commencé'; end if;
+  if (select count(*) from picks where share_id = p_share and match_id = p_match) >= 100 then raise exception 'trop de monde sur ce match'; end if;
+  insert into picks (share_id, match_id, who, name, a, b) values (p_share, p_match, _h(p_visitor), trim(p_name), p_a, p_b) on conflict do nothing;
+  if not found then raise exception 'déjà joué'; end if;
+  -- Un prénom changé suit partout dans le classement
+  update picks set name = trim(p_name) where share_id = p_share and who = _h(p_visitor);
+end $$;
+
+-- Téléphone : proposer des dates
+create or replace function public.open_poll(p_share text, p_owner text, p_id text, p_title text, p_slots jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not _owner_ok(p_share, p_owner) then raise exception 'non autorisé'; end if;
+  delete from polls where share_id = p_share and created_at < now() - interval '120 days';
+  if (select count(*) from polls where share_id = p_share) >= 30 then raise exception 'trop de sondages, supprime les anciens'; end if;
+  insert into polls (id, share_id, title, slots) values (p_id, p_share, left(trim(p_title), 60), p_slots);
+end $$;
+
+-- Téléphone : retenir une date (null = rouvrir le vote)
+create or replace function public.close_poll(p_share text, p_owner text, p_id text, p_chosen int) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not _owner_ok(p_share, p_owner) then raise exception 'non autorisé'; end if;
+  update polls set chosen = p_chosen where id = p_id and share_id = p_share and (p_chosen is null or p_chosen between 0 and jsonb_array_length(slots) - 1);
+  if not found then raise exception 'sondage inconnu'; end if;
+end $$;
+
+create or replace function public.drop_poll(p_share text, p_owner text, p_id text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not _owner_ok(p_share, p_owner) then raise exception 'non autorisé'; end if;
+  delete from polls where id = p_id and share_id = p_share;
+end $$;
+
+-- Page du sondage (et téléphone) : les dates et qui peut quand
+create or replace function public.get_poll(p_id text, p_visitor text) returns jsonb
+language sql stable security definer set search_path = public as
+$$ select jsonb_build_object('nick', s.nickname, 'title', p.title, 'slots', p.slots, 'chosen', p.chosen,
+     'votes', coalesce((select jsonb_agg(jsonb_build_object('n', v.name, 's', v.slots, 'me', v.who = _h(p_visitor)) order by v.created_at) from votes v where v.poll_id = p.id), '[]'::jsonb))
+   from polls p join shares s on s.id = p.share_id where p.id = p_id $$;
+
+-- Page du sondage : voter ou changer son vote, tant que la date n'est pas retenue ({} = aucune ne me va)
+create or replace function public.vote_poll(p_id text, p_visitor text, p_name text, p_slots int[]) returns void
+language plpgsql security definer set search_path = public as $$
+declare v polls;
+begin
+  if length(coalesce(p_visitor, '')) < 16 then raise exception 'jeton invalide'; end if;
+  if length(trim(coalesce(p_name, ''))) not between 1 and 30 then raise exception 'prénom invalide'; end if;
+  select * into v from polls where id = p_id;
+  if v.id is null then raise exception 'sondage inconnu'; end if;
+  if v.chosen is not null then raise exception 'la date est déjà choisie'; end if;
+  if exists (select 1 from unnest(p_slots) x where x is null or x < 0 or x >= jsonb_array_length(v.slots)) then raise exception 'date inconnue'; end if;
+  if (select count(*) from votes where poll_id = p_id and who <> _h(p_visitor)) >= 50 then raise exception 'trop de votes'; end if;
+  insert into votes (poll_id, who, name, slots) values (p_id, _h(p_visitor), trim(p_name), array(select distinct x from unnest(p_slots) x order by x))
+    on conflict (poll_id, who) do update set name = excluded.name, slots = excluded.slots;
+end $$;
+
 -- Signal quotidien pour que le projet gratuit ne soit pas mis en pause
 create or replace function public.ping() returns int language sql stable as $$ select 1 $$;
 
@@ -169,4 +294,9 @@ revoke all on function public._h(text), public._owner_ok(text, text) from public
 grant execute on function public.publish_busy(text, text, jsonb), public.rotate_share(text, text, text),
   public.owner_requests(text, text), public.set_request_status(text, text, uuid, text), public.get_share(text),
   public.request_slot(text, text, text, text, timestamptz, timestamptz, text), public.visitor_requests(text, text),
-  public.withdraw_request(text, uuid, text), public.edit_request(text, uuid, text, text, text, timestamptz, timestamptz), public.move_request(text, text, uuid, timestamptz, timestamptz), public.set_nickname(text, text, text), public.set_note(text, text, text), public.ping() to anon;
+  public.withdraw_request(text, uuid, text), public.edit_request(text, uuid, text, text, text, timestamptz, timestamptz), public.move_request(text, text, uuid, timestamptz, timestamptz), public.set_nickname(text, text, text), public.set_note(text, text, text),
+  public.set_duel(text, text, jsonb), public.get_duel(text, text), public.play_duel(text, text, text, text, int, int),
+  public.open_poll(text, text, text, text, jsonb), public.close_poll(text, text, text, int), public.drop_poll(text, text, text),
+  public.get_poll(text, text), public.vote_poll(text, text, text, int[]), public.ping() to anon;
+-- L'API relit tout de suite la liste des fonctions
+notify pgrst, 'reload schema';

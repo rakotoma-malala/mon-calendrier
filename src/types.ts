@@ -208,6 +208,36 @@ export interface Trip {
   items: PackItem[]
 }
 
+export type TicketKind = 'match' | 'concert' | 'train' | 'avion' | 'autre'
+/** Billet : tout ce qu'il faut avoir sous la main le jour J */
+export interface Ticket {
+  id: string
+  kind: TicketKind
+  name: string
+  day: string // AAAA-MM-JJ
+  time?: string // HH:MM
+  end?: string // HH:MM
+  where?: string
+  gate?: string // porte, voiture
+  seat?: string // rang et place, siège
+  ref?: string // numéro de réservation
+  url?: string
+  note?: string
+  /** Match ou événement perso déjà dans l'agenda : le billet s'y accroche et suit sa date */
+  eventId?: string
+}
+
+/** Sondage « On se voit quand ? » : `id` = lien secret */
+export interface PollSlot { start: string; end: string } // ISO
+export interface Poll {
+  id: string
+  title: string
+  slots: PollSlot[]
+  createdAt: string // AAAA-MM-JJ
+  /** Date retenue (rang dans `slots`) */
+  chosen?: number
+}
+
 /** Plat habituel : ses ingrédients partent dans les courses */
 export interface Dish { id: string; name: string; items: string[] }
 
@@ -257,6 +287,14 @@ export interface AppData {
   trips: Trip[]
   dishes: Dish[]
   predictions: Prediction[]
+  tickets: Ticket[]
+  polls: Poll[]
+  /** Menu : AAAA-MM-JJ → ids des plats */
+  menu: Record<string, string[]>
+  /** Trophées débloqués : id → jour ; `seen` = déjà fêté */
+  trophies: Record<string, { at: string; seen?: boolean }>
+  /** Défi pronos ouvert aux potes : matchs comptés à partir de ce jour */
+  challenge?: { since: string }
   /** Dernier bilan de l'année regardé (l'accueil ne le propose plus) */
   yearSeen?: number
   /** Achats habituels : nom → nombre de fois acheté */

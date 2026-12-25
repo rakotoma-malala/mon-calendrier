@@ -6,12 +6,20 @@ import { useToday } from '../clock'
 import type { WorkTask } from '../types'
 import MonthRecap from './MonthRecap'
 import YearRecap from './YearRecap'
+import Trophies from './Trophies'
+import { useNav } from '../nav'
+import { useItemEditor } from '../ItemEditor'
+
+const VIEWS = [['semaine', 'Semaine', 'Récap du lundi'], ['mois', 'Mois', 'Bilan du mois'], ['annee', 'Année', 'Bilan de l’année'], ['trophees', 'Trophées', 'Trophées']] as const
+type View = (typeof VIEWS)[number][0]
 
 export default function Recap() {
   const { data } = useStore()
+  const { sub } = useNav()
+  const { create } = useItemEditor()
   useToday()
   const [copied, setCopied] = useState(false)
-  const [view, setView] = useState<'semaine' | 'mois' | 'annee'>('semaine')
+  const [view, setView] = useState<View>(() => VIEWS.find(([k]) => k === sub)?.[0] ?? 'semaine')
   // Bascule le samedi : à partir du samedi, « cette semaine » = celle qui vient.
   const thisMon = mondayOf(addDays(new Date(), 2))
   const lastMon = addDays(thisMon, -7)
@@ -31,16 +39,19 @@ export default function Recap() {
 
   return (
     <>
-      <Header title={{ semaine: 'Récap du lundi', mois: 'Bilan du mois', annee: 'Bilan de l’année' }[view]} action={view === 'semaine' && <button className="primary" onClick={copy}>{copied ? 'Copié ✓' : 'Copier'}</button>} />
+      <Header title={VIEWS.find(([k]) => k === view)![2]} action={view === 'semaine' && <button className="primary" onClick={copy}>{copied ? 'Copié ✓' : 'Copier'}</button>} />
       <div className="seg">
-        {([['semaine', 'Ma semaine'], ['mois', 'Mon mois'], ['annee', 'Mon année']] as const).map(([k, l]) => <button key={k} className={k === view ? 'on' : ''} aria-pressed={k === view} onClick={() => setView(k)}>{l}</button>)}
+        {VIEWS.map(([k, l]) => <button key={k} className={k === view ? 'on' : ''} aria-pressed={k === view} onClick={() => setView(k)}>{l}</button>)}
       </div>
-      {view === 'annee' ? <YearRecap /> : view === 'mois' ? <MonthRecap /> : parts.map((p) => (
+      {view === 'trophees' ? <Trophies /> : view === 'annee' ? <YearRecap /> : view === 'mois' ? <MonthRecap /> : <>
+        <button className="add-wide" onClick={() => create('semaine')}>🗓️ Voir la semaine sur une page</button>
+        {parts.map((p) => (
         <section key={p.title} className="card recap">
           <h2>{p.icon} {p.title} <small className="muted">semaine du {dayLabel(p.from)}</small></h2>
           {p.tasks.length ? <ul>{p.tasks.map((t) => <li key={t.id}>{t.text}</li>)}</ul> : <p className="muted">{p.none}</p>}
         </section>
-      ))}
+        ))}
+      </>}
     </>
   )
 }

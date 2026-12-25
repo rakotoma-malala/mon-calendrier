@@ -6,7 +6,7 @@ import { uid, useStore } from './store'
 import type { AppData, Chore } from './types'
 import { doneOn } from './pense'
 
-type CollectionKey = 'medias' | 'games' | 'legos' | 'perfumes' | 'wears' | 'places' | 'chores' | 'papers' | 'gifts' | 'debts' | 'wishes' | 'trips' | 'dishes'
+type CollectionKey = 'medias' | 'games' | 'legos' | 'perfumes' | 'wears' | 'places' | 'chores' | 'papers' | 'gifts' | 'debts' | 'wishes' | 'trips' | 'dishes' | 'tickets'
 type Item<K extends CollectionKey> = AppData[K][number]
 
 export const collectionOps = {
@@ -18,7 +18,7 @@ export const collectionOps = {
 
 const REMOVED: Record<CollectionKey, string> = {
   medias: 'Titre supprimé', games: 'Jeu supprimé', legos: 'Set supprimé', perfumes: 'Parfum supprimé',
-  wears: 'Pièce supprimée', places: 'Lieu supprimé', chores: 'Rappel supprimé', papers: 'Papier supprimé', gifts: 'Idée supprimée', debts: 'Ligne supprimée', wishes: 'Envie supprimée', trips: 'Valise supprimée', dishes: 'Plat supprimé',
+  wears: 'Pièce supprimée', places: 'Lieu supprimé', chores: 'Rappel supprimé', papers: 'Papier supprimé', gifts: 'Idée supprimée', debts: 'Ligne supprimée', wishes: 'Envie supprimée', trips: 'Valise supprimée', dishes: 'Plat supprimé', tickets: 'Billet supprimé',
 }
 
 export function useCollection<K extends CollectionKey>(key: K) {

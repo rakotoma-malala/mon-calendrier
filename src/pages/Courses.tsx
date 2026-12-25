@@ -9,6 +9,7 @@ import { today } from '../dates'
 import { newTx } from '../forms/TxForm'
 import { ShopAdd } from '../forms/ShopAdd'
 import { DishChips, DishForm } from '../forms/DishForm'
+import { MenuWeek } from '../forms/MenuWeek'
 import { Sheet } from '../Sheet'
 import type { Dish } from '../types'
 
@@ -60,6 +61,7 @@ export default function Courses() {
           </div>
         </form>
       )}
+      <MenuWeek />
       {data.dishes.length > 0 && (
         <details className="card">
           <summary className="muted">Mes plats habituels ({data.dishes.length})</summary>

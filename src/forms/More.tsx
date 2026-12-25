@@ -12,6 +12,7 @@ import { useShopping } from '../shopping'
 const ITEMS: [NewKind, string, string][] = [
   ['achat', '🛒', 'Courses'], ['fait', '⏳', 'C’est fait'], ['cadeau', '🎁', 'Idée cadeau'], ['dette', '🤝', 'Qui doit quoi'], ['lieu', '🍽️', 'Resto, lieu'], ['papier', '📄', 'Papier'],
   ['envie', '💭', 'Envie d’achat'], ['valise', '🧳', 'Valise'], ['compte', '⏱️', 'Compte à rebours'],
+  ['billet', '🎟️', 'Billet'], ['sondage', '🗳️', 'On se voit quand ?'], ['semaine', '🗓️', 'Ma semaine'],
 ]
 export function More() {
   const { create } = useItemEditor()

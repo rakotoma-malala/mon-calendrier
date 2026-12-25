@@ -13,7 +13,7 @@ let last: { deps: unknown[]; agenda: Agenda } | undefined
 export function useAgenda() {
   const { data, sports } = useStore()
   const day = useToday()
-  const deps = [day, data.events, data.tasks, data.work, data.transactions, data.recurrings, data.papers, sports]
+  const deps = [day, data.events, data.tasks, data.work, data.transactions, data.recurrings, data.papers, data.tickets, sports]
   if (last && deps.every((d, i) => d === last!.deps[i])) return last.agenda
   const now = keyToDate(day)
   const until = dayKey(new Date(now.getFullYear() + 1, now.getMonth() + 1, 0))
@@ -21,6 +21,7 @@ export function useAgenda() {
   const agenda = buildAgenda({
     events: expandRepeats(data.events, from, until), sports, tasks: data.tasks,
     extra: [...workItems(data.work, from, until), ...paperItems(data.papers)],
+    tickets: data.tickets,
     budget: { transactions: data.transactions, recurrings: data.recurrings, today: day, until },
   })
   last = { deps, agenda }

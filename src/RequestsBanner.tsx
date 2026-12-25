@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useShare } from './ShareProvider'
 import { shareUrl, SHARE_LIMITS } from './share'
 import { requestHeadline } from './fun'
+import { sendLink } from './sendLink'
 
 const fmt = (iso: string) => new Date(iso).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const time = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
@@ -44,8 +45,8 @@ export function RequestsBanner() {
 export function ShareSettings() {
   const share = useShare()
   const [msg, setMsg] = useState<string>()
-  const run = async (fn: () => Promise<void>, ok: string) => {
-    try { await fn(); setMsg(ok) } catch (e) { setMsg(`Erreur : ${(e as Error).message}`) }
+  const run = async (fn: () => Promise<string | undefined | void>, ok: string) => {
+    try { setMsg((await fn()) ?? ok) } catch (e) { setMsg(`Erreur : ${(e as Error).message}`) }
   }
   if (!share.enabled) {
     return (
@@ -64,10 +65,7 @@ export function ShareSettings() {
       <label>Petit mot en haut de la page <input maxLength={SHARE_LIMITS.note} value={share.note} onChange={(e) => share.setNote(e.target.value)} placeholder="ex. Dispo pour un verre, toujours" /></label>
       <input readOnly value={url} onFocus={(e) => e.target.select()} />
       <div className="row">
-        <button className="grow" onClick={() => run(async () => {
-          if (navigator.share) await navigator.share({ url, title: 'Mes disponibilités' })
-          else await navigator.clipboard.writeText(url)
-        }, 'Lien partagé / copié')}>Partager / copier</button>
+        <button className="grow" onClick={() => run(() => sendLink(url, 'Mes disponibilités'), '')}>Partager / copier</button>
         <button onClick={() => confirm("L'ancien lien ne marchera plus. Continuer ?") && run(share.rotate, 'Nouveau lien créé')}>Changer</button>
       </div>
       <button className="link danger" onClick={() => confirm('Arrêter le partage ? Le lien ne marchera plus.') && run(share.disable, 'Partage arrêté')}>Arrêter le partage</button>

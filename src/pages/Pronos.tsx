@@ -5,6 +5,7 @@ import { useItemEditor } from '../ItemEditor'
 import { useNav } from '../nav'
 import { useMinute } from '../clock'
 import { dayKey, until } from '../dates'
+import { DuelCard } from './DuelCard'
 import { nextToPredict, tally, usePredictions, verdict } from '../predictions'
 import { eventWhen, teams } from '../forms/PredictForm'
 import type { Outcome, Prediction } from '../types'
@@ -15,7 +16,7 @@ const said = (o: Outcome) => (o.score ? o.score.join('–') : (o.podium ?? []).m
 const pts = (n: number) => `${n > 0 ? '+' : ''}${n} point${n > 1 ? 's' : ''}`
 
 export function Pronos({ section }: { section: 'foot' | 'moto' }) {
-  const { sports } = useStore()
+  const { data, sports } = useStore()
   const { create } = useItemEditor()
   const { list, of } = usePredictions()
   useMinute()
@@ -24,12 +25,14 @@ export function Pronos({ section }: { section: 'foot' | 'moto' }) {
   const done = mine.filter((p) => p.result), all = tally(list)
   const now = new Date(), next = nextToPredict(sports, now, 21 * 24, section), given = next && of(next.id)
   const waiting = mine.filter((p) => !p.result && p.id !== next?.id && new Date(p.start) <= now)
-  if (!next && !mine.length) return null
+  const duel = section === 'foot' && (!!next || !!data.challenge) && <DuelCard />
+  if (!next && !mine.length) return duel || null
   const row = (p: Prediction) => {
     const v = verdict(p)
     return <li key={p.id}><span className="grow">{p.title}<small className="muted block">Toi : {said(p)}{p.result && ` · Résultat : ${said(p.result)}`}</small></span>{v ? <b className={v.points ? 'pos' : 'muted'}>{pts(v.points)}</b> : <span className="muted">En attente</span>}</li>
   }
   return (
+    <>
     <section className="card prono">
       <h2>🔮 Mes pronos</h2>
       {next && (
@@ -41,6 +44,8 @@ export function Pronos({ section }: { section: 'foot' | 'moto' }) {
       {all.played > 0 && <p className="prono-tally"><b>{all.points} point{all.points > 1 ? 's' : ''}</b> en {all.played} prono{all.played > 1 ? 's' : ''}{all.title ? `. Verdict : ${all.title.toLowerCase()}.` : ', PSG et F1 confondus. Verdict à partir de 3.'}</p>}
       {(done.length > 0 || waiting.length > 0) && <details><summary className="muted">Historique ({done.length + waiting.length})</summary><ul className="tasks">{[...waiting, ...done].map(row)}</ul></details>}
     </section>
+    {duel}
+    </>
   )
 }
 

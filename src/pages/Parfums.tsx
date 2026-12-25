@@ -1,3 +1,4 @@
+import { PerfumeProfileCard } from './PerfumeProfileCard'
 import { useEffect, useState } from 'react'
 import { useCollection } from '../collections'
 import { uid, useStore } from '../store'
@@ -228,6 +229,7 @@ export default function Parfums() {
         const praised = complimentRank(data.perfumeLog, data.compliments), costs = pricePerWear(data.perfumes, data.perfumeLog)
         return all.length ? (
           <>
+            <PerfumeProfileCard catalog={catalog} />
             <h2 className="day">Les plus portés</h2>
             <ul className="tasks">{all.slice(0, 10).map((x) => bar(x.id, x.count))}</ul>
             {praised.length > 0 && <>
@@ -254,7 +256,7 @@ export default function Parfums() {
               <ul className="tasks">{layers.slice(0, 5).map((l) => <li key={l.ids.join('+')}><span className="grow">🧪 {l.ids.map(nameOf).join(' + ')}</span><b>{l.count} j</b></li>)}</ul>
             </>}
           </>
-        ) : <p className="empty">Note ton parfum du jour quelques jours, et tes habitudes apparaîtront ici.</p>
+        ) : <><PerfumeProfileCard catalog={catalog} /><p className="empty">Note ton parfum du jour quelques jours, et tes habitudes apparaîtront ici.</p></>
       })()}
 
       {tab === 'finis' && (
