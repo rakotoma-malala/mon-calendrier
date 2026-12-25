@@ -9,7 +9,7 @@ import { kindOf, nextToPredict, outcomeOf, settle, tally, verdict } from './pred
 import { packing, refit, reuse, newItems, tripClimate, tripDays } from './trips'
 import { undoOf } from './undo'
 import { parseBday, parseVcards } from './vcard'
-import { countOf, expandWears, groupWears, outfit, splitColor, swatch, warmth, wearName, wearParts } from './wardrobe'
+import { allKnit, countOf, expandWears, groupWears, isKnit, outfit, splitColor, swatch, warmth, wearName, wearParts } from './wardrobe'
 import type { AppData, Perfume, Prediction, Recurring, SportEvent, Transaction, Trip, Wear, Wish } from './types'
 
 const D = '2026-12-24'
@@ -67,6 +67,42 @@ describe('garde-robe : vêtement et couleur', () => {
     expect(seen([over, jean, ...ties])).toEqual([])
     expect(seen([shirt, short, ...ties, cap])).toEqual(['casquette'])
     expect(seen([shirt, jean, ...ties, cap])).toEqual(['casquette', 'cravate', 'noeud'])
+  })
+  describe('veste, pull, chemise', () => {
+    const pull = { kind: 'pull' as const }, bas = { kind: 'bas' as const }
+    const dressing = [w('manteau', 'Manteau', { kind: 'veste' }), w('blouson', 'Blouson', { kind: 'veste' }), w('pull', 'Pull', pull), w('cardigan', 'Cardigan', pull), w('tee', 'T-shirt'), w('hoodie', 'Hoodie'), w('chemise', 'Chemise'), w('deb', 'Débardeur'), w('jean', 'Jean', bas)]
+    const looks = (o: Parameters<typeof outfit>[3], l = dressing) => Array.from({ length: 12 }, (_, t) => outfit(l, {}, D, o, t).map((x) => x.w))
+    const has = (l: Wear[], ...ids: string[]) => ids.some((id) => l.some((x) => x.id === id))
+    it('une veste ou un pull, jamais les deux, et les deux reviennent', () => {
+      for (const max of [2, 10, 18]) {
+        const all = looks({ max })
+        expect(all.every((l) => l.filter((x) => x.kind === 'veste' || x.kind === 'pull').length === 1)).toBe(true)
+        expect(new Set(all.map((l) => l.find((x) => x.kind === 'veste' || x.kind === 'pull')!.id))).toEqual(new Set(['manteau', 'blouson', 'pull', 'cardigan']))
+      }
+      expect(looks({ max: 2 })[0][0].kind).toBe('veste')
+      expect(looks({ max: 12, rain: true }).every((l) => has(l, 'manteau', 'blouson'))).toBe(true)
+      expect(looks({ max: 27 }).some((l) => has(l, 'manteau', 'blouson', 'pull', 'cardigan'))).toBe(false)
+    })
+    it('chemise : un débardeur dessous ; sinon, pas de débardeur s’il ne fait pas chaud', () => {
+      for (const max of [2, 10, 18]) for (const l of looks({ max })) expect(has(l, 'deb')).toBe(has(l, 'chemise'))
+      const hot = looks({ max: 27 })
+      expect(hot.filter((l) => has(l, 'chemise')).every((l) => has(l, 'deb'))).toBe(true)
+      expect(outfit(dressing.filter((x) => x.id !== 'tee' && x.id !== 'hoodie'), {}, D, { max: 18 }).find((x) => x.w.id === 'deb')?.why).toBe('sous la chemise')
+      expect(looks({ max: 10 }, dressing.filter((x) => x.id !== 'deb')).some((l) => has(l, 'chemise'))).toBe(true)
+    })
+    it('pas de pull sur un hoodie ; un pull seul fait un haut', () => {
+      expect(looks({ max: 10 }).some((l) => has(l, 'hoodie') && has(l, 'pull', 'cardigan'))).toBe(false)
+      expect(looks({ max: 10 }).some((l) => has(l, 'tee') && has(l, 'pull', 'cardigan'))).toBe(true)
+      expect(looks({ max: 10 }, dressing.filter((x) => x.kind !== 'haut')).every((l) => has(l, 'pull', 'cardigan') && !has(l, 'manteau', 'blouson'))).toBe(true)
+      expect(looks({ max: 10 }, dressing.filter((x) => !['tee', 'chemise', 'deb'].includes(x.id))).every((l) => has(l, 'hoodie') && has(l, 'manteau', 'blouson'))).toBe(true)
+    })
+    it('les pulls et cardigans déjà notés rejoignent leur catégorie', () => {
+      const raw = [['Pull noir', 'haut'], ['Cardigan', 'veste'], ['Hoodie', 'haut'], ['T-shirt Pull&Bear', 'haut'], ['Pull-over', 'haut'], ['Doudoune', 'veste'], ['Bracelet cardigan', 'accessoire']].map(([name, kind], i) => ({ id: `${i}`, name, kind }))
+      const d = normalizeData({ version: 1, wears: [...raw, { id: 'x', name: 'Pull fin', kind: 'haut', kindFixed: true }] })
+      expect(d.wears.map((x) => x.kind)).toEqual(['pull', 'pull', 'haut', 'haut', 'pull', 'veste', 'accessoire', 'haut'])
+      expect(normalizeData(JSON.parse(JSON.stringify(d))).wears).toEqual(d.wears)
+      expect([isKnit('Gros pull gris'), isKnit('Pullman'), allKnit('Pull, Cardigan noir'), allKnit('Pull, Jean'), allKnit('')]).toEqual([true, false, true, false, false])
+    })
   })
   it('évite ce qui a été mis hier, sauf si c’est le seul', () => {
     expect(look({ max: 4 }, { '2026-12-23': 'dunk+hoodie+jean' })).toEqual(['doudoune', 'tee', 'jean', 'samba'])

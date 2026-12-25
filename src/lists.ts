@@ -10,7 +10,7 @@ import { shelfOf } from './progress'
 import { repeatLabel, REPEATS } from './repeat'
 import { ticketDetail } from './tickets'
 import { among, isDay, isIso, isText, isTime, list, only, positive, rows } from './valid'
-import { countOf, wearName } from './wardrobe'
+import { sortKind, countOf, wearName } from './wardrobe'
 
 export interface Found {
   id: string
@@ -40,7 +40,7 @@ interface List<T> {
 
 const MEDIA: MediaKind[] = ['film', 'serie', 'livre'], SEEN: MediaStatus[] = ['a-voir', 'en-cours', 'termine'], PLAYED: GameStatus[] = ['a-jouer', 'en-cours', 'termine']
 const BUILT: LegoStatus[] = ['a-construire', 'en-cours', 'construit', 'range', 'wishlist']
-const WEARS: WearKind[] = ['sneakers', 'veste', 'haut', 'bas', 'accessoire'], TICKETS: TicketKind[] = ['match', 'concert', 'train', 'avion', 'autre']
+const WEARS: WearKind[] = ['sneakers', 'veste', 'pull', 'haut', 'bas', 'accessoire'], TICKETS: TicketKind[] = ['match', 'concert', 'train', 'avion', 'autre']
 
 const join = (...p: (string | false | 0 | undefined)[]) => p.filter(Boolean).join(' · ') || undefined
 const day = (s: unknown, today: string) => (isDay(s) ? s : today)
@@ -91,7 +91,7 @@ export const LISTS = {
   },
   wears: {
     removed: 'Pièce supprimée',
-    fix: (w, today) => ({ ...w, name: w.name ?? '', kind: among(WEARS, w.kind, 'accessoire'), addedAt: day(w.addedAt, today), color: only(isText, w.color), count: Number.isInteger(w.count) && w.count! > 1 ? w.count : undefined }),
+    fix: (w, today) => ({ ...w, name: w.name ?? '', kind: sortKind(w, among(WEARS, w.kind, 'accessoire')), addedAt: day(w.addedAt, today), color: only(isText, w.color), count: Number.isInteger(w.count) && w.count! > 1 ? w.count : undefined }),
     find: (w) => ({ id: w.id, section: 'style', title: wearName(w), detail: join(w.brand, countOf(w) > 1 && `${countOf(w)} exemplaires`) }),
   },
   places: {

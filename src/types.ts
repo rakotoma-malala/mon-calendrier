@@ -131,7 +131,7 @@ export interface Perfume {
 }
 
 /** Pièce de la garde-robe (sneakers, vêtements) */
-export type WearKind = 'sneakers' | 'veste' | 'haut' | 'bas' | 'accessoire'
+export type WearKind = 'sneakers' | 'veste' | 'pull' | 'haut' | 'bas' | 'accessoire'
 export interface Wear {
   id: string
   /** Le vêtement seul (« Hoodie ») ; pièces d'avant : couleur comprise tant que `color` est absent */
@@ -142,6 +142,8 @@ export interface Wear {
   count?: number
   brand?: string
   kind: WearKind
+  /** Pull ou cardigan rangé exprès dans une autre catégorie : ne plus le déplacer */
+  kindFixed?: true
   price?: number
   addedAt: string
 }
