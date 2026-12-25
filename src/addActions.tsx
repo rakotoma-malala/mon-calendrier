@@ -29,6 +29,8 @@ import { MatchSheet } from './forms/MatchSheet'
 import { DiaryForm } from './forms/DiaryForm'
 import { FreeSheet } from './forms/FreeSheet'
 import { OutfitPick } from './forms/OutfitPick'
+import { LiveryPick } from './forms/LiveryPick'
+import { StorySheet } from './forms/StorySheet'
 
 /** Valeurs proposées à l'ouverture (« On y va » d'un resto) */
 export interface Preset { title?: string; time?: string; end?: string; allDay?: boolean; lastDay?: string; repeat?: Repeat; amount?: number; income?: boolean; /** Compte à rebours coché */ countdown?: boolean; /** Match à pronostiquer ou à montrer, ou élément d'agenda à envoyer à l'iPhone */ event?: string }
@@ -69,6 +71,8 @@ export const ADD_ACTIONS = {
   soir: { icon: '🎲', label: 'Ce soir', color: '#8e4ec6', on: [], form: ({ close }) => <Tonight onDone={close} /> },
   meteo: { icon: '⛅', label: 'Météo', color: '#0090ff', on: [], form: () => <WeatherSheet /> },
   accueil: { icon: '⚙️', label: 'Personnaliser l’accueil', color: '#8d8d86', on: [], form: ({ close }) => <HomeSettings close={close} /> },
+  livree: { icon: '🏎️', label: 'Ta livrée', color: '#e5484d', on: [], form: ({ close }) => <LiveryPick onDone={close} /> },
+  story: { icon: '📸', label: 'Ta story du jour', color: '#d6409f', on: [], form: () => <StorySheet /> },
   match: { icon: '🏟️', label: 'Match à venir', color: '#3e63dd', on: [], form: ({ close, preset }) => <MatchSheet id={preset?.event ?? ''} onDone={close} /> },
   iphone: { icon: '📅', label: 'Calendrier de l’iPhone', color: '#e5484d', on: [], form: ({ close, preset }) => <ToCalendar id={preset?.event ?? ''} onDone={close} /> },
   partage: { icon: '🔗', label: 'Partage', color: '#3e63dd', on: [], form: () => <ShareSettings /> },

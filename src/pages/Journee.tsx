@@ -54,6 +54,7 @@ export default function Journee() {
       <div className="jr-head" ref={head}>
         <div className="jr-top">
           <h1>{titleOf(sel, day)}</h1>
+          {sel === 0 && <button type="button" className="round" aria-label="Ta story du jour" onClick={() => create('story')}><Icon name="camera" /></button>}
           <button type="button" className="round" aria-label="Ajouter ce jour-là" onClick={() => create('plus', key)}><Icon name="plus" /></button>
         </div>
         <div className="jr-strip">

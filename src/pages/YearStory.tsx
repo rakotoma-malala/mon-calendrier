@@ -1,4 +1,4 @@
-// Bilan de l'année : une affiche par sujet. En grille dans Récap, ou en plein écran, une affiche à la fois, à partager en image.
+// Bilan de l'année : une affiche par sujet. En grille dans Rétro, ou en plein écran, une affiche à la fois, à partager en image.
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useStore } from '../store'
@@ -61,7 +61,7 @@ export function YearStory({ year, posters, from, onClose }: { year: number; post
   const slides = [
     { k: 'debut', c: '#d8121f', emoji: '🏁', title: 'Drapeau à damier', big: String(year), text: 'Ton année, d’après ce que tu as noté dans Paddock.' },
     ...posters,
-    { k: 'fin', c: '#d8121f', emoji: '🥂', title: 'C’était', big: String(year), text: 'Ces affiches restent dans Récap, onglet « Année ».' },
+    { k: 'fin', c: '#d8121f', emoji: '🥂', title: 'C’était', big: String(year), text: 'Ces affiches restent dans Rétro, onglet « Année ».' },
   ]
   const go = (n: number) => (i + n >= slides.length ? onClose() : setI(Math.max(0, i + n)))
   useEffect(() => { box.current?.focus() }, [])

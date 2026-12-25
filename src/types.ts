@@ -2,7 +2,7 @@ export type SectionId = 'foot' | 'esport' | 'moto' | 'medias' | 'jeux' | 'parfum
 
 export interface Section {
   id: SectionId
-  /** Rayon de l'onglet Sections ; « sport » sert aussi de filtre au calendrier */
+  /** Rayon du Garage ; « sport » sert aussi de filtre au calendrier */
   group: 'quotidien' | 'sport' | 'loisirs'
   label: string
   emoji: string
@@ -328,6 +328,10 @@ export interface AppData {
   city?: City
   /** Affichage choisi : cartes de l'accueil masquées et leur ordre (`src/homeCards.ts`), sections masquées */
   layout?: Layout
+  /** Couleurs de l'app (`src/livery.ts`) ; absent = Paddock */
+  livery?: string
+  /** « Ta story du jour » : ce que tu as décoché (`src/story.ts`) */
+  story?: { hide: string[] }
   /** Plafond de dépenses par mois : catégorie → euros */
   limits: Record<string, number>
   /** Meilleur départ au jeu des 5 feux (ms) */

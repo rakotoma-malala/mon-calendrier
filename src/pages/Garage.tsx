@@ -4,6 +4,11 @@ import { GROUPS, SECTIONS, sectionById, shownSections } from '../sections'
 import { tileOf, type Tile } from '../tiles'
 import { useAgenda } from '../useAgenda'
 import { Empty, Header } from '../components'
+import { Rolling } from '../Rolling'
+import { Art } from '../art/Art'
+import { enseigne } from '../art/enseignes'
+import { posterOf } from '../color'
+import { CarCard } from './garage/CarCard'
 import type { Section, SectionId } from '../types'
 import { dayLabel, keyToDate, today } from '../dates'
 import { useNav } from '../nav'
@@ -116,7 +121,14 @@ function Backup() {
   )
 }
 
-export default function Sections() {
+/** L'affiche a déjà son dessin : l'emoji du titre ferait doublon */
+const bare = (s: string) => s.replace(/^\p{Extended_Pictographic}\S*\s+/u, '')
+/** Un nombre court en très grand ; un titre long, ou un mot long, en plus petit pour ne pas le couper */
+const size = (s: string) => (/\d/.test(s) && s.length <= 9 ? ' num' : s.length > 24 || s.split(/[\s-]/).some((w) => w.length > 9) ? ' long' : '')
+/** Couleurs d'une affiche : fond et texte, toujours lisibles */
+const paper = (s: Section) => { const { bg, ink } = posterOf(s.color); return { '--c': bg, color: ink } as React.CSSProperties }
+
+export default function Garage() {
   const { section, openSection, back } = useNav()
   const [text, setText] = useState('')
   const [edit, setEdit] = useState(false)
@@ -125,7 +137,12 @@ export default function Sections() {
 
   if (section) return (
     <div className="section-page" style={{ '--c': sectionById(section).color } as React.CSSProperties}>
-      <Header title={sectionById(section).label} icon={sectionById(section).emoji} back={back} />
+      {/* La case du Garage s'agrandit pour devenir ce haut de page (`morph`, nav.tsx) */}
+      <header className="hero" style={paper(sectionById(section))}>
+        <button type="button" className="round" aria-label="Retour" onClick={back}><Icon name="left" /></button>
+        <h1>{sectionById(section).label}</h1>
+        <Art of={enseigne(section)} />
+      </header>
       <Page id={section} />
     </div>
   )
@@ -134,17 +151,20 @@ export default function Sections() {
   const tile = (s: Section) => {
     const off = hidden.includes(s.id), t: Tile = edit ? { main: off ? 'Masquée' : 'Affichée', empty: off } : tileOf(s.id, { data, agenda, now })
     return (
-      <button type="button" key={s.id} className={`tile${edit && off ? ' off' : ''}`} aria-pressed={edit ? !off : undefined} style={{ '--c': s.color } as React.CSSProperties}
+      <button type="button" key={s.id} data-tile={s.id} className={`tile${edit && off ? ' off' : ''}`} aria-pressed={edit ? !off : undefined} style={paper(s)}
         onClick={() => (edit ? set({ sections: flip(hidden, s.id) }) : openSection(s.id))}>
-        <span className="tile-head"><i aria-hidden="true">{s.emoji}</i>{s.label}</span>
-        <span className={`tile-main${t.empty ? ' muted' : ''}`}>{t.main}{t.small !== undefined && <small>{t.small}</small>}</span>
+        <Art of={enseigne(s.id)} />
+        <span className="tile-head">{s.label}</span>
+        <span className={`tile-main${t.empty ? ' none' : size(t.main)}`}><Rolling>{bare(t.main)}</Rolling></span>
+        {t.small && <small>{t.small}</small>}
         {t.progress !== undefined && <span className="bar"><i style={{ width: `${t.progress * 100}%` }} /></span>}
       </button>
     )
   }
   return (
     <>
-      <Header title="Sections" />
+      <Header title="Garage" />
+      {!text && <CarCard />}
       <input className="search" type="search" value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="search" aria-label="Chercher partout" placeholder="🔎 Chercher partout" />
       {text.trim().length > 1 ? <Results text={text} /> : (
         <>
@@ -158,7 +178,7 @@ export default function Sections() {
               <div className="chips">{SECTIONS.filter((s) => hidden.includes(s.id)).map((s) => <button key={s.id} onClick={() => openSection(s.id)}>{s.emoji} {s.label}</button>)}</div>
             </details>
           )}
-          <button className={edit ? 'add-wide primary' : 'link customize'} onClick={() => setEdit(!edit)}>{edit ? 'Terminé' : <><Icon name="gear" size={18} /> Choisir les sections affichées</>}</button>
+          <button className={edit ? 'add-wide primary' : 'link customize'} onClick={() => setEdit(!edit)}>{edit ? 'Terminé' : <><Icon name="gear" size={18} /> Choisir ce qui s’affiche ici</>}</button>
           <Backup />
         </>
       )}

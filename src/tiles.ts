@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
-// Onglet Sections : ce que dit la tuile de chacune, à partir des données. Règles pures, testées ;
-// l'affichage est dans src/pages/Sections.tsx. Section absente de `TILES` = son prochain événement.
+// Garage : ce que dit l'affiche de chaque section, à partir des données. Règles pures, testées ;
+// l'affichage est dans src/pages/Garage.tsx. Section absente de `TILES` = son prochain événement.
 // ---------------------------------------------------------------------------
 import type { Agenda, AgendaItem } from './agenda'
 import { dailyLeft, euros0, monthSummary } from './budget/logic'

@@ -1,4 +1,4 @@
-// « Ta semaine » : tout ce qui arrive sur une page. Proposée sur l'accueil le dimanche soir, ouverte aussi depuis « + » et Récap.
+// « Ta semaine » : tout ce qui arrive sur une page. Proposée sur l'accueil le dimanche soir, ouverte aussi depuis « + » et Rétro.
 import { useStore } from '../store'
 import { useAgenda } from '../useAgenda'
 import { useToday } from '../clock'

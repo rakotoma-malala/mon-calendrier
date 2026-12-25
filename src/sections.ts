@@ -18,10 +18,10 @@ export const SECTIONS: Section[] = [
   { id: 'lieux', group: 'quotidien', label: 'Restos et lieux', emoji: '🍽️', color: '#ad7f58' },
 ]
 
-/** Les rayons de l'onglet Sections, dans l'ordre */
+/** Les rayons du Garage, dans l'ordre */
 export const GROUPS: [Section['group'], string][] = [['quotidien', 'Quotidien'], ['sport', 'Sport'], ['loisirs', 'Loisirs']]
 
-/** Celles que tu n'as pas masquées (onglet Sections) */
+/** Celles que tu n'as pas masquées (Garage) */
 export const shownSections = (layout?: Layout) => SECTIONS.filter((s) => !layout?.sections.includes(s.id))
 
 /** Titre d'une ligne avec un emoji devant : le sien, sinon celui de sa section */

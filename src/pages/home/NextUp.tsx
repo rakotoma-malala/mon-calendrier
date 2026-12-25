@@ -5,6 +5,7 @@ import { sectionById } from '../../sections'
 import { useMinute } from '../../clock'
 import { useItemEditor } from '../../ItemEditor'
 import { pressable } from '../../components'
+import { Rolling } from '../../Rolling'
 import { detailOf } from '../../agenda'
 import { leavingSoon, nextMove, travelLabel } from '../../travel'
 import { at, countdown, dayName, sameDay, time } from './shared'
@@ -33,7 +34,7 @@ export function NextUp({ second }: { second: boolean }) {
           {item.travel && <span className="board-go">🚗 {late ? 'C’est l’heure de partir' : leave ? `Pars à ${time(next.at)}` : 'En route'} <small>({travelLabel(item.travel)} de trajet)</small></span>}
           {detail && <small>{detail}</small>}
         </div>
-        <b className="board-time">{late ? 'Go' : countdown(next.at, now)}{leave && !late && <small>avant de partir</small>}</b>
+        <b className="board-time">{late ? 'Go' : <Rolling>{countdown(next.at, now)}</Rolling>}{leave && !late && <small>avant de partir</small>}</b>
       </div>
     </section>
   )

@@ -1,4 +1,4 @@
-// Vitrine des trophées (Récap › Trophées) et ligne de l'accueil quand un nouveau tombe.
+// Vitrine des trophées (Rétro › Trophées) et ligne de l'accueil quand un nouveau tombe.
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { useNav } from '../nav'

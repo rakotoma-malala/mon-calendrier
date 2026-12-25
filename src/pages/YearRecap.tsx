@@ -1,4 +1,4 @@
-// Récap › Mon année : les affiches en grille, et le bouton pour les revoir une par une.
+// Rétro › Année : les affiches en grille, et le bouton pour les revoir une par une.
 import { useState } from 'react'
 import { useStore } from '../store'
 import { Icon } from '../icons'

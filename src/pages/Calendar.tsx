@@ -1,5 +1,9 @@
 import { QuickAdd } from '../QuickAdd'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useStore } from '../store'
+import { useNav } from '../nav'
+import { signs, specialDays, tripOn } from '../monthMarks'
+import { tripDays } from '../trips'
 import { useAgenda } from '../useAgenda'
 import { sectionById } from '../sections'
 import { dayKey, dayLabel, keyToDate, monthLabel, mondayOf, addDays, today } from '../dates'
@@ -10,7 +14,7 @@ import { useItemEditor } from '../ItemEditor'
 import { RequestsBanner } from '../RequestsBanner'
 import { useTasks } from '../tasks'
 
-/** Ce que montrent les points et la liste du jour */
+/** Ce que montrent les dessins et la liste du jour */
 const FILTERS: [string, string, (s: Section) => boolean][] = [
   ['moi', 'Perso + Travail', (s) => s.id === 'sorties' || s.id === 'travail'],
   ['sport', 'Sport', (s) => s.group === 'sport'],
@@ -20,6 +24,7 @@ const FILTERS: [string, string, (s: Section) => boolean][] = [
 
 export default function Calendar() {
   const agenda = useAgenda()
+  const { data: { trips }, sports } = useStore(), { openSection } = useNav()
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1))
   const [selected, setSelected] = useState(today())
   const editor = useItemEditor()
@@ -30,6 +35,8 @@ export default function Calendar() {
   const on = (k: string) => agenda.day(k).all.filter((i) => keep(sectionById(i.section)))
   const start = mondayOf(month)
   const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i))
+  const from = dayKey(start)
+  const special = useMemo(() => specialDays(Array.from({ length: 42 }, (_, i) => dayKey(addDays(keyToDate(from), i))), sports), [from, sports])
   /** Choisir un jour (d'un mois voisin : on y va) */
   const choose = (k: string) => {
     const d = keyToDate(k)
@@ -39,7 +46,7 @@ export default function Calendar() {
   const away = selected !== today() || dayKey(month).slice(0, 7) !== today().slice(0, 7)
   const shift = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1))
 
-  const shown = on(selected)
+  const shown = on(selected), trip2 = tripOn(selected, trips)
 
   return (
     <>
@@ -56,22 +63,24 @@ export default function Calendar() {
         {cells.map((d) => {
           const k = dayKey(d)
           const off = agenda.day(k).allDay.some((i) => i.kind === 'presence') // férié, congé, RTT
-          const dots = [...new Set(on(k).filter((i) => i.kind !== 'presence').map((i) => i.section))]
+          const { shown: marks, more } = signs(on(k).filter((i) => i.kind !== 'presence')), day = filter === 'budget' ? undefined : special.get(k), trip = tripOn(k, trips)
           return (
             <button
               key={k}
-              className={`cell${d.getMonth() !== month.getMonth() ? ' out' : ''}${off ? ' off' : ''}${k === selected ? ' sel' : ''}${k === today() ? ' now' : ''}`}
-              aria-label={dayLabel(d)}
+              className={`cell${d.getMonth() !== month.getMonth() ? ' out' : ''}${off ? ' off' : ''}${k === selected ? ' sel' : ''}${k === today() ? ' now' : ''}${day ? ` ${day.kind}` : ''}`}
+              aria-label={[dayLabel(d), day?.title, trip && `voyage : ${trip.trip.name}`].filter(Boolean).join(', ')}
               aria-pressed={k === selected}
               onClick={() => choose(k)}
             >
               <b>{d.getDate()}</b>
-              <span className="dots">{dots.map((s) => <i key={s} style={{ background: sectionById(s).color }} />)}</span>
+              <span className="signs" aria-hidden="true">{marks.map((s) => <i key={s}>{s}</i>)}{more > 0 && <small>+{more}</small>}</span>
+              {trip && <span className={`trip-band${trip.first ? ' first' : ''}${trip.last ? ' last' : ''}`} style={{ background: trip.color }} />}
             </button>
           )
         })}
       </div>
       <div className="day-head"><h2 className="day">{dayLabel(keyToDate(selected))}</h2>{away && <button className="link" onClick={() => choose(today())}>Aujourd’hui</button>}</div>
+      {trip2 && <button type="button" className="trip-line" style={{ '--c': trip2.color } as React.CSSProperties} onClick={() => openSection('pense')}>🧳 <b>{trip2.trip.name}</b> <span>jour {trip2.n} sur {tripDays(trip2.trip)}</span></button>}
       <QuickAdd where="calendar" date={selected} />
       {shown.length ? (
         <ul className="list">{shown.map((it) => <ItemRow key={it.id} item={it} check={it.kind === 'tache' ? { done: !!it.done, toggle: () => tasks.toggle(it.id) } : undefined} onClick={editor.tap(it)} />)}</ul>

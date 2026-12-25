@@ -9,6 +9,7 @@ import { BudgetUpkeep } from './budget/budget'
 import { PredictionUpkeep } from './predictions'
 import { TrophyUpkeep } from './trophies'
 import { SequelUpkeep } from './useSeries'
+import { LiveryUpkeep } from './useLivery'
 
 export default function Paddock() {
   return (
@@ -18,6 +19,7 @@ export default function Paddock() {
         <PredictionUpkeep />
         <TrophyUpkeep />
         <SequelUpkeep />
+        <LiveryUpkeep />
         <ShareProvider>
           <NavProvider>
             <ItemEditorProvider>

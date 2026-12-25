@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import { useCollection } from '../collections'
-import { Empty } from '../components'
+import { Choice, Empty } from '../components'
 import { Sheet } from '../Sheet'
 import { useToday } from '../clock'
 import { span } from '../dates'
@@ -12,6 +12,9 @@ import { frequency, neglected, pricePerWear, toggleWorn, topLayerings, wornOn } 
 import { WEAR_KINDS, WearForm } from '../forms/WearForm'
 import { OutfitPick } from '../forms/OutfitPick'
 import { Swatch } from '../forms/Swatch'
+import { Vitrine } from '../Vitrine'
+import { piece } from '../art/garderobe'
+import type { Piece } from '../art/vitrine'
 import { countOf, groupWears, wearName, wearParts, type WearGroup } from '../wardrobe'
 import type { Wear } from '../types'
 
@@ -22,6 +25,7 @@ export default function Style() {
   const [tab, setTab] = useState<'jour' | 'stats' | 'collection'>('jour')
   const [form, setForm] = useState<{ edit?: Wear; copy?: Wear } | null>(null)
   const [seen, setSeen] = useState<string[]>([])
+  const [list, setList] = useState(false)
   const worn = wornOn(data.wearLog, day) ?? []
   const toggle = (id: string) => update((d) => ({ ...d, wearLog: toggleWorn(d.wearLog, day, id) }))
   const known = (id: string) => items.find((w) => w.id === id)
@@ -72,7 +76,12 @@ export default function Style() {
         {price.size > 0 && <><h2 className="day">Prix par jour porté</h2><ul className="tasks">{[...price.values()].map((x) => <li key={x.item.id}><span className="grow">{wearName(x.item)}</span><span className="muted">{x.days} j</span><b>{euros(x.each)}</b></li>)}</ul></>}
       </> : <Empty>Coche ce que tu portes quelques jours, et tes habitudes apparaîtront ici.</Empty>)}
 
-      {tab === 'collection' && groups.map((g) => (
+      {tab === 'collection' && items.length > 0 && <Choice options={[['vitrine', '✨ Vitrine'], ['liste', 'Liste']]} value={list ? 'liste' : 'vitrine'} onChange={(k) => setList(k === 'liste')} />}
+      {tab === 'collection' && !list && ([['sneakers', 'Tes paires', 'Mes paires', 'paire', 3], ['tenues', 'Ton dressing', 'Mon dressing', 'pièce', 4]] as const).map(([k, title, mine, unit, per]) => {
+        const l = groups.filter((g) => (g.k === 'sneakers') === (k === 'sneakers')).flatMap((g) => g.list.flatMap((x) => x.items.map((i) => i.w))), n = l.reduce((a, w) => a + countOf(w), 0)
+        return l.length > 0 && <Vitrine key={k} title={title} mine={mine} count={`${n} ${unit}${n > 1 ? 's' : ''}`} color="#6a5cf0" per={per} pieces={l.map((w): Piece => ({ id: w.id, name: wearName(w), art: piece(w), onClick: () => setForm({ edit: w }) }))} />
+      })}
+      {tab === 'collection' && list && groups.map((g) => (
         <section key={g.k}>
           <h2 className="day">{g.l} <small className="muted">{total(g.list)}</small></h2>
           <ul className="tasks">{g.list.map((x) => {

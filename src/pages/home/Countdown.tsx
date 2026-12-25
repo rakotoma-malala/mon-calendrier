@@ -3,9 +3,10 @@ import { useItemEditor } from '../../ItemEditor'
 import type { UserEvent } from '../../types'
 import { dayName } from './shared'
 import { Nudge } from './Nudge'
+import { Rolling } from '../../Rolling'
 
 export function Countdown({ event: e, left }: { event: UserEvent; left: number }) {
   const { open } = useItemEditor()
   return <Nudge icon="⏱️" title={e.title} detail={dayName(new Date(e.start))} onClick={() => open(e.id)}
-    end={<b className="nudge-left">{left ? <>J-{left}</> : 'Jour J'}</b>} />
+    end={<b className="nudge-left">{left ? <Rolling>{`J-${left}`}</Rolling> : 'Jour J'}</b>} />
 }

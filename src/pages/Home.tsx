@@ -2,8 +2,7 @@
 import { useMemo, useState } from 'react'
 import Fil from './home/Fil'
 import { LiveBoard } from './home/LiveBoard'
-import { Radio } from './home/Radio'
-import { WeatherChip } from './home/WeatherChip'
+import { HomeHead } from './home/HomeHead'
 import { NextUp } from './home/NextUp'
 import { AddButton, PhraseField } from './home/PhraseField'
 import { DiaryCard } from '../forms/DiaryForm'
@@ -26,9 +25,7 @@ import { RequestsBanner } from '../RequestsBanner'
 import { useNav } from '../nav'
 import { storage, useStore } from '../store'
 import { useShare } from '../ShareProvider'
-import { specialDay } from '../special'
 import { useMinute, useToday } from '../clock'
-import { keyToDate } from '../dates'
 
 /** Lignes de « À voir » montrées d'emblée ; le reste au toucher */
 const FIRST = 3
@@ -64,18 +61,10 @@ export default function Home() {
     }
   }
   const day = useToday()
-  const d = keyToDate(day)
-  const special = specialDay(day, sports)
 
   return (
     <>
-      <header className={`home-head${special ? ` special ${special.kind}` : ''}`}>
-        <div>
-          <h1 className="home-h1">{d.toLocaleDateString('fr-FR', { weekday: 'long' })} <b>{d.getDate()}</b></h1>
-          <div className="home-sub"><p className="home-date">{d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</p><WeatherChip day={day} /></div>
-        </div>
-        <Radio day={day} special={special} />
-      </header>
+      <HomeHead day={day} />
       <NextUp second={cards.top.some((c) => c.id !== 'demandes')} />
       {cards.top.map(show)}
       {cards.phrase ? <PhraseField /> : <AddButton wide />}

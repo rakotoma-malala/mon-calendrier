@@ -8,6 +8,10 @@ import { keyToDate, today } from '../dates'
 import type { Perfume } from '../types'
 import { dataFile } from '../dataFile'
 import { PerfumeOfDay } from '../forms/PerfumeOfDay'
+import { Sheet } from '../Sheet'
+import { Vitrine } from '../Vitrine'
+import { flacon } from '../art/flacon'
+import { SIZE_GROUPS, sizeGroup } from '../perfumes/size'
 import { almostEmpty, bottlesLeft, LEVELS, mlOf } from '../perfumes/level'
 import { bySeason, complimentRank, frequency, pricePerWear, topLayerings, wornOn, type Season } from '../perfumes/log'
 import { exactMatch, fillEmptyNotes, fromCatalog, norm, planImport, type CatalogEntry, type ImportEntry } from '../perfumes/reconcile'
@@ -23,23 +27,6 @@ const searchCatalog = (catalog: CatalogEntry[], text: string) => {
   const ws = words(text)
   if (!ws.length) return []
   return catalog.filter((c) => { const hay = norm(`${c.brand} ${c.name}`); return ws.every((w) => hay.includes(w)) })
-}
-/** Rangement par taille : « échantillon » écrit → Échantillons ; sinon selon les mL */
-const SIZE_GROUPS = [
-  ['grand', '🧴 Grand format (100 mL et +)'],
-  ['petit', '🫙 Petit format (30–50 mL)'],
-  ['mini', '🔹 Miniatures (moins de 10 mL)'],
-  ['echantillon', '🧪 Échantillons'],
-  ['inconnu', '❔ Taille non précisée'],
-] as const
-export function sizeGroup(size?: string): (typeof SIZE_GROUPS)[number][0] {
-  const s = (size ?? '').toLowerCase()
-  if (/[ée]chantillon|sample/.test(s)) return 'echantillon'
-  const ml = Number(s.replace(',', '.').match(/(\d+(?:\.\d+)?)\s*m?l/)?.[1] ?? s.match(/\d+/)?.[0])
-  if (!ml) return 'inconnu'
-  if (ml < 10) return 'mini'
-  if (ml < 100) return 'petit'
-  return 'grand'
 }
 /** « mar. 22 déc. » */
 const shortDay = (k: string) => keyToDate(k).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -138,6 +125,9 @@ export default function Parfums() {
   const perfumeCol = useCollection('perfumes')
   const [tab, setTab] = useState<Tab>('jour')
   const [editing, setEditing] = useState<Perfume | null>(null)
+  /** Flacon touché dans la vitrine */
+  const [seen, setSeen] = useState<string>()
+  const [list, setList] = useState(false)
   const collection = data.perfumes.filter((p) => p.list === 'collection' && !p.finished)
   const bottles = bottlesLeft(data.perfumes, data.perfumeLog), ending = bottles.filter(almostEmpty), leftOf = (id: string) => bottles.find((x) => x.p.id === id)?.part
   const finis = data.perfumes.filter((p) => p.finished)
@@ -145,6 +135,9 @@ export default function Parfums() {
     perfumeCol.save(p)
     setEditing(null)
   }
+  /** Fiche d'un flacon de la collection, dans la liste ou ouverte depuis la vitrine */
+  const owned = (p: Perfume) => <Card key={p.id} p={p} left={leftOf(p.id)} onEdit={() => { setSeen(undefined); setEditing(p) }}
+    extra={<button className="link" onClick={() => { if (confirm(`Tu as fini ton flacon de ${p.name} ?`)) { setSeen(undefined); save({ ...p, finished: { date: today(), rebuy: 'peut-etre' } }) } }}>🫙 Flacon fini</button>} />
   const remove = (id: string) => { perfumeCol.remove(id); setEditing(null) }
   const [catalog, setCatalog] = useState<CatalogEntry[]>([])
   useEffect(() => {
@@ -277,7 +270,11 @@ export default function Parfums() {
         <>
           <button className="add-wide" onClick={() => setEditing(blank(tab))}>+ Ajouter {tab === 'collection' ? 'un parfum' : 'à la wishlist'}</button>
           {tab === 'collection' && ending.length > 0 && <p className="card">🫗 <b>Bientôt vide{ending.length > 1 ? 's' : ''} :</b> {ending.slice(0, 5).map((x) => `${x.p.name} (${x.days ? `encore ${x.days} jour${x.days > 1 ? 's' : ''}` : 'sûrement vide'})`).join(', ')}{ending.length > 5 ? ` et ${ending.length - 5} autres` : ''}</p>}
-          {data.perfumes.filter((p) => p.list === tab && !p.finished).length ? (
+          {tab === 'collection' && collection.length > 0 && <Choice options={[['vitrine', '✨ Vitrine'], ['liste', 'Liste détaillée']]} value={list ? 'liste' : 'vitrine'} onChange={(k) => setList(k === 'liste')} />}
+          {tab === 'collection' && collection.length > 0 && !list ? (
+            <Vitrine title="Ta vitrine" mine="Mes parfums" count={`${collection.length} parfum${collection.length > 1 ? 's' : ''}`} color="#d6409f" per={4}
+              pieces={SIZE_GROUPS.flatMap(([g]) => collection.filter((p) => sizeGroup(p.size) === g).sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name))).map((p) => { const f = flacon(p, leftOf(p.id)); return { id: p.id, name: p.name, art: f, scale: f.scale, onClick: () => setSeen(p.id) } })} />
+          ) : data.perfumes.filter((p) => p.list === tab && !p.finished).length ? (
             (tab === 'wishlist' ? [['tout', '']] as const : SIZE_GROUPS).map(([g, label]) => {
               const items = data.perfumes.filter((p) => p.list === tab && !p.finished && (tab === 'wishlist' || sizeGroup(p.size) === g)).sort((a, b) => a.name.localeCompare(b.name))
               return items.length ? (
@@ -285,10 +282,8 @@ export default function Parfums() {
                   {label && <h2 className="day">{label} · {items.length}</h2>}
                   <ul className="list">
                     {items.map((p) => (
-                      <Card key={p.id} p={p} left={leftOf(p.id)} onEdit={() => setEditing(p)}
-                        extra={tab === 'wishlist'
-                          ? <button className="link" onClick={() => save({ ...p, list: 'collection', addedAt: today() })}>✓ Je l’ai acheté</button>
-                          : <button className="link" onClick={() => confirm(`Tu as fini ton flacon de ${p.name} ?`) && save({ ...p, finished: { date: today(), rebuy: 'peut-etre' } })}>🫙 Flacon fini</button>} />
+                      tab === 'collection' ? owned(p) : <Card key={p.id} p={p} onEdit={() => setEditing(p)}
+                        extra={<button className="link" onClick={() => save({ ...p, list: 'collection', addedAt: today() })}>✓ Je l’ai acheté</button>} />
                     ))}
                   </ul>
                 </section>
@@ -297,6 +292,7 @@ export default function Parfums() {
           ) : (
             <Empty>{tab === 'collection' ? 'Aucun parfum pour l’instant.' : 'Ta wishlist est vide.'}</Empty>
           )}
+          {seen && collection.some((p) => p.id === seen) && <Sheet onClose={() => setSeen(undefined)}><ul className="list">{owned(collection.find((p) => p.id === seen)!)}</ul></Sheet>}
         </>
       )}
     </>

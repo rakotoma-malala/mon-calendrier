@@ -45,7 +45,7 @@ export function radioLines(c: RadioContext): string[] {
   if (c.work === 'tt') rest.push('Télétravail : essais libres en pantoufles.')
   if (dow === 1 && c.work !== 'conge') rest.push('Lundi. Tour de formation, on chauffe les pneus et le café.')
   if (dow === 5 && c.work !== 'conge') rest.push('Vendredi. Dernier relais avant le week-end.')
-  if (+c.day.slice(8) <= 3) rest.push('Le bilan du mois dernier est prêt, dans Récap.')
+  if (+c.day.slice(8) <= 3) rest.push('Le bilan du mois dernier est prêt, dans Rétro.')
   if (max !== undefined && max <= 3) rest.push(`${Math.round(max)}° au mieux. Couvertures chauffantes sur les pneus, et sur toi.`)
   if (max !== undefined && max >= 30) rest.push(`${Math.round(max)}° aujourd'hui. Gestion des températures : bois de l’eau.`)
   if (c.tomorrow >= 4) rest.push(`Économise les pneus : ${c.tomorrow} trucs demain.`)

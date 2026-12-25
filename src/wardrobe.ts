@@ -8,13 +8,14 @@ import { lastWorn, seasonOf, type Log } from './perfumes/log'
 
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 
+const MULTI = 'conic-gradient(#d42a32, #f3cf2f, #2f9e55, #2f6fde, #d42a32)'
 /** Mots de couleur (sans accent) → teinte de la pastille */
 const TINTS: [RegExp, string][] = [
   [/^(marine|navy)$/, '#22305c'], [/^(noire?s?|black)$/, '#17181c'], [/^(blancs?|blanches?|white)$/, '#ffffff'], [/^anthracite$/, '#3c4046'], [/^(grise?s?|grey|gray)$/, '#9a9da3'],
   [/^(bleue?s?|blue)$/, '#2f6fde'], [/^turquoises?$/, '#2ec4b6'], [/^(rouges?|red)$/, '#d42a32'], [/^(bordeaux|burgundy)$/, '#6d1a2d'], [/^corail$/, '#ff7f66'],
   [/^(vert(e|s|es)?|green)$/, '#2f9e55'], [/^(kaki|khaki|olives?)$/, '#6b6f3a'], [/^(jaunes?|yellow)$/, '#f3cf2f'], [/^(moutarde|ocre)$/, '#d09c22'], [/^oranges?$/, '#f27b21'], [/^(roses?|pink)$/, '#f08bb4'],
   [/^(violet(te)?s?|purple|mauves?|lilas|lavande)$/, '#7d4fc4'], [/^(marrons?|brown|chocolat)$/, '#6b4428'], [/^(camel)$/, '#b98348'], [/^(beiges?|sable|sand)$/, '#dcc7a1'], [/^taupe$/, '#8d7f71'],
-  [/^(creme|cream|ecrue?s?|ivoire)$/, '#f3ead6'], [/^(doree?s?|gold)$/, '#cfa43a'], [/^(argentee?s?|argent|silver)$/, '#bfc4ca'], [/^multicolores?$/, 'conic-gradient(#d42a32, #f3cf2f, #2f9e55, #2f6fde, #d42a32)'],
+  [/^(creme|cream|ecrue?s?|ivoire)$/, '#f3ead6'], [/^(doree?s?|gold)$/, '#cfa43a'], [/^(argentee?s?|argent|silver)$/, '#bfc4ca'], [/^multicolores?$/, MULTI],
 ]
 const word = (t: string) => plain(t).replace(/[(),.:;]/g, '')
 const tint = (w: string) => TINTS.find(([r]) => r.test(w))?.[1]
@@ -48,16 +49,22 @@ export const wearParts = (w: Pick<Wear, 'name' | 'color'>): WearParts => (w.colo
 export const wearName = (w: Pick<Wear, 'name' | 'color'>) => [w.name, w.color].filter(Boolean).join(' ')
 export const countOf = (w: Pick<Wear, 'count'>) => w.count ?? 1
 
-/** Pastille : une teinte, ou deux en diagonale ; rien si la couleur est inconnue (« Chicago ») */
-export function swatch(color: string): string | undefined {
+/** Teintes d'une couleur écrite : une, deux (« noir/blanc »), ou aucune si elle est inconnue (« Chicago ») */
+export function tints(color: string): string[] {
   const c = plain(color)
-  if (/marine|navy|nuit/.test(c)) return '#22305c'
-  if (/ciel|bleu clair|light blue/.test(c)) return '#8fc6f2'
-  if (/sapin|bouteille|vert fonce/.test(c)) return '#1e5b3a'
-  if (/gris fonce|dark gr/.test(c)) return '#54575d'
-  if (/gris clair|light gr/.test(c)) return '#cfd2d6'
-  const l = c.split(/[\s/&+-]+/).map(tint).filter((x) => !!x)
-  return l.length > 1 && !l[0]!.startsWith('conic') ? `linear-gradient(135deg, ${l[0]} 50%, ${l[1]} 50%)` : l[0]
+  if (/marine|navy|nuit/.test(c)) return ['#22305c']
+  if (/ciel|bleu clair|light blue/.test(c)) return ['#8fc6f2']
+  if (/sapin|bouteille|vert fonce/.test(c)) return ['#1e5b3a']
+  if (/gris fonce|dark gr/.test(c)) return ['#54575d']
+  if (/gris clair|light gr/.test(c)) return ['#cfd2d6']
+  const l = c.split(/[\s/&+-]+/).map(tint).filter((x) => !!x) as string[]
+  return l.includes(MULTI) ? ['#f3cf2f', '#d42a32'] : l.slice(0, 2)
+}
+/** Pastille : une teinte, ou deux en diagonale ; rien si la couleur est inconnue */
+export function swatch(color: string): string | undefined {
+  if (/multicolore/.test(plain(color))) return MULTI
+  const l = tints(color)
+  return l.length > 1 ? `linear-gradient(135deg, ${l[0]} 50%, ${l[1]} 50%)` : l[0]
 }
 
 /** Même vêtement malgré un tiret, un accent ou un « s » : « T-shirt », « tshirts » */

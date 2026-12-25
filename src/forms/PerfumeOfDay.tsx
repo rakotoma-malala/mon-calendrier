@@ -37,7 +37,7 @@ export function PerfumeOfDay({ onDone }: { onDone?: () => void }) {
   const said = data.compliments[day] ?? 0
   const compliment = (n: number) => update((d) => { const { [day]: old = 0, ...rest } = d.compliments; return { ...d, compliments: old + n > 0 ? { ...rest, [day]: old + n } : rest } })
   const none = () => { update((d) => ({ ...d, perfumeLog: setNone(d.perfumeLog, day) })); onDone?.() }
-  if (!collection.length) return <p className="empty">Ajoute d’abord tes parfums dans Sections › Parfums › « Ma collection ».</p>
+  if (!collection.length) return <p className="empty">Ajoute d’abord tes parfums dans Garage › Parfums › « Ma collection ».</p>
   return (
     <>
       {worn === undefined && <Suggestion collection={collection} onWear={(id) => { toggle(id); onDone?.() }} />}

@@ -10,10 +10,10 @@ import Trophies from './Trophies'
 import { useNav } from '../nav'
 import { useItemEditor } from '../ItemEditor'
 
-const VIEWS = [['semaine', 'Semaine', 'Récap du lundi'], ['mois', 'Mois', 'Bilan du mois'], ['annee', 'Année', 'Bilan de l’année'], ['trophees', 'Trophées', 'Trophées']] as const
+const VIEWS = [['semaine', 'Semaine'], ['mois', 'Mois'], ['annee', 'Année'], ['trophees', 'Trophées']] as const
 type View = (typeof VIEWS)[number][0]
 
-export default function Recap() {
+export default function Retro() {
   const { data } = useStore()
   const { sub } = useNav()
   const { create } = useItemEditor()
@@ -39,7 +39,7 @@ export default function Recap() {
 
   return (
     <>
-      <Header title={VIEWS.find(([k]) => k === view)![2]} action={view === 'semaine' && <button className="primary" onClick={copy}>{copied ? 'Copié ✓' : 'Copier'}</button>} />
+      <Header title="Rétro" action={view === 'semaine' && <button className="primary" onClick={copy}>{copied ? 'Copié ✓' : 'Copier'}</button>} />
       <div className="seg">
         {VIEWS.map(([k, l]) => <button key={k} className={k === view ? 'on' : ''} aria-pressed={k === view} onClick={() => setView(k)}>{l}</button>)}
       </div>
