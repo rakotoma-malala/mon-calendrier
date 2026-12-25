@@ -4,18 +4,16 @@ import { useStore } from '../../store'
 import { useChoreDone } from '../../collections'
 import { useNav } from '../../nav'
 import { useToday } from '../../clock'
-import { reminders } from '../../pense'
+import type { Reminder } from '../../pense'
 
 const SHOWN = 2
 
-export function Reminders() {
+export function Reminders({ list }: { list: Reminder[] }) {
   const { data } = useStore()
   const choreDone = useChoreDone()
   const { openSection } = useNav()
   const day = useToday()
   const [all, setAll] = useState(false)
-  const list = reminders(data, day)
-  if (!list.length) return null
   const done = (id: string) => { const c = data.chores.find((x) => x.id === id); if (c) choreDone(c, day) }
   return (
     <section className="reminders">

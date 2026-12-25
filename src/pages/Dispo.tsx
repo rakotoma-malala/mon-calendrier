@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useDispoFun } from './useDispoFun'
 import { addDays, dayKey, keyToDate, mondayOf } from '../dates'
-import { blockHours, dayBlocks, daySegments, hourLabel, workLikeSpan, openBlocks, SHARE_DAYS, slotState, type Slot } from '../share'
+import { blockHours, dayBlocks, daySegments, hourLabel, workLikeSpan, openBlocks, SHARE_DAYS, slotState } from '../share'
 import { backend, type VisitorRequest } from '../shareClient'
+import { useRemote } from '../useRemote'
 import { visitorMemory } from '../visitorMemory'
 import { Hunt } from './dispo/Hunt'
 import { Lights } from './dispo/Lights'
@@ -25,9 +26,10 @@ const LEGEND_GP: Record<string, string> = { free: 'piste libre', maybe: 'drapeau
 
 export default function Dispo({ id }: { id: string }) {
   const formRef = useRef<HTMLFormElement>(null)
-  const [slots, setSlots] = useState<Slot[] | null>(null)
-  const [updated, setUpdated] = useState<string>()
-  const [error, setError] = useState<string>()
+  const { value, error, load } = useRemote(async () => {
+    const [s, asked] = await Promise.all([backend.get(id), backend.mine(id, memory.token()).catch(() => undefined)]) // demandes illisibles : les créneaux s'affichent quand même
+    return s && { ...s, asked }
+  })
   const [mine, setMine] = useState<VisitorRequest[]>([])
   const [date, setDate] = useState<string>()
   const [start, setStart] = useState('12:00')
@@ -39,10 +41,8 @@ export default function Dispo({ id }: { id: string }) {
   const [sending, setSending] = useState(false)
   /** Demande en cours de modification (id), sinon nouvelle demande */
   const [editing, setEditing] = useState<string>()
-  const [nick, setNick] = useState(DEFAULT_NICK)
+  const nick = value?.nickname ?? DEFAULT_NICK
   const [other, setOther] = useState(false)
-  const [note, setNote] = useState<string>()
-  const [duel, setDuel] = useState(false)
   const [sports, setSports] = useState<FollowedEvent[]>([])
   const [answer, setAnswer] = useState<string>()
   const [accepted, setAccepted] = useState(memory.acceptedCount)
@@ -54,46 +54,26 @@ export default function Dispo({ id }: { id: string }) {
   const { gp, party, flash } = fun
   const [t] = useState(() => ({ seed: Math.random() }))
   const line = <T,>(l: readonly T[]) => l[Math.floor(t.seed * l.length)]
-  const load = useCallback(async () => {
-    try {
-      const s = await backend.get(id)
-      if (!s) { setError('gone'); return }
-      setSlots(s.slots)
-      setError(undefined)
-      if (s.nickname) setNick(s.nickname)
-      setUpdated(s.updatedAt)
-      setNote(s.note)
-      setDuel(!!s.duel)
-      const list = await backend.mine(id, memory.token())
-      setMine(list)
-      const { accepted: n0, fresh } = memory.absorb(list)
-      setAccepted(n0)
-      const n = s.nickname ?? DEFAULT_NICK
-      if (fresh.some((r) => r.status === 'accepted')) { party('🎊'); flash('party'); setAnswer(`${n} a dit oui 🎉 Tu peux te préparer.`) }
-      else if (fresh.length) setAnswer(`${n} a dit flemme, mais avec amour 💔`)
-    } catch (e) {
-      setError((e as Error).message)
-    }
-  }, [id])
-  useEffect(() => { document.title = `L'agenda de ${nick}` }, [nick])
   useEffect(() => {
-    void load()
-    // Page gardée ouverte : les créneaux et les réponses se remettent à jour au retour dessus
-    const onVisible = () => document.visibilityState === 'visible' && void load()
-    document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [load])
-
-  if (error === 'gone' || (error && !slots)) return (
+    if (!value?.asked) return
+    setMine(value.asked)
+    const { accepted: n0, fresh } = memory.absorb(value.asked)
+    setAccepted(n0)
+    if (fresh.some((r) => r.status === 'accepted')) { party('🎊'); flash('party'); setAnswer(`${nick} a dit oui 🎉 Tu peux te préparer.`) }
+    else if (fresh.length) setAnswer(`${nick} a dit flemme, mais avec amour 💔`)
+  }, [value])
+  useEffect(() => { document.title = `L'agenda de ${nick}` }, [nick])
+  if (value === null || (error && !value)) return (
     <main className="dispo-wait">
       <Lights out />
-      <h1>{error === 'gone' ? 'Drapeau à damier' : 'Problème au stand'}</h1>
-      <p className="muted">{error === 'gone' ? line(LINES.dead) : `⚠️ ${error}`}</p>
-      {error !== 'gone' && <button className="primary" onClick={() => void load()}>Réessayer</button>}
+      <h1>{value === null ? 'Drapeau à damier' : 'Problème au stand'}</h1>
+      <p className="muted">{value === null ? line(LINES.dead) : `⚠️ ${error}`}</p>
+      {value !== null && <button className="primary" onClick={() => void load()}>Réessayer</button>}
     </main>
   )
-  if (!slots) return <main className="dispo-wait"><Lights /><p role="status">{line(LINES.loading)}</p></main>
+  if (!value) return <main className="dispo-wait"><Lights /><p role="status">{line(LINES.loading)}</p></main>
 
+  const { slots, note, updatedAt: updated, duel } = value
   const today = dayKey(new Date())
   // Bandeau : aujourd'hui → fin de la période partagée
   const days = Array.from({ length: SHARE_DAYS + 1 }, (_, i) => dayKey(addDays(new Date(), i)))

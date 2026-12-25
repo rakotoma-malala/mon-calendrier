@@ -1,5 +1,5 @@
 // Pronos : le prochain à donner, le bilan et l'historique, en haut des sections Foot et Sport auto/moto.
-// Sur l'accueil (`PronoCard`) : seulement la veille ou le jour même, puis le verdict.
+// Sur l'accueil (`PronoCard`) : à donner, ou le verdict ; le moment est choisi par `homeCards`.
 import { useStore } from '../store'
 import { useItemEditor } from '../ItemEditor'
 import { useNav } from '../nav'
@@ -8,7 +8,7 @@ import { dayKey, until } from '../dates'
 import { DuelCard } from './DuelCard'
 import { nextToPredict, tally, usePredictions, verdict } from '../predictions'
 import { eventWhen, teams } from '../forms/PredictForm'
-import type { Outcome, Prediction } from '../types'
+import type { Outcome, Prediction, SportEvent } from '../types'
 
 const last = (name: string) => name.split(' ').slice(1).join(' ') || name
 /** « 2–1 » ou « Verstappen, Norris, Leclerc » */
@@ -49,17 +49,11 @@ export function Pronos({ section }: { section: 'foot' | 'moto' }) {
   )
 }
 
-export function PronoCard() {
-  const { sports } = useStore()
+export function PronoCard({ next, done }: { next?: SportEvent; done?: Prediction }) {
   const { create } = useItemEditor()
   const { openSection } = useNav()
-  const { list, of } = usePredictions()
-  useMinute()
-  const now = new Date(), day = dayKey(now)
-  const fresh = list.filter((p) => p.result && now.getTime() - new Date(p.start).getTime() < 36 * 3600e3).sort((a, b) => b.start.localeCompare(a.start))[0], v = fresh && verdict(fresh)
-  const next = nextToPredict(sports, now, 36)
-  if (next && !of(next.id)) {
-    const d = new Date(next.start), when = until(dayKey(d), day), [a, b] = teams(next.title)
+  if (next) {
+    const d = new Date(next.start), when = until(dayKey(d), dayKey(new Date())), [a, b] = teams(next.title)
     return (
       <section className="card prono prono-next">
         <span className="grow"><b>🔮 {next.section === 'foot' ? `${a} – ${b}` : `${next.title}, ton podium ?`}</b><small className="muted block">{when.charAt(0).toUpperCase() + when.slice(1)} à {d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</small></span>
@@ -67,10 +61,11 @@ export function PronoCard() {
       </section>
     )
   }
-  if (!fresh || !v) return null
+  const v = done && verdict(done)
+  if (!v) return null
   return (
-    <button type="button" className="card prono prono-next verdict" onClick={() => openSection(fresh.kind === 'psg' ? 'foot' : 'moto')}>
-      <span className="grow"><b>{v.points === v.max ? '🎯' : v.points ? '👌' : '🙈'} {v.label}</b><small className="muted block">{fresh.title} : {said(fresh.result!)}. Ton prono : {said(fresh)}</small></span>
+    <button type="button" className="card prono prono-next verdict" onClick={() => openSection(done.kind === 'psg' ? 'foot' : 'moto')}>
+      <span className="grow"><b>{v.points === v.max ? '🎯' : v.points ? '👌' : '🙈'} {v.label}</b><small className="muted block">{done.title} : {said(done.result!)}. Ton prono : {said(done)}</small></span>
       <b className={v.points ? 'pos' : 'muted'}>{pts(v.points)}</b>
     </button>
   )

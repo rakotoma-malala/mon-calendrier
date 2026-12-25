@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import type { AppData, SportEvent } from './types'
 import { today } from './dates'
 import { normalizeData } from './data'
+import { useReturn } from './clock'
 import { dataFile } from './dataFile'
 import { dataStorage, KEY } from './storage'
 import { undoOf } from './undo'
@@ -50,20 +51,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => { void navigator.storage?.persist?.().catch(() => {}) }, [])
 
   // Matchs et courses : à l'ouverture, puis au retour sur l'app (30 min au plus entre deux lectures)
-  useEffect(() => {
-    let on = true
-    const load = () => {
-      if (document.visibilityState !== 'visible') return
-      dataFile<{ updatedAt: string; events: SportEvent[] }>('sports.json').then((j) => {
-        if (!on) return
-        setSports(j.events)
-        setUpdatedAt(j.updatedAt)
-      }).catch(() => {})
-    }
-    load()
-    document.addEventListener('visibilitychange', load)
-    return () => { on = false; document.removeEventListener('visibilitychange', load) }
+  const readSports = useCallback(() => {
+    dataFile<{ updatedAt: string; events: SportEvent[] }>('sports.json').then((j) => { setSports(j.events); setUpdatedAt(j.updatedAt) }).catch(() => {})
   }, [])
+  useEffect(readSports, [readSports])
+  useReturn(readSports)
 
   useEffect(() => {
     if (!undo) return

@@ -1,11 +1,11 @@
 // Billets : la carte du jour J (accueil) et la liste (Pense-bête › Billets).
 import { useState, type ReactNode } from 'react'
 import { useStore } from '../store'
-import { useMinute, useToday } from '../clock'
+import { useToday } from '../clock'
 import { useItemEditor } from '../ItemEditor'
 import { Empty, Line } from '../components'
 import { keyToDate, until } from '../dates'
-import { sortTickets, TICKET_KINDS, ticketDetail, ticketLink, ticketsNow } from '../tickets'
+import { sortTickets, TICKET_KINDS, ticketDetail, ticketLink } from '../tickets'
 import type { Ticket } from '../types'
 import { TicketForm } from '../forms/TicketForm'
 
@@ -38,13 +38,6 @@ export function TicketStub({ t }: { t: Ticket }) {
       </div>
     </section>
   )
-}
-
-/** Accueil : seulement le jour J (et la veille au soir pour un départ du matin) */
-export function TicketsToday() {
-  const { data, sports } = useStore()
-  useMinute()
-  return ticketsNow(data.tickets, [...sports, ...data.events], new Date()).map((t) => <TicketStub key={t.id} t={t} />)
 }
 
 export function Tickets({ open }: { open: (f: (close: () => void) => ReactNode) => void }) {

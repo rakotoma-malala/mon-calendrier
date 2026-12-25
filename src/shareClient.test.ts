@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { memoryBackend, toCancel, toMove, toUnbook } from './shareClient'
+import { memoryBackend } from './shareClient'
 
 const now = () => new Date('2026-12-15T12:00:00Z')
 const owner = { id: 'lien-aaaaaaaaaaaaaaaa', owner: 'cle-bbbbbbbbbbbbbbbbbb' }
@@ -36,24 +36,7 @@ describe('client de partage (serveur en mémoire)', () => {
   })
 })
 
-describe('annulation automatique', () => {
-  const reqs = [{ id: 'a', status: 'accepted' as const }, { id: 'b', status: 'accepted' as const }, { id: 'c', status: 'pending' as const }]
-  it('seuls les RDV acceptés sans événement sont annulés', () => {
-    expect(toCancel(reqs, [{ rdv: 'a' }, {}])).toEqual(['b'])
-  })
-  it('après import : les événements gardent leur lien, rien n’est annulé', () => {
-    expect(toCancel(reqs, [{ rdv: 'a' }, { rdv: 'b' }])).toEqual([])
-  })
-})
-
 describe('RDV déplacé dans Paddock', () => {
-  const r = { id: 'a', status: 'accepted' as const, start_at: '2026-12-18T18:00:00.000Z', end_at: '2026-12-18T19:00:00.000Z' }
-  it('envoie le nouvel horaire seulement s’il a changé', () => {
-    expect(toMove([r], [{ rdv: 'a', start: r.start_at, end: r.end_at }])).toEqual([])
-    expect(toMove([r], [{ rdv: 'a', start: '2026-12-19T10:00:00.000Z', end: '2026-12-19T11:00:00.000Z' }]))
-      .toEqual([{ id: 'a', start: '2026-12-19T10:00:00.000Z', end: '2026-12-19T11:00:00.000Z' }])
-    expect(toMove([{ ...r, status: 'pending' }], [{ rdv: 'a', start: '2026-12-19T10:00:00.000Z', end: '2026-12-19T11:00:00.000Z' }])).toEqual([])
-  })
   it('la personne voit le nouvel horaire et « modifié »', async () => {
     const b = memoryBackend(now)
     await b.publish(owner, [])
@@ -67,7 +50,7 @@ describe('RDV déplacé dans Paddock', () => {
 })
 
 describe('modifier sa demande', () => {
-  it('jour et heures changés ; acceptée → repasse en attente et sort de l’agenda de Mololo ; un autre visiteur ne peut pas', async () => {
+  it('jour et heures changés ; acceptée → repasse en attente ; un autre visiteur ne peut pas', async () => {
     const b = memoryBackend(now)
     await b.publish(owner, [])
     const id = await b.request(owner.id, 'visiteur-sam-xxxxxxxx', slot(18))
@@ -77,7 +60,6 @@ describe('modifier sa demande', () => {
     const [r] = await b.requests(owner)
     expect(r).toMatchObject({ status: 'pending', edited: true, motif: 'ciné', start_at: '2026-12-20T10:00:00.000Z' })
     expect((await b.mine(owner.id, 'visiteur-sam-xxxxxxxx'))[0].message).toBe('plutôt dimanche')
-    expect(toUnbook([r], [{ id: 'ev1', rdv: id }, { id: 'ev2' }])).toEqual(['ev1'])
   })
   it('une demande refusée ne se modifie pas', async () => {
     const b = memoryBackend(now)

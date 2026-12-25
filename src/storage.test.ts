@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { emptyData, isDay, normalizeData } from './data'
+import { emptyData, normalizeData } from './data'
+import { isDay } from './valid'
 import { buildAgenda } from './agenda'
 import { COPY, dataStorage, KEY } from './storage'
 import { undoOf } from './undo'

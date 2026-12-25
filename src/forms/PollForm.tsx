@@ -1,13 +1,14 @@
 // Sondage « On se voit quand ? » côté app : proposer des dates, envoyer le lien, suivre les votes, retenir une date.
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { uid, useStore } from '../store'
 import { useShare } from '../ShareProvider'
 import { useItemEditor } from '../ItemEditor'
 import { addDays, dayKey } from '../dates'
-import { POLL_LIMITS, pollCount, slotLabel, type PollView } from '../poll'
+import { POLL_LIMITS, pollCount, slotLabel } from '../poll'
 import { MissingRpc, secret, shareUrl } from '../share'
 import { backend } from '../shareClient'
 import { sendLink } from '../sendLink'
+import { useRemote, useSend } from '../useRemote'
 import type { Poll, PollSlot, UserEvent } from '../types'
 
 interface Row { id: string; day: string; from: string; to: string }
@@ -24,34 +25,17 @@ function firstRows(): Row[] {
   const now = new Date(), friday = addDays(now, ((5 - now.getDay() + 7) % 7) || 7)
   return [0, 1, 2].map((n) => ({ id: uid(), day: dayKey(addDays(friday, n)), from: '19:00', to: '22:00' }))
 }
-export const openPolls = (polls: Poll[], now: Date) => polls.filter((p) => p.chosen === undefined && p.slots.some((x) => new Date(x.end) > now))
 const eventId = (p: Poll) => `sondage-${p.id}`
 
-/** Votes d'un sondage, relus à l'affichage et au retour sur l'app */
-function useVotes(id: string) {
-  const [view, setView] = useState<PollView | null>()
-  const [error, setError] = useState<string>()
-  const load = useCallback(() => backend.poll(id, '').then((v) => { setView(v); setError(undefined) }, (e: Error) => setError(e.message)), [id])
-  useEffect(() => {
-    void load()
-    const back = () => { if (document.visibilityState === 'visible') void load() }
-    document.addEventListener('visibilitychange', back)
-    return () => document.removeEventListener('visibilitychange', back)
-  }, [load])
-  return { view, error }
-}
+/** Votes d'un sondage */
+const useVotes = (id: string) => useRemote(() => backend.poll(id, ''))
 
 function PollCard({ p }: { p: Poll }) {
   const { update } = useStore()
   const share = useShare()
-  const { view, error } = useVotes(p.id)
-  const [msg, setMsg] = useState<string>()
-  const [busy, setBusy] = useState(false)
+  const { value: view, error } = useVotes(p.id)
+  const { busy, msg, run } = useSend()
   const votes = view?.votes ?? [], rows = pollCount(p.slots, votes)
-  const run = async (fn: () => Promise<string | undefined | void>) => {
-    setBusy(true)
-    try { setMsg((await fn()) ?? undefined) } catch (e) { setMsg(`⚠️ ${(e as Error).message}`) } finally { setBusy(false) }
-  }
   const choose = (i: number) => run(async () => {
     await backend.closePoll(await share.ensure(), p.id, i)
     const event: UserEvent = { id: eventId(p), section: 'sorties', title: p.title, ...p.slots[i], ...(rows[i].who.length ? { note: `Avec ${rows[i].who.join(', ')}` } : {}) }
@@ -148,14 +132,10 @@ export function PollForm() {
   )
 }
 
-/** Accueil : les sondages en attente d'une date */
-export function PollsWaiting() {
-  const { data } = useStore()
-  return openPolls(data.polls, new Date()).slice(0, 2).map((p) => <Waiting key={p.id} p={p} />)
-}
-function Waiting({ p }: { p: Poll }) {
+/** Accueil : sondage en attente d'une date, dès la première réponse */
+export function PollWaiting({ p }: { p: Poll }) {
   const { create } = useItemEditor()
-  const { view } = useVotes(p.id)
+  const { value: view } = useVotes(p.id)
   const n = view?.votes.length ?? 0
   if (!n) return null
   const best = pollCount(p.slots, view!.votes).filter((r) => r.best)

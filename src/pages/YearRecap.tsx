@@ -4,7 +4,7 @@ import { useStore } from '../store'
 import { Icon } from '../icons'
 import { Empty } from '../components'
 import { useToday } from '../clock'
-import { yearSeason, yearToTell } from '../monthRecap'
+import { yearToTell } from '../monthRecap'
 import { useYearPosters, YearStory } from './YearStory'
 
 export default function YearRecap() {
@@ -28,14 +28,8 @@ export default function YearRecap() {
   )
 }
 
-/** Invitation sur l'accueil, fin décembre et début janvier, jusqu'à ce que le bilan soit regardé */
-export function YearCard() {
-  const { data } = useStore()
-  const day = useToday(), year = yearToTell(day)
-  return yearSeason(day) && data.yearSeen !== year ? <Invite year={year} /> : null
-}
-
-function Invite({ year }: { year: number }) {
+/** Invitation sur l'accueil (`homeCards`), si l'année a de quoi raconter */
+export function YearCard({ year }: { year: number }) {
   const { update } = useStore()
   const [open, setOpen] = useState(false)
   const posters = useYearPosters(year)

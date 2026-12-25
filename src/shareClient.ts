@@ -204,28 +204,6 @@ export function memoryBackend(now = () => new Date()): ShareBackend {
   }
 }
 
-/** Événements Paddock d'un RDV que la personne a modifié (repassé en attente) → à retirer de l'agenda */
-export function toUnbook(requests: Pick<RdvRequest, 'id' | 'status'>[], events: { id: string; rdv?: string }[]): string[] {
-  const pending = new Set(requests.filter((r) => r.status === 'pending').map((r) => r.id))
-  return events.filter((e) => e.rdv && pending.has(e.rdv)).map((e) => e.id)
-}
-
-/** RDV acceptés dont l'événement n'existe plus dans Paddock → à annuler chez la personne */
-export function toCancel(requests: Pick<RdvRequest, 'id' | 'status'>[], events: { rdv?: string }[]): string[] {
-  const kept = new Set(events.map((e) => e.rdv).filter(Boolean))
-  return requests.filter((r) => r.status === 'accepted' && !kept.has(r.id)).map((r) => r.id)
-}
-
-/** RDV acceptés dont l'événement a changé d'horaire dans Paddock → nouvel horaire à envoyer */
-export function toMove(requests: Pick<RdvRequest, 'id' | 'status' | 'start_at' | 'end_at'>[], events: { rdv?: string; start: string; end?: string }[]) {
-  const t = (s: string) => new Date(s).getTime()
-  return requests.flatMap((r) => {
-    const e = r.status === 'accepted' ? events.find((x) => x.rdv === r.id) : undefined
-    if (!e?.end || (t(e.start) === t(r.start_at) && t(e.end) === t(r.end_at))) return []
-    return [{ id: r.id, start: new Date(e.start).toISOString(), end: new Date(e.end).toISOString() }]
-  })
-}
-
 /** Backend utilisé par l'app (remplaçable dans les tests) */
 export let backend: ShareBackend = supabaseBackend
 export const setBackend = (b: ShareBackend) => { backend = b }

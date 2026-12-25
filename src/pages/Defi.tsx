@@ -5,13 +5,12 @@ import { duelRanking, duelVerdict, type DuelView, type Score } from '../duel'
 import { DEFAULT_NICK } from '../fun'
 import { Rain } from '../Rain'
 import { kindOf, outcomeOf } from '../scoring'
-import { MissingRpc } from '../share'
 import { backend } from '../shareClient'
 import type { SportEvent } from '../types'
 import { visitorMemory } from '../visitorMemory'
 import { DuelTable } from './dispo/DuelTable'
 import { Waiting } from './dispo/Lights'
-import { useRemote } from './dispo/useRemote'
+import { closedIfMissing, useRemote } from '../useRemote'
 
 const memory = visitorMemory()
 type Match = DuelView['matches'][number]
@@ -20,9 +19,7 @@ const sides = (title: string) => { const [a, b] = title.split(/\s[–-]\s/); ret
 const pts = (n: number) => `${n > 0 ? '+' : ''}${n} pt${n > 1 ? 's' : ''}`
 
 export default function Defi({ id }: { id: string }) {
-  const { value, error, load } = useRemote(async () => {
-    try { return await backend.duel(id, memory.token()) } catch (e) { if (e instanceof MissingRpc) return null; throw e }
-  })
+  const { value, error, load } = useRemote(() => closedIfMissing(backend.duel(id, memory.token())))
   const [name, setName] = useState(memory.name)
   const [sports, setSports] = useState<SportEvent[]>([])
   const [party, setParty] = useState(0)

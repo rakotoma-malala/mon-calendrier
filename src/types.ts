@@ -20,6 +20,8 @@ export interface UserEvent {
   note?: string
   /** Rendez-vous accepté depuis le lien partagé : id de la demande */
   rdv?: string
+  /** Horaire que la personne connaît, « début|fin » : dit qui a bougé si les deux diffèrent (src/shareSync.ts) */
+  rdvAt?: string
   /** Revient tout seul à partir de `start` (règles : src/repeat.ts) */
   repeat?: Repeat
   repeatUntil?: string // AAAA-MM-JJ, inclus
@@ -306,7 +308,7 @@ export interface AppData {
   reaction?: number
   work: WorkSettings
   /** Partage occupé/libre : id du lien secret et clé du propriétaire (gardée ici seulement) */
-  share?: { id: string; owner: string; nickname?: string; note?: string }
+  share?: { id: string; owner: string; nickname?: string; note?: string; /** RDV supprimés ici, à annuler chez la personne */ cancel?: string[] }
 }
 
 export type LegoStatus = 'a-construire' | 'en-cours' | 'construit' | 'range' | 'wishlist'

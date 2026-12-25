@@ -1,5 +1,5 @@
 import { QuickAdd } from '../QuickAdd'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import Fil from './home/Fil'
 import Cartes from './home/Cartes'
 import Journee from './home/Journee'
@@ -9,18 +9,20 @@ import { WeatherChip } from './home/WeatherChip'
 import { Shortcuts } from './home/Shortcuts'
 import { Reminders } from './home/Reminders'
 import { Countdowns } from './home/Countdowns'
+import { homeCards, type HomeCard } from '../homeCards'
 import { PronoCard } from './Pronos'
 import { YearCard } from './YearRecap'
-import { TicketsToday } from './Tickets'
+import { TicketStub } from './Tickets'
 import { TrophyCard } from './Trophies'
 import { WeekCard } from '../forms/WeekSheet'
-import { PollsWaiting } from '../forms/PollForm'
+import { PollWaiting } from '../forms/PollForm'
 import { Souvenir } from './home/Souvenir'
 import { BackupReminder } from '../BackupReminder'
 import { RequestsBanner } from '../RequestsBanner'
-import { useStore } from '../store'
+import { storage, useStore } from '../store'
+import { useShare } from '../ShareProvider'
 import { specialDay } from '../special'
-import { useToday } from '../clock'
+import { useMinute, useToday } from '../clock'
 import { keyToDate } from '../dates'
 
 const VIEWS = [
@@ -36,7 +38,28 @@ export default function Home() {
     const v = localStorage.getItem(KEY)
     return VIEWS.some((x) => x.id === v) ? (v as ViewId) : 'fil'
   })
-  const { sports } = useStore()
+  const { data, sports } = useStore()
+  const asked = useShare().pending.length
+  const minute = useMinute()
+  const [, saved] = useState(0)
+  const backup = { last: storage.lastExport, snoozed: storage.snoozedUntil }
+  const cards = useMemo(() => homeCards({ data, sports, now: new Date(), asked, backup }), [data, sports, minute, asked, backup.last, backup.snoozed])
+  const show = (c: HomeCard) => {
+    switch (c.id) {
+      case 'direct': return <LiveBoard key={c.id} />
+      case 'billet': return <TicketStub key={c.ticket.id} t={c.ticket} />
+      case 'demandes': return <RequestsBanner key={c.id} />
+      case 'prono': return <PronoCard key={c.id} next={c.next} done={c.done} />
+      case 'semaine': return <WeekCard key={c.id} />
+      case 'sondage': return <PollWaiting key={c.poll.id} p={c.poll} />
+      case 'trophees': return <TrophyCard key={c.id} won={c.won} />
+      case 'bilan': return <YearCard key={c.id} year={c.year} />
+      case 'sauvegarde': return <BackupReminder key={c.id} onDone={() => saved((n) => n + 1)} />
+      case 'rebours': return <Countdowns key={c.id} list={c.list} />
+      case 'rappels': return <Reminders key={c.id} list={c.list} />
+      case 'souvenir': return <Souvenir key={c.id} memory={c.memory} />
+    }
+  }
   const day = useToday()
   const d = keyToDate(day)
   const special = specialDay(day, sports)
@@ -61,20 +84,10 @@ export default function Home() {
           ))}
         </div>
       </header>
-      <LiveBoard />
-      <TicketsToday />
-      <TrophyCard />
-      <YearCard />
-      <WeekCard />
-      <PronoCard />
-      <BackupReminder />
-      <RequestsBanner />
-      <PollsWaiting />
+      {cards.top.map(show)}
       <QuickAdd where="home" />
       <Shortcuts />
-      <Countdowns />
-      <Reminders />
-      <Souvenir />
+      {cards.below.map(show)}
       {VIEWS.find((v) => v.id === view)!.el}
     </>
   )

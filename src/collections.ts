@@ -4,9 +4,9 @@
 // ---------------------------------------------------------------------------
 import { uid, useStore } from './store'
 import type { AppData, Chore } from './types'
+import { LISTS, type CollectionKey } from './lists'
 import { doneOn } from './pense'
 
-type CollectionKey = 'medias' | 'games' | 'legos' | 'perfumes' | 'wears' | 'places' | 'chores' | 'papers' | 'gifts' | 'debts' | 'wishes' | 'trips' | 'dishes' | 'tickets'
 type Item<K extends CollectionKey> = AppData[K][number]
 
 export const collectionOps = {
@@ -14,11 +14,6 @@ export const collectionOps = {
   upsert: <T extends { id: string }>(list: T[], x: T) => (list.some((y) => y.id === x.id) ? list.map((y) => (y.id === x.id ? x : y)) : [...list, x]),
   patch: <T extends { id: string }>(list: T[], id: string, p: Partial<T>) => list.map((y) => (y.id === id ? { ...y, ...p } : y)),
   remove: <T extends { id: string }>(list: T[], id: string) => list.filter((y) => y.id !== id),
-}
-
-const REMOVED: Record<CollectionKey, string> = {
-  medias: 'Titre supprimé', games: 'Jeu supprimé', legos: 'Set supprimé', perfumes: 'Parfum supprimé',
-  wears: 'Pièce supprimée', places: 'Lieu supprimé', chores: 'Rappel supprimé', papers: 'Papier supprimé', gifts: 'Idée supprimée', debts: 'Ligne supprimée', wishes: 'Envie supprimée', trips: 'Valise supprimée', dishes: 'Plat supprimé', tickets: 'Billet supprimé',
 }
 
 export function useCollection<K extends CollectionKey>(key: K) {
@@ -31,7 +26,7 @@ export function useCollection<K extends CollectionKey>(key: K) {
     save: (x: Item<K>) => set((l) => collectionOps.upsert(l, x)),
     /** `undoLabel` : propose « Annuler » */
     patch: (id: string, p: Partial<Item<K>>, undoLabel?: string) => set((l) => collectionOps.patch(l, id, p), undoLabel),
-    remove: (id: string) => set((l) => collectionOps.remove(l, id), REMOVED[key]),
+    remove: (id: string) => set((l) => collectionOps.remove(l, id), LISTS[key].removed),
   }
 }
 

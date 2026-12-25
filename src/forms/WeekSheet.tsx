@@ -1,7 +1,7 @@
 // « Ta semaine » : tout ce qui arrive sur une page. Proposée sur l'accueil le dimanche soir, ouverte aussi depuis Plus et Récap.
 import { useStore } from '../store'
 import { useAgenda } from '../useAgenda'
-import { useMinute, useToday } from '../clock'
+import { useToday } from '../clock'
 import { useWeather } from '../useWeather'
 import { useNav } from '../nav'
 import { useItemEditor } from '../ItemEditor'
@@ -10,7 +10,7 @@ import { bareTitle } from '../components'
 import { keyToDate, timeLabel } from '../dates'
 import { sectionById } from '../sections'
 import { sky } from '../weather'
-import { weekAhead, weekMoment, weekStart, type WeekDay } from '../week'
+import { weekAhead, weekStart, type WeekDay } from '../week'
 import type { AgendaItem } from '../agenda'
 
 const s = (n: number) => (n > 1 ? 's' : '')
@@ -66,12 +66,8 @@ export function WeekSheet({ onDone }: { onDone: () => void }) {
   )
 }
 
-/** Accueil, dimanche soir et lundi matin */
+/** Accueil, dimanche soir et lundi matin (`homeCards`) */
 export function WeekCard() {
-  useMinute()
-  return weekMoment(new Date()) ? <Invite /> : null
-}
-function Invite() {
   const w = useWeek()
   const { create } = useItemEditor()
   const parts = [w.plans && `${w.plans} rendez-vous ou tâche${s(w.plans)}`, w.matches && `${w.matches} match${s(w.matches)}`, w.out && `${euros0(w.out)} qui tombent`, w.prep.length && `${w.prep.length} chose${s(w.prep.length)} à préparer`].filter(Boolean)

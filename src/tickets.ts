@@ -38,10 +38,10 @@ export function follow(t: Ticket, known: Known[]): Ticket {
 }
 
 const HOUR = 3600e3
-const startOf = (t: Ticket) => new Date(`${t.day}T${t.time ?? '00:00'}`)
+export const ticketStart = (t: Ticket) => new Date(`${t.day}T${t.time ?? '00:00'}`)
 /** Fin notée (le lendemain si elle est avant le début), sinon 2 h après */
 const endOf = (t: Ticket) => {
-  const s = startOf(t)
+  const s = ticketStart(t)
   if (!t.time) return new Date(s.getTime() + 24 * HOUR)
   if (!t.end) return new Date(s.getTime() + 2 * HOUR)
   const e = new Date(`${t.day}T${t.end}`)
@@ -60,7 +60,7 @@ export function withTickets(items: AgendaItem[], tickets: Ticket[]): AgendaItem[
     return { ...i, detail: [`🎟️ ${ticketDetail(t) ?? 'Billet'}`, i.detail].filter(Boolean).join(' · '), ...(i.allDay ? {} : { dispo: 'busy' as const, end: i.end ?? new Date(new Date(i.start).getTime() + 2 * HOUR).toISOString() }) }
   })
   return [...out, ...tickets.filter((t) => !seen.has(t.id)).map((t): AgendaItem => ({
-    id: `ticket-${t.id}`, section: 'sorties', title: `${TICKET_KINDS[t.kind].icon} ${t.name}`, start: startOf(t).toISOString(),
+    id: `ticket-${t.id}`, section: 'sorties', title: `${TICKET_KINDS[t.kind].icon} ${t.name}`, start: ticketStart(t).toISOString(),
     ...(t.time ? { end: endOf(t).toISOString(), dispo: 'busy' } : { allDay: true }), detail: ticketDetail(t) ?? 'Billet',
   }))]
 }
@@ -69,10 +69,10 @@ export const ticketOf = (tickets: Ticket[], itemId: string) => tickets.find((t) 
 /** À montrer sur l'accueil : ceux du jour pas encore finis, et dès 18 h ceux du lendemain matin */
 export function ticketsNow(tickets: Ticket[], known: Known[], now: Date): Ticket[] {
   const limit = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, now.getHours() >= 18 ? 12 : 0)
-  return tickets.map((t) => follow(t, known)).filter((t) => endOf(t) > now && startOf(t) < limit).sort((a, b) => startOf(a).getTime() - startOf(b).getTime())
+  return tickets.map((t) => follow(t, known)).filter((t) => endOf(t) > now && ticketStart(t) < limit).sort((a, b) => ticketStart(a).getTime() - ticketStart(b).getTime())
 }
 /** Du plus proche au plus loin, les passés à part (les plus récents d'abord) */
 export function sortTickets(tickets: Ticket[], known: Known[], now: Date) {
-  const l = tickets.map((t) => follow(t, known)).sort((a, b) => startOf(a).getTime() - startOf(b).getTime())
+  const l = tickets.map((t) => follow(t, known)).sort((a, b) => ticketStart(a).getTime() - ticketStart(b).getTime())
   return { next: l.filter((t) => endOf(t) > now), past: l.filter((t) => endOf(t) <= now).reverse() }
 }

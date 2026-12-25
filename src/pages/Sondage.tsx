@@ -4,18 +4,15 @@ import { DEFAULT_NICK } from '../fun'
 import { Icon } from '../icons'
 import { POLL_LIMITS, pollCount, slotLabel } from '../poll'
 import { Rain } from '../Rain'
-import { MissingRpc } from '../share'
 import { backend } from '../shareClient'
 import { visitorMemory } from '../visitorMemory'
 import { Waiting } from './dispo/Lights'
-import { useRemote } from './dispo/useRemote'
+import { closedIfMissing, useRemote } from '../useRemote'
 
 const memory = visitorMemory()
 
 export default function Sondage({ id }: { id: string }) {
-  const { value, error, load } = useRemote(async () => {
-    try { return await backend.poll(id, memory.token()) } catch (e) { if (e instanceof MissingRpc) return null; throw e }
-  })
+  const { value, error, load } = useRemote(() => closedIfMissing(backend.poll(id, memory.token())))
   const [name, setName] = useState(memory.name)
   const [picked, setPicked] = useState<number[]>()
   const [state, setState] = useState<{ busy?: boolean; msg?: string; bad?: boolean; n: number }>({ n: 0 })

@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest'
+import { emptyData } from './data'
+import { homeCards, type HomeState } from './homeCards'
+import type { AppData, SportEvent, Ticket } from './types'
+
+const match: SportEvent = { id: 'm', section: 'foot', title: 'PSG – Lens', start: new Date('2027-02-07T21:00').toISOString(), competition: 'Ligue 1' }
+const ticket = (p: Partial<Ticket> = {}): Ticket => ({ id: 't', kind: 'match', name: 'PSG – Lens', day: '2027-02-07', time: '21:00', ...p })
+const at = (time: string, p: Partial<AppData> = {}, s: Partial<HomeState> = {}) => {
+  const c = homeCards({ data: { ...emptyData(), ...p }, sports: [match], now: new Date(time), asked: 0, backup: { last: '2027-02-05' }, ...s })
+  const ids = (l: typeof c.top) => l.map((x) => (x.id === 'billet' ? x.ticket.id : x.id)).join(' ')
+  return `${ids(c.top)} | ${ids(c.below)}`
+}
+
+describe('accueil : au-dessus des boutons d’ajout', () => {
+  it('un jour calme : rien', () => { expect(at('2027-02-02T10:00')).toBe(' | ') })
+  it('billet du jour, puis direct une fois le match commencé', () => {
+    const p = { tickets: [ticket()], predictions: [{ id: 'm', kind: 'psg' as const, title: '', start: match.start, score: [2, 0] as [number, number] }] }
+    expect(at('2027-02-07T10:00', p)).toBe('t | ')
+    expect(at('2027-02-07T21:10', p)).toBe('direct | t semaine')
+  })
+  it('un train dans moins de 3 h passe avant le direct', () => {
+    const p = { tickets: [ticket({ id: 'train', kind: 'train', time: '23:00' })] }
+    expect(at('2027-02-07T21:10', p)).toBe('train | direct semaine')
+    expect(at('2027-02-07T21:10', { tickets: [ticket({ id: 'train', kind: 'train', day: '2027-02-08', time: '08:00' })] })).toBe('direct | train semaine')
+  })
+  it('jamais plus d’une grande carte, plus les demandes de RDV', () => {
+    const p: Partial<AppData> = {
+      tickets: [ticket({ id: 'a' }), ticket({ id: 'b', time: '22:00' })], events: [{ id: 'e', section: 'sorties', title: 'Lyon', start: new Date('2027-02-20T10:00').toISOString(), countdown: true }],
+      trophies: { flacon: { at: '2027-02-06' } }, papers: [{ id: 'p', name: 'Passeport', due: '2027-02-10', before: 30 }],
+      polls: [{ id: 's', title: 'Resto', createdAt: '2027-02-01', slots: [{ start: new Date('2027-02-12T19:00').toISOString(), end: new Date('2027-02-12T22:00').toISOString() }] }],
+    }
+    expect(at('2027-02-07T18:00', p, { asked: 2, backup: {} })).toBe('a demandes | b prono semaine sondage trophees sauvegarde rebours rappels')
+  })
+})
+
+describe('accueil : le reste', () => {
+  it('prono : à donner 36 h avant, puis le verdict pendant 36 h', () => {
+    const given = { id: 'm', kind: 'psg' as const, title: '', start: match.start, score: [2, 0] as [number, number] }
+    expect([at('2027-02-05T21:00'), at('2027-02-06T10:00'), at('2027-02-06T10:00', { predictions: [given] })]).toEqual([' | ', ' | prono', ' | '])
+    const won = { predictions: [{ ...given, result: { score: [2, 0] as [number, number] } }] }, over = { sports: [{ ...match, result: '2–0' }] }
+    expect([at('2027-02-08T12:00', won, over), at('2027-02-09T12:00', won, over)]).toEqual([' | prono', ' | '])
+  })
+  it('bilan de l’année : fin décembre et début janvier, tant qu’il n’est pas regardé', () => {
+    const none = { sports: [] }
+    expect([at('2026-12-22T10:00', {}, none), at('2027-01-05T10:00', { yearSeen: 2026 }, none), at('2027-01-12T10:00', {}, none)]).toEqual([' | bilan', ' | ', ' | '])
+  })
+  it('sauvegarde : seulement s’il y a quelque chose à perdre, et pas si repoussée', () => {
+    const p = { tasks: [{ id: 'x', text: 'a', date: '2027-02-01', done: false }] }
+    expect([at('2027-02-02T10:00', {}, { backup: {} }), at('2027-02-02T10:00', p, { backup: {} }), at('2027-02-02T10:00', p, { backup: { snoozed: '2027-02-04' } })]).toEqual([' | ', ' | sauvegarde', ' | '])
+  })
+  it('compte à rebours : passé, il disparaît', () => {
+    const e = { id: 'e', section: 'sorties' as const, title: 'Lyon', start: new Date('2027-02-03T10:00').toISOString(), countdown: true }
+    expect([at('2027-02-03T23:00', { events: [e] }), at('2027-02-04T10:00', { events: [e] })]).toEqual([' | rebours', ' | '])
+  })
+})

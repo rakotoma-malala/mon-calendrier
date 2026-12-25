@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { uid, useStore } from '../store'
 import type { Repeat, UserEvent } from '../types'
 import { findEvent, occurrenceOf, repeatOps, REPEATS } from '../repeat'
+import { dropEvent } from '../shareSync'
 import { availability } from '../work'
 import { dayKey, dayLabel, keyToDate } from '../dates'
 import type { Preset } from '../addActions'
@@ -46,7 +47,7 @@ export function EventForm({ editing, onDone, date, preset }: { editing: string |
   const remove = () => {
     if (!old || (old.rdv && !confirm('Supprimer ce rendez-vous ? La personne le verra « annulé ».'))) return
     // Un RDV supprimé est annulé tout de suite chez la personne : pas d'« Annuler » trompeur
-    update((d) => ({ ...d, events: d.events.filter((e) => e.id !== old.id) }), old.rdv ? undefined : 'Événement supprimé')
+    update((d) => dropEvent(d, old.id), old.rdv ? undefined : 'Événement supprimé')
     reset()
   }
   const skipOnce = () => { update((d) => ({ ...d, events: repeatOps.skip(d.events, old!.id, day!) }), 'Supprimé pour cette fois'); reset() }
@@ -59,7 +60,7 @@ export function EventForm({ editing, onDone, date, preset }: { editing: string |
         ? { allDay: true, start: new Date(`${startDate}T00:00`).toISOString(), end: new Date(`${endDate}T23:59`).toISOString() }
         : { start: new Date(start).toISOString(), end: end ? new Date(end).toISOString() : undefined }),
       ...(note.trim() ? { note: note.trim() } : {}),
-      ...(old?.rdv ? { rdv: old.rdv } : {}),
+      ...(old?.rdv ? { rdv: old.rdv, rdvAt: old.rdvAt } : {}),
       ...(countdown && !repeat ? { countdown: true } : {}),
       ...(repeat ? { repeat, ...(until ? { repeatUntil: until } : {}), ...(old?.skip ? { skip: old.skip } : {}), ...(repeat === 'an' && old?.born ? { born: old.born } : {}) } : {}),
     }

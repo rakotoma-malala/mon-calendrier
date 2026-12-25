@@ -1,6 +1,7 @@
 // Météo de la ville choisie : relue au plus toutes les 30 min, seulement quand l'app est à l'écran.
 // Partagée par l'accueil, la radio et le parfum proposé ; la dernière lecture s'affiche dès l'ouverture.
 import { useEffect, useSyncExternalStore } from 'react'
+import { useReturn } from './clock'
 import { storage, useStore } from './store'
 import { readWeather, weatherAt, type Weather } from './weather'
 import type { City } from './types'
@@ -44,9 +45,9 @@ export function useWeather(): { city?: City; weather?: Weather; failed: boolean 
     const go = () => void refresh(city)
     go()
     const t = setInterval(go, 60e3)
-    document.addEventListener('visibilitychange', go)
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', go) }
+    return () => clearInterval(t)
   }, [city])
+  useReturn(() => { if (city) void refresh(city) })
   const key = city && keyOf(city)
   return { city, weather: key && state?.key === key && Date.now() - state.at < TOO_OLD ? weatherAt(state.w, state.at, new Date()) : undefined, failed: !!key && failed === key }
 }
