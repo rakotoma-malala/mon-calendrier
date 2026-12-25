@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { colorsOf, formOf, piece } from './art/garderobe'
 import { flacon, juice } from './art/flacon'
-import { enseigne } from './art/enseignes'
-import { signOf, signs, specialDays, tripOn } from './monthMarks'
-import { SECTIONS } from './sections'
+import { signOfDay, specialDays, tripOn } from './monthMarks'
 import { STORY, STORY_MAX, storyItems, storyShown } from './story'
 import { normalizeData } from './data'
 import { tints } from './wardrobe'
@@ -45,21 +43,22 @@ describe('story du jour', () => {
 })
 
 describe('calendrier en dessins', () => {
-  const it_ = (title: string, section: 'sorties' | 'travail' = 'sorties') => ({ title, section })
-  it('l’emoji écrit devant, sinon celui de la section', () => { expect([it_('🎂 Léa'), it_('🏋️‍♂️ Salle'), it_('Dîner'), it_('Point', 'travail'), it_('2 cafés')].map(signOf)).toEqual(['🎂', '🏋️‍♂️', '🙋', '💼', '🙋']) })
-  it('chacun une fois, trois au plus, puis « +n »', () => {
-    expect(signs([it_('a'), it_('b'), it_('🎂 c')])).toEqual({ shown: ['🙋', '🎂'], more: 0 })
-    expect(signs(['🎂', '🎬', '🍝', '💈', '🎉'].map((e) => it_(`${e} x`)))).toEqual({ shown: ['🎂', '🎬'], more: 3 })
+  const it_ = (title: string, section: 'sorties' | 'travail' | 'foot' = 'sorties') => ({ title, section, kind: 'perso' as const })
+  it('un seul objet par case, puis « +n » ; le match ou l’anniversaire du jour passe devant', () => {
+    expect(signOfDay([])).toBeUndefined()
+    expect(signOfDay([it_('Point', 'travail'), it_('Autre point', 'travail')])).toEqual({ object: 'travail', emoji: '💼', more: 0 })
+    expect(signOfDay([it_('Point', 'travail'), it_('PSG – OM', 'foot')], { kind: 'psg', title: 'PSG – OM' })).toEqual({ object: 'foot', emoji: '⚽', more: 1 })
+    expect(signOfDay([], { kind: 'fete', title: '' })?.object).toBe('perso')
   })
+  it('sans 3D : l’emoji écrit devant, sinon celui de la section', () => { expect([it_('🎂 Léa'), it_('🏋️‍♂️ Salle'), it_('Balade'), it_('2 cafés')].map((i) => signOfDay([i])!.emoji)).toEqual(['🎂', '🏋️‍♂️', '🙋', '🙋']) })
   it('jours de PSG, de course et d’anniversaire', () => {
     const m = specialDays([day, '2026-12-25', '2026-12-26', '2026-04-26'], [match({}), match({ title: 'Lyon – Lens', start: '2026-12-25T20:00' }), match({ section: 'moto', title: 'GP', start: '2026-12-26T14:00' }), match({ start: '2027-01-02T20:00' })])
     expect([...m].map(([k, s]) => [k, s.kind])).toEqual([[day, 'psg'], ['2026-12-26', 'gp'], ['2026-04-26', 'fete']])
   })
-  it('un voyage : premier, dernier jour, et sa couleur d’un bout à l’autre', () => {
+  it('un voyage : premier et dernier jour, et où on en est', () => {
     const trips = [{ id: 'a', from: '2026-12-29', to: '2027-01-02' }, { id: 'b', from: '2027-02-01', to: '2027-02-01' }] as Trip[]
     const l = ['2026-12-28', '2026-12-29', '2027-01-01', '2027-01-02', '2027-02-01'].map((d) => tripOn(d, trips))
     expect(l.map((x) => x && [x.n, x.first, x.last])).toEqual([undefined, [1, true, false], [4, false, false], [5, false, true], [1, true, true]])
-    expect(l[1]!.color === l[3]!.color && l[3]!.color !== l[4]!.color).toBe(true)
   })
 })
 
@@ -85,5 +84,4 @@ describe('dessins', () => {
     expect([tints('gris foncé'), tints('Chicago'), tints('multicolore'), tints('rouge et blanc')]).toEqual([['#54575d'], [], ['#f3cf2f', '#d42a32'], ['#d42a32', '#ffffff']])
     expect(piece(wear('Truc')).shapes.every((s) => !s.d?.includes('NaN') && s.fill)).toBe(true)
   })
-  it('une affiche par section', () => { expect(SECTIONS.filter((s) => enseigne(s.id).shapes.length < 2)).toEqual([]) })
 })

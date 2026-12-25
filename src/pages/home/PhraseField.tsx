@@ -18,13 +18,6 @@ const KINDS: [PhraseKind, string][] = [['perso', '🙋 Événement'], ['tache', 
 /** Plus rares : montrés quand la phrase en parle (avec ce avec quoi on les confondrait), ou derrière « Autre » */
 const MORE: [PhraseKind, string, PhraseKind][] = [['dette', '🤝 Dette', 'depense'], ['conge', '🌴 Congé', 'perso'], ['tt', '🏠 Télétravail', 'perso']]
 
-/** Le bouton « + » : seul en pleine largeur si le champ est masqué */
-export function AddButton({ wide }: { wide?: boolean }) {
-  const { create } = useItemEditor()
-  return wide ? <button type="button" className="add-wide primary" onClick={() => create('plus')}>+ Ajouter</button>
-    : <button type="button" className="primary add-plus" aria-label="Ajouter autre chose" onClick={() => create('plus')}><Icon name="plus" size={24} /></button>
-}
-
 export function PhraseField() {
   const { data, update } = useStore()
   const { create } = useItemEditor()
@@ -60,7 +53,6 @@ export function PhraseField() {
           <input value={text} onChange={(e) => { setText(e.target.value); if (!e.target.value.trim()) setForce(undefined) }} aria-label="Noter en une phrase" placeholder={`Ex. ${EXAMPLES[Number(day.slice(8)) % EXAMPLES.length]}`} enterKeyHint="done" autoComplete="off" />
           {text && <button type="button" className="phrase-x" aria-label="Effacer" onClick={clear}><Icon name="close" size={18} /></button>}
         </span>
-        <AddButton />
       </div>
       {p && (
         <div className="phrase-seen">

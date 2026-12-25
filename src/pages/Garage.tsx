@@ -1,15 +1,18 @@
-import { useRef, useState } from 'react'
+// Garage : la ville, un quartier par section ; la page d'une section ; la recherche, la livrée et la sauvegarde.
+import { useLayoutEffect, useRef, useState } from 'react'
 import { exportData, readImport, storage, useStore } from '../store'
-import { GROUPS, SECTIONS, sectionById, shownSections } from '../sections'
-import { tileOf, type Tile } from '../tiles'
+import { SECTIONS, sectionById, shownSections } from '../sections'
 import { useAgenda } from '../useAgenda'
-import { Empty, Header } from '../components'
-import { Rolling } from '../Rolling'
-import { Art } from '../art/Art'
-import { enseigne } from '../art/enseignes'
-import { paper } from '../color'
+import { Empty } from '../components'
 import { CarCard } from './garage/CarCard'
-import type { Section, SectionId } from '../types'
+import { City } from './garage/City'
+import { useScene } from '../decor/Decor'
+import { heroOf } from '../decor/hero'
+import { cityLots, lotOf } from '../decor/scene'
+import { Space } from '../decor/Space'
+import { useDataFile } from '../dataFile'
+import { useMinute } from '../clock'
+import type { SectionId, StatsFile } from '../types'
 import { dayLabel, keyToDate, today } from '../dates'
 import { useNav } from '../nav'
 import { useItemEditor } from '../ItemEditor'
@@ -59,9 +62,9 @@ function Results({ text }: { text: string }) {
         const s = sectionById(f.section)
         return (
           <li key={f.section + f.id}>
-            <button className="found" style={{ '--c': s.color } as React.CSSProperties} onClick={editor.tap({ ...f, start: f.date })}>
+            <button className="found" onClick={editor.tap({ ...f, start: f.date })}>
               <span>{f.title}</span>
-              <small className="muted">{[`${s.emoji} ${s.label}`, f.date && shortDate(f.date), f.detail].filter(Boolean).join(' · ')}</small>
+              <small className="muted">{[s.label, f.date && shortDate(f.date), f.detail].filter(Boolean).join(' · ')}</small>
             </button>
           </li>
         )
@@ -121,62 +124,68 @@ function Backup() {
   )
 }
 
-/** L'affiche a déjà son dessin : l'emoji du titre ferait doublon */
-const bare = (s: string) => s.replace(/^\p{Extended_Pictographic}\S*\s+/u, '')
-/** Un nombre court en très grand ; un titre long, ou un mot long, en plus petit pour ne pas le couper */
-const size = (s: string) => (/\d/.test(s) && s.length <= 9 ? ' num' : s.length > 24 || s.split(/[\s-]/).some((w) => w.length > 9) ? ' long' : '')
-
-export default function Garage() {
-  const { section, openSection, back } = useNav()
-  const [text, setText] = useState('')
-  const [edit, setEdit] = useState(false)
-  const { layout, set } = useLayout(), hidden = layout.sections
-  const { data } = useStore(), agenda = useAgenda()
-
-  if (section) return (
-    <div className="section-page" style={{ '--c': sectionById(section).color } as React.CSSProperties}>
-      {/* La case du Garage s'agrandit pour devenir ce haut de page (`morph`, nav.tsx) */}
-      <header className="hero" style={paper(sectionById(section).color)}>
-        <button type="button" className="round" aria-label="Retour" onClick={back}><Icon name="left" /></button>
-        <h1>{sectionById(section).label}</h1>
-        <Art of={enseigne(section)} />
+/** Une section : son objet sort de l'eau, son grand chiffre derrière, puis ce qu'elle contient */
+function SectionPage({ id, sub }: { id: SectionId; sub?: string }) {
+  const { back } = useNav()
+  const { data, sports } = useStore(), agenda = useAgenda(), { data: stats } = useDataFile<StatsFile>('stats.json')
+  useMinute()
+  const h = heroOf(id, { data, sports, agenda, now: new Date(), stats })
+  useScene({ kind: 'section', lot: lotOf(id), object: h.object, word: h.word })
+  // Arrivé par un raccourci (« Voir ses dépenses ») : tout de suite au contenu
+  const content = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => { if (sub) window.scrollTo(0, content.current!.getBoundingClientRect().top + window.scrollY - 70) }, [sub])
+  return (
+    <div className="section-page">
+      <header className="haut">
+        <button type="button" className="back" onClick={back}><Icon name="left" size={20} /> Garage</button>
+        <h1>{sectionById(id).label}</h1>
       </header>
-      <Page id={section} />
+      <Space word={h.word} />
+      <div className="ev"><h2>{h.title}</h2>{h.sub && <p>{h.sub}</p>}</div>
+      <div className="content" ref={content}><Page id={id} /></div>
     </div>
   )
-  const now = new Date()
-  /** Ce qui s'y passe en ce moment (`tileOf`), ou affichée / masquée pendant le choix */
-  const tile = (s: Section) => {
-    const off = hidden.includes(s.id), t: Tile = edit ? { main: off ? 'Masquée' : 'Affichée', empty: off } : tileOf(s.id, { data, agenda, now })
-    return (
-      <button type="button" key={s.id} data-tile={s.id} className={`tile${edit && off ? ' off' : ''}`} aria-pressed={edit ? !off : undefined} style={paper(s.color)}
-        onClick={() => (edit ? set({ sections: flip(hidden, s.id) }) : openSection(s.id))}>
-        <Art of={enseigne(s.id)} />
-        <span className="tile-head">{s.label}</span>
-        <span className={`tile-main${t.empty ? ' none' : size(t.main)}`}><Rolling>{bare(t.main)}</Rolling></span>
-        {t.small && <small>{t.small}</small>}
-        {t.progress !== undefined && <span className="bar"><i style={{ width: `${t.progress * 100}%` }} /></span>}
-      </button>
-    )
-  }
+}
+
+export default function Garage() {
+  const { section, sub } = useNav()
+  return section ? <SectionPage key={section} id={section} sub={sub} /> : <Overview />
+}
+
+function Overview() {
+  const { openSection } = useNav()
+  const [text, setText] = useState('')
+  const [edit, setEdit] = useState(false)
+  const { layout, set } = useLayout(), hidden = layout.sections, shown = shownSections(layout)
+  const looking = text.trim().length > 1
+  useScene(looking ? { kind: 'ciel' } : { kind: 'ville', lots: cityLots(shown.map((s) => s.id)) })
   return (
     <>
-      <Header title="Garage" />
-      {!text && <CarCard />}
-      <input className="search" type="search" value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="search" aria-label="Chercher partout" placeholder="🔎 Chercher partout" />
-      {text.trim().length > 1 ? <Results text={text} /> : (
+      <header className="top haut">
+        <h1>Garage</h1>
+        <input className="search" type="search" value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="search" aria-label="Chercher partout" placeholder="Chercher partout" />
+      </header>
+      {looking ? <div className="haut"><Results text={text} /></div> : (
         <>
-          {GROUPS.map(([group, label]) => {
-            const list = (edit ? SECTIONS : shownSections(layout)).filter((s) => s.group === group)
-            return list.length > 0 && <section key={group}><h2 className="day">{label}</h2><div className="tiles">{list.map((s) => tile(s))}</div></section>
-          })}
-          {edit && <p className="muted">Touche une section pour la masquer ou la remettre. Rien n’est effacé : ce qu’elle contient reste dans le calendrier et la recherche.</p>}
-          {!edit && hidden.length > 0 && (
-            <details className="card"><summary className="muted">Sections masquées ({hidden.length})</summary>
-              <div className="chips">{SECTIONS.filter((s) => hidden.includes(s.id)).map((s) => <button key={s.id} onClick={() => openSection(s.id)}>{s.emoji} {s.label}</button>)}</div>
-            </details>
+          <City sections={shown} />
+          <CarCard />
+          {edit ? (
+            <section>
+              <h2 className="day">Choisir ce qui s’affiche ici</h2>
+              <p className="muted">Touche une section pour la masquer ou la remettre. Rien n’est effacé : ce qu’elle contient reste dans le calendrier et la recherche.</p>
+              <ul className="tasks">{SECTIONS.map((s) => <li key={s.id}><label className="check grow"><input type="checkbox" checked={!hidden.includes(s.id)} onChange={() => set({ sections: flip(hidden, s.id) })} /> {s.label}</label></li>)}</ul>
+              <button className="add-wide primary" onClick={() => setEdit(false)}>Terminé</button>
+            </section>
+          ) : (
+            <>
+              {hidden.length > 0 && (
+                <details className="card"><summary className="muted">Sections masquées ({hidden.length})</summary>
+                  <div className="chips">{SECTIONS.filter((s) => hidden.includes(s.id)).map((s) => <button key={s.id} onClick={() => openSection(s.id)}>{s.label}</button>)}</div>
+                </details>
+              )}
+              <button className="link customize" onClick={() => setEdit(true)}><Icon name="gear" size={18} /> Choisir ce qui s’affiche ici</button>
+            </>
           )}
-          <button className={edit ? 'add-wide primary' : 'link customize'} onClick={() => setEdit(!edit)}>{edit ? 'Terminé' : <><Icon name="gear" size={18} /> Choisir ce qui s’affiche ici</>}</button>
           <Backup />
         </>
       )}

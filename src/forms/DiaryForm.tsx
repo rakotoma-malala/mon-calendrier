@@ -9,7 +9,7 @@ import { Nudge } from '../pages/home/Nudge'
 /** Accueil, le soir (`homeCards`) : une ligne, et la carte s'en va */
 export function DiaryCard() {
   const { create } = useItemEditor()
-  return <Nudge icon="📝" title="Ta journée en un mot" detail="Tu le retrouveras dans un an" onClick={() => create('mot')} />
+  return <Nudge title="Ta journée en un mot" detail="Tu le retrouveras dans un an" onClick={() => create('mot')} />
 }
 
 export function DiaryForm({ day: given, onDone }: { day?: string; onDone: () => void }) {

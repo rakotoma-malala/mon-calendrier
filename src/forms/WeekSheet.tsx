@@ -68,5 +68,5 @@ export function WeekCard() {
   const w = useWeek()
   const { create } = useItemEditor()
   const parts = [w.plans && `${w.plans} rendez-vous ou tâche${s(w.plans)}`, w.matches && `${w.matches} match${s(w.matches)}`, w.out && `${euros0(w.out)} qui tombent`, w.prep.length && `${w.prep.length} chose${s(w.prep.length)} à préparer`].filter(Boolean)
-  return <Nudge icon="🗓️" title="Ta semaine sur une page" detail={parts.length ? parts.join(', ') : 'Elle est vide, profite'} onClick={() => create('semaine')} />
+  return <Nudge title="Ta semaine sur une page" detail={parts.length ? parts.join(', ') : 'Elle est vide, profite'} onClick={() => create('semaine')} />
 }

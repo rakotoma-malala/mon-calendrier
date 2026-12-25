@@ -140,5 +140,5 @@ export function PollWaiting({ p }: { p: Poll }) {
   const n = view?.votes.length ?? 0
   if (!n) return null
   const best = pollCount(p.slots, view!.votes).filter((r) => r.best)
-  return <Nudge icon="🗳️" title={p.title} detail={`${n} réponse${s(n)}${best.length === 1 ? `, ${slotLabel(best[0].slot).day} en tête` : ''}`} onClick={() => create('sondage')} />
+  return <Nudge title={p.title} detail={`${n} réponse${s(n)}${best.length === 1 ? `, ${slotLabel(best[0].slot).day} en tête` : ''}`} onClick={() => create('sondage')} />
 }

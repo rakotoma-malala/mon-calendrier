@@ -1,59 +1,58 @@
-// Onglet Journée : quatorze jours à choisir, et le jour choisi heure par heure. Toucher une heure vide y ajoute quelque chose.
+// Onglet Journée : quatorze jours à choisir, et le jour choisi en lignes hautes comme leur durée. Toucher une heure libre y ajoute quelque chose.
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ItemTitle } from '../ItemTitle'
 import { useAgenda } from '../useAgenda'
 import { useItemEditor } from '../ItemEditor'
-import { sectionById } from '../sections'
 import { addDays, dayKey } from '../dates'
 import { Icon } from '../icons'
 import { useMinute } from '../clock'
-import { firstHour, JOURNEE, layoutDay } from '../dayLayout'
+import { dayRows, hourAt, hourLabel, hourOf, marks, type DayRow } from '../dayLayout'
+import { detailOf, type AgendaItem } from '../agenda'
+import { shownTitle } from '../sections'
+import { useScene } from '../decor/Decor'
 import { at, time } from './home/shared'
 import { CineGroup } from './home/CineGroup'
 import { Row } from './home/Row'
 import { TTToggle } from './home/TTToggle'
 import { SportsDown } from '../SportsDown'
 
-const { end: END, hour: HOUR } = JOURNEE
 const DAYS = 14
-const hourOf = (d: Date) => d.getHours() + d.getMinutes() / 60
 const titleOf = (n: number, d: Date) => (n === 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' }))
+/** Le détail d'une ligne qui dit déjà quand elle commence */
+const tail = (i: AgendaItem) => [i.end && !i.bits?.until && `jusqu’à ${time(new Date(i.end))}`, i.bits ? detailOf(i.bits, ['when']) : i.detail].filter(Boolean).join(' · ')
+type Timed = { item: AgendaItem; start: Date; end?: Date }
 
 export default function Journee() {
   const agenda = useAgenda()
   const { create } = useItemEditor()
   useMinute()
+  useScene({ kind: 'ciel' })
   const [sel, setSel] = useState(0)
   const now = new Date(), days = Array.from({ length: DAYS }, (_, i) => addDays(now, i))
   const day = days[sel], key = dayKey(day)
   const { presence, events, cinema, allDay } = agenda.day(key)
-  const dated = (l: typeof events) => l.map((item) => ({ id: item.id, item, start: at(item), end: item.end ? new Date(item.end) : undefined }))
-  const items = dated(events), work = dated(presence)
-  const START = firstHour([...items, ...work], sel === 0 ? now : undefined)
-  // Journée de travail : une plage de fond sur toute sa durée (9h–18h), les autres éléments par-dessus
-  const layout = layoutDay(work, items, { ...JOURNEE, start: START })
-  const head = useRef<HTMLDivElement>(null), rail = useRef<HTMLDivElement>(null)
+  const dated = (l: typeof events) => l.map((item): Timed => ({ item, start: at(item), end: item.end ? new Date(item.end) : undefined }))
+  const rows = dayRows(dated([...presence, ...events]), sel === 0 ? now : undefined), hour = hourOf(now)
+  const here = (r: DayRow<Timed>) => sel === 0 && hour >= r.from && hour < r.to
+  const head = useRef<HTMLDivElement>(null), current = useRef<HTMLLIElement>(null)
 
-  // Ouvre sur ce qui compte : l'heure actuelle (aujourd'hui) ou le 1er événement. Déjà à l'écran : rien ne bouge.
+  // Ouvre sur maintenant ; déjà à l'écran : rien ne bouge
   useLayoutEffect(() => {
-    if (!rail.current || !head.current) return
-    const target = sel === 0 ? hourOf(new Date()) : items.length ? Math.min(...items.map((i) => hourOf(i.start))) : START
-    const y = rail.current.getBoundingClientRect().top + window.scrollY + (target - START) * HOUR
-    window.scrollTo({ top: y < window.innerHeight * .6 ? 0 : y - HOUR - head.current.offsetHeight })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const y = current.current ? current.current.getBoundingClientRect().top + window.scrollY : 0
+    window.scrollTo({ top: y < window.innerHeight * .6 ? 0 : y - 60 - head.current!.offsetHeight })
   }, [sel])
 
-  /** Toucher une heure vide : un événement perso à cette heure, à la demi-heure près */
-  const add = (e: React.MouseEvent) => {
-    if ((e.target as Element).closest('.jr-block')) return
-    const h = Math.min(END - .5, START + Math.floor(((e.clientY - rail.current!.getBoundingClientRect().top) / HOUR) * 2) / 2)
-    create('perso', key, { time: `${String(Math.floor(h)).padStart(2, '0')}:${h % 1 ? '30' : '00'}` })
+  /** Toucher du temps libre : un événement perso à cette heure, à la demi-heure près */
+  const add = (r: DayRow<Timed>) => (e: React.MouseEvent) => {
+    const b = e.currentTarget.getBoundingClientRect()
+    create('perso', key, { time: hourAt(r, e.detail ? (e.clientY - b.top) / b.height : 0) })
   }
+  const line = (r: DayRow<Timed>) => <span className="jr-now" style={{ top: `max(${r.item ? 40 : 6}px, ${((hour - r.from) / (r.to - r.from)) * 100}%)` }} aria-hidden="true" />
 
   return (
-    <div className="jr">
+    <div className="jr haut">
       <div className="jr-head" ref={head}>
-        <div className="jr-top">
+        <div className="top">
           <h1>{titleOf(sel, day)}</h1>
           {sel === 0 && <button type="button" className="round" aria-label="Ta story du jour" onClick={() => create('story')}><Icon name="camera" /></button>}
           <button type="button" className="round" aria-label="Ajouter ce jour-là" onClick={() => create('plus', key)}><Icon name="plus" /></button>
@@ -65,7 +64,7 @@ export default function Journee() {
               <button type="button" key={k} className={`jr-day${i === sel ? ' on' : ''}`} aria-pressed={i === sel} onClick={() => setSel(i)}>
                 <small>{d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</small>
                 <strong>{d.getDate()}</strong>
-                <span className="jr-dots">{dots.map((s) => <i key={s} style={{ background: sectionById(s).color }} />)}</span>
+                <span className="jr-dots">{dots.map((s) => <i key={s} />)}</span>
               </button>
             )
           })}
@@ -79,25 +78,31 @@ export default function Journee() {
           <CineGroup items={cinema} render={(it) => <Row key={it.id} item={it} />} />
         </div>
       )}
-      {!items.length && <p className="jr-free">{presence.length ? 'Rien d’autre que le travail.' : allDay.length ? 'Aucune heure prise.' : 'Journée libre.'} Touche une heure pour ajouter quelque chose.</p>}
-      {/* Au clavier et avec VoiceOver, le bouton « + » du haut fait la même chose */}
-      <div ref={rail} className="jr-rail" style={{ height: layout.height }} onClick={add}>
-        {Array.from({ length: END - START }, (_, h) => (
-          <span key={h} className="jr-hour" style={{ top: h * HOUR }}>{String(START + h).padStart(2, '0')}:00</span>
-        ))}
-        {layout.bands.map(({ item: { item: b }, top, height }) => (
-          <div key={b.id} className="jr-band" style={{ top, height, '--c': sectionById(b.section).color } as React.CSSProperties}>
-            <small>{b.title} · {b.detail}</small>
-          </div>
-        ))}
-        {layout.blocks.map(({ item: { item: it, start }, top, height, col, cols }) => (
-          <div key={it.id} className="jr-block taps" style={{ top, height, left: `calc(8px + (100% - 8px) * ${col} / ${cols})`, width: `calc((100% - 8px) / ${cols} - ${cols > 1 ? 4 : 0}px)`, '--c': sectionById(it.section).color } as React.CSSProperties}>
-            <strong><ItemTitle item={it} emoji /></strong>
-            <small>{[!(it.bits?.until || it.bits?.when) && time(start), it.detail].filter(Boolean).join(' · ')}</small>
-          </div>
-        ))}
-        {sel === 0 && <span className="jr-now" style={{ top: (hourOf(now) - START) * HOUR }} />}
-      </div>
+      {!events.length && <p className="jr-free">{presence.length ? 'Rien d’autre que le travail.' : allDay.length ? 'Aucune heure prise.' : 'Journée libre.'} Touche une heure pour ajouter quelque chose.</p>}
+      <ol className="jr-list">
+        {rows.map((r) => {
+          const it = r.item?.item, on = here(r), style = { '--t': `${Math.round((r.to - r.from) * 60)}` } as React.CSSProperties
+          return it && it.kind !== 'presence' ? (
+            <li key={it.id} ref={on ? current : undefined} className={`jr-row taps${on ? ' on' : ''}`} style={style}>
+              <time>{hourLabel(r.from)}</time>
+              <span className="jr-what">
+                <strong><ItemTitle item={it} /></strong>
+                {tail(it) && <small>{tail(it)}</small>}
+              </span>
+            </li>
+          ) : (
+            <li key={`${r.from}`} ref={on ? current : undefined} className={`jr-row${it ? '' : ' jr-gap'}${on ? ' on' : ''}`} style={style}>
+              {it && <time>{hourLabel(r.from)}</time>}
+              <button type="button" className="jr-add" onClick={add(r)}>
+                {it ? <><strong>{shownTitle(it)}</strong><small>{tail(it)}</small></> : r.over ? `${shownTitle(r.over.item)} jusqu’à ${hourLabel(r.to)}` : `Libre jusqu’à ${hourLabel(r.to)}`}
+                <span className="lu">, ajouter quelque chose</span>
+              </button>
+              {!it && marks(r).filter((h) => !on || Math.abs(h - hour) > .5).map((h) => <span key={h} className="jr-hour" style={{ top: `${((h - r.from) / (r.to - r.from)) * 100}%` }} aria-hidden="true">{hourLabel(h)}</span>)}
+              {on && line(r)}
+            </li>
+          )
+        })}
+      </ol>
     </div>
   )
 }

@@ -1,14 +1,16 @@
-// Panneau de stand : la prochaine chose à faire et le temps qu'il reste, comme montré aux pilotes au muret.
+// La prochaine chose à faire : son objet en chrome sur l'eau, et le temps qu'il reste en très grand.
 // Avec un temps de trajet, il compte jusqu'à l'heure de partir (`nextMove`).
 import { useAgenda } from '../../useAgenda'
-import { sectionById } from '../../sections'
 import { useMinute } from '../../clock'
 import { useItemEditor } from '../../ItemEditor'
 import { pressable } from '../../components'
-import { Rolling } from '../../Rolling'
+import { useScene } from '../../decor/Decor'
+import { bare } from '../../sections'
+import { objectOf, type Scene } from '../../decor/scene'
+import { Space } from '../../decor/Space'
 import { detailOf, type AgendaItem } from '../../agenda'
 import { leavingSoon, nextMove, travelLabel, type Next } from '../../travel'
-import { at, countdown, dayName, sameDay, time } from './shared'
+import { at, dayName, sameDay, time } from './shared'
 
 /**
  * Ce que montre le panneau (`undefined` : rien à l'horizon ; `null` : pas de panneau).
@@ -24,27 +26,30 @@ export function useNextUp(second: boolean): Next<AgendaItem> | null | undefined 
   return next
 }
 
+const EMPTY: Scene = { kind: 'objet', object: 'goutte' }
+/** L'objet de la prochaine chose, et le temps qu'il reste en très grand derrière */
+function sceneOf({ item, leave, at: until }: Next<AgendaItem>, now: Date): Scene & { kind: 'objet' } {
+  return { kind: 'objet', object: objectOf(item), word: leave && until <= now ? 'Go' : { until: until.getTime() } }
+}
+
 export function NextUp({ next }: { next: ReturnType<typeof useNextUp> }) {
   const { tap } = useItemEditor()
   useMinute()
-  const now = new Date()
+  const now = new Date(), scene = next && sceneOf(next, now)
+  useScene(next === null ? undefined : scene ?? EMPTY)
   if (next === null) return null
-  if (!next) return (
-    <section className="board"><div className="board-in"><div className="board-text"><strong>Rien à l’horizon</strong><small>La piste est libre. Ajoute quelque chose juste en dessous.</small></div></div></section>
-  )
-  const { item, leave } = next, s = sectionById(item.section), d = at(item), late = leave && next.at <= now
+  if (!next || !scene) return <><Space /><section className="ev"><h2>Rien à l’horizon</h2><p>La piste est libre. Ajoute quelque chose juste en dessous.</p></section></>
+  const { item, leave } = next, d = at(item), late = leave && next.at <= now
   const open = tap(item)!, detail = detailOf(item.bits, ['leave'])
   return (
-    <section className={`board${late ? ' go' : ''}`} style={{ '--c': s.color } as React.CSSProperties} onClick={open} {...pressable(open)}>
-      <div className="board-in">
-        <div className="board-text">
-          <span className="board-kicker">{s.emoji} {sameDay(d, now) ? 'Aujourd’hui' : dayName(d)} à {time(d)}</span>
-          <strong>{item.title}</strong>
-          {item.travel && <span className="board-go">🚗 {late ? 'C’est l’heure de partir' : leave ? `Pars à ${time(next.at)}` : 'En route'} <small>({travelLabel(item.travel)} de trajet)</small></span>}
-          {detail && <small>{detail}</small>}
-        </div>
-        <b className="board-time">{late ? 'Go' : <Rolling>{countdown(next.at, now)}</Rolling>}{leave && !late && <small>avant de partir</small>}</b>
-      </div>
-    </section>
+    <>
+      <Space word={scene.word} />
+      <section className="ev" onClick={open} {...pressable(open)}>
+        {leave && !late && <p>avant de partir</p>}
+        <h2>{bare(item.title)}</h2>
+        <p>{[`${sameDay(d, now) ? 'Aujourd’hui' : dayName(d)} à ${time(d)}`, detail].filter(Boolean).join(' · ')}</p>
+        {item.travel && <p className="ev-go">{late ? 'C’est l’heure de partir' : leave ? `Pars à ${time(next.at)}` : 'En route'} ({travelLabel(item.travel)} de trajet)</p>}
+      </section>
+    </>
   )
 }

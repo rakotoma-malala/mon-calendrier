@@ -5,6 +5,8 @@ import { useStore } from '../../store'
 import { useNav } from '../../nav'
 import { pressable } from '../../components'
 import { Rain } from '../../Rain'
+import { useScene } from '../../decor/Decor'
+import { Space } from '../../decor/Space'
 import { spoilOps } from '../../spoil'
 import type { LiveMatch, LiveRace } from '../../espn'
 import type { SportEvent } from '../../types'
@@ -13,26 +15,30 @@ const KIND: Record<LiveMatch['facts'][number]['kind'], string> = { but: '⚽', p
 const NOTE: Record<LiveMatch['facts'][number]['kind'], string> = { but: '', pen: ' (pen.)', csc: ' (c.s.c.)', rouge: '' }
 const SHOWN = 10
 
-export function LiveBoard({ event }: { event: SportEvent }) {
+/** `hero` : le direct tient tout le haut de l'accueil, le score en très grand (jamais avant que tu l'aies demandé, en mode sans spoil) */
+export function LiveBoard({ event, hero }: { event: SportEvent; hero?: boolean }) {
   const { secret, match, race, error } = useLive(event)
   const { update } = useStore()
   const { openSection } = useNav()
-  if (secret) return (
+  const known = !secret && (match && (match.state === 'in' || match.state === 'post') ? `${match.home.score}–${match.away.score}` : race?.state === 'in' || race?.state === 'post' ? race.rows[0]?.short : undefined) || undefined
+  useScene(hero ? { kind: 'objet', object: event.section, word: known } : undefined)
+  const space = hero && <Space word={known} />
+  if (secret) return <>{space}
     <section className={`board live hush ${event.section}`}>
       <div className="live-in">
-        <p className="board-kicker">🙈 Sans spoil<span>{event.competition}</span></p>
+        <p className="board-kicker">Sans spoil<span>{event.competition}</span></p>
         <strong className="live-title">{event.title}</strong>
         <p className="hush-line"><span>C’est commencé, et je ne dis rien.</span><button type="button" onClick={() => update((d) => spoilOps.reveal(d, [event.id]))}>Voir quand même</button></p>
       </div>
     </section>
-  )
+  </>
   const live = match ?? race
-  if (live?.state === 'pre') return null
+  if (live?.state === 'pre' && !hero) return null
   const on = live?.state === 'in', open = () => openSection(event.section)
   const status = match ? (on ? ['En direct', match.clock].filter(Boolean).join(' · ') : match.clock)
     : race ? (on ? ['En direct', race.lap && `tour ${race.lap}`].filter(Boolean).join(' · ') : race.state === 'off' ? 'Reporté' : 'Arrivée')
     : event.section === 'foot' ? 'Coup d’envoi donné' : 'Feux éteints'
-  return (
+  return <>{space}
     <section className={`board live ${event.section}`} onClick={open} {...pressable(open)}>
       {match && <Goals match={match} />}
       <div className="live-in">
@@ -42,7 +48,7 @@ export function LiveBoard({ event }: { event: SportEvent }) {
         {error && <p className="live-error">{live ? 'Peut-être en retard : pas de réponse d’ESPN.' : 'Direct indisponible pour l’instant, nouvel essai dans 30 s.'}</p>}
       </div>
     </section>
-  )
+  </>
 }
 
 /** Pluie de ballons : seulement un but marqué pendant qu'on regarde, pas ceux d'avant l'ouverture */

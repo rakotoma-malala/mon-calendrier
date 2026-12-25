@@ -17,7 +17,7 @@ export function LiveryPick({ onDone }: { onDone: () => void }) {
           </button>
         ))}
       </div>
-      <p className="muted">Elle change les boutons, le panneau du haut et tes affiches à partager. Ton lien, lui, garde ses couleurs.</p>
+      <p className="muted">Elle change ta voiture et tes affiches à partager. Ton lien, lui, garde ses couleurs.</p>
       <button type="button" className="primary" onClick={onDone}>Terminé</button>
     </div>
   )

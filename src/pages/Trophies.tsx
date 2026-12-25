@@ -62,7 +62,7 @@ export function TrophyCard({ won: l }: { won: Trophy[] }) {
   const see = () => { update((d) => ({ ...d, trophies: Object.fromEntries(Object.entries(d.trophies).map(([k, x]) => [k, { ...x, seen: true }])) })); go('recap', 'trophees') }
   return (
     <>
-      <Nudge ref={card} icon={l[0].icon} title={l.length > 1 ? `${l.length} trophées débloqués` : l[0].name} onClick={see}
+      <Nudge ref={card} title={l.length > 1 ? `${l.length} trophées débloqués` : l[0].name} onClick={see}
         detail={l.length > 1 ? l.slice(0, 3).map((t) => t.name).join(', ') + (l.length > 3 ? '…' : '') : `Trophée débloqué · ${l[0].what}`} />
       {rain && <Rain emoji="🏆" />}
     </>

@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import type { AgendaItem } from './agenda'
-import { sectionById, titled } from './sections'
 import { timeLabel } from './dates'
 import { parseAmount } from './budget/logic'
 import { Icon } from './icons'
+import { shownTitle } from './sections'
 
 /** Carte touchable : aussi utilisable au clavier et par VoiceOver */
 export const pressable = (act: () => void) => ({
@@ -23,27 +23,15 @@ export const Check = ({ done, toggle, label }: { done: boolean; toggle: () => vo
 
 /** `dated` : liste qui mélange plusieurs jours (la date s'ajoute à l'heure) ; `score` : résultat, en grand à droite */
 export function ItemRow({ item, onClick, check, dated, score }: { item: AgendaItem; dated?: boolean; score?: string; onClick?: () => void; check?: { done: boolean; toggle: () => void } }) {
-  const s = sectionById(item.section)
   return (
-    <li className={`item${check?.done ? ' done' : ''}`} style={{ '--c': s.color } as React.CSSProperties}>
+    <li className={`item${check?.done ? ' done' : ''}`}>
       <span className={`item-time${dated ? ' dated' : ''}`}>{dated && <b>{new Date(item.start).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</b>}{item.allDay ? (item.kind === 'budget' ? '€' : 'Jour') : timeLabel(item.start)}</span>
       <span className="item-body">
-        <span className="item-title">{check && <Check {...check} />}<Tap act={onClick}>{check ? item.title : titled(item)}</Tap></span>
+        <span className="item-title">{check && <Check {...check} />}<Tap act={onClick}>{shownTitle(item)}</Tap></span>
         {item.detail && <span className="item-detail">{item.detail}</span>}
       </span>
       {score && <b className="score">{score}</b>}
     </li>
-  )
-}
-
-export function Header({ title, icon, back, action }: { title: string; icon?: string; back?: () => void; action?: ReactNode }) {
-  return (
-    <header className="header">
-      {back && <button className="round" aria-label="Retour" onClick={back}><Icon name="left" /></button>}
-      {icon && <span className="header-icon" aria-hidden="true">{icon}</span>}
-      <h1>{title}</h1>
-      {action && <span className="header-action">{action}</span>}
-    </header>
   )
 }
 

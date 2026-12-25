@@ -1,3 +1,4 @@
+import type { ItemKind } from './agenda'
 import type { Layout, Section, SectionId } from './types'
 
 // Pour ajouter une section plus tard (ex. « Mes hobbies ») : l'ajouter ici et dans SectionId.
@@ -18,11 +19,13 @@ export const SECTIONS: Section[] = [
   { id: 'lieux', group: 'quotidien', label: 'Restos et lieux', emoji: '🍽️', color: '#ad7f58' },
 ]
 
-/** Les rayons du Garage, dans l'ordre */
-export const GROUPS: [Section['group'], string][] = [['quotidien', 'Quotidien'], ['sport', 'Sport'], ['loisirs', 'Loisirs']]
-
 /** Celles que tu n'as pas masquées (Garage) */
 export const shownSections = (layout?: Layout) => SECTIONS.filter((s) => !layout?.sections.includes(s.id))
+
+/** Sans l'emoji écrit devant */
+export const bare = (title: string) => title.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\p{Emoji_Modifier}]+\s*/u, '') || title
+/** Titre à l'écran : sans l'emoji que l'app met devant (travail, réunion, papier) ; celui que tu as tapé reste */
+export const shownTitle = (i: { title: string; kind: ItemKind }) => (i.kind === 'perso' || i.kind === 'tache' ? i.title : bare(i.title))
 
 /** Titre d'une ligne avec un emoji devant : le sien, sinon celui de sa section */
 export const titled = (i: { title: string; section: SectionId }) => (/^\p{Extended_Pictographic}/u.test(i.title) ? i.title : `${sectionById(i.section).emoji} ${i.title}`)

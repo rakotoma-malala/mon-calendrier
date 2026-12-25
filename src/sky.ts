@@ -2,7 +2,7 @@
 // Le ciel de l'accueil : moment du jour (lever et coucher du soleil calculés ici, sans rien demander à personne)
 // et temps qu'il fait. Règles pures, testées (chaque ciel garde un texte lisible) ; dessin : `src/pages/home/Sky.tsx`.
 // ---------------------------------------------------------------------------
-import { INK, mix, PAPER } from './color'
+import { INK, PAPER } from './color'
 import { addDays, dayKey } from './dates'
 
 export type Phase = 'nuit' | 'aube' | 'jour' | 'soir'
@@ -47,15 +47,13 @@ export const SKIES: Record<Phase, Record<Air, Stops>> = {
   soir: { clair: ['#46296b', '#a93a6b', '#ff9d5c'], gris: ['#4d4260', '#755a6e', '#c9a79b'], pluie: ['#3f3f59', '#5a5772', '#8f8799'], neige: ['#4f4b6e', '#665f83', '#a79fb8'], orage: ['#2a2740', '#4a4060', '#7c6880'] },
   nuit: { clair: ['#070b22', '#161f4d', '#323c7a'], gris: ['#12172a', '#232b42', '#3a435c'], pluie: ['#0d1424', '#1c273b', '#334155'], neige: ['#18203a', '#2c3757', '#4d5a7c'], orage: ['#0a0c18', '#1b1d33', '#3a355c'] },
 }
-export interface Look { stops: Stops; ink: string; /** Fond des bulles posées sur le ciel */ glass: string }
+export interface Look { stops: Stops; ink: string }
+/** Fond des bulles posées sur le ciel d'une image */
 export const GLASS = { dark: ['#080c1e', 0.54], light: ['#ffffff', 0.62] } as const
-const glass = ([c, a]: readonly [string, number]) => `color-mix(in srgb, ${c} ${a * 100}%, transparent)`
-/** Le texte est en encre sur un ciel clair, en blanc sinon. En mode sombre, un ciel clair s'assombrit au lieu d'éblouir */
-export function lookOf(phase: Phase, air: Air, dark = false): Look {
-  const stops = SKIES[phase][air], pale = (phase === 'aube' || phase === 'jour') && air !== 'orage'
-  if (!pale) return { stops, ink: PAPER, glass: glass(GLASS.dark) }
-  return dark ? { stops: stops.map((c) => mix(c, '#0b0f1f', 0.64)) as Stops, ink: PAPER, glass: glass(GLASS.dark) } : { stops, ink: INK, glass: glass(GLASS.light) }
-}
+/** Le texte est en encre sur un ciel clair, en blanc sinon */
+export const lookOf = (phase: Phase, air: Air): Look => ({ stops: SKIES[phase][air], ink: (phase === 'aube' || phase === 'jour') && air !== 'orage' ? INK : PAPER })
+/** Le ciel d'une image à partager : moment du jour, hauteur de l'astre, temps qu'il fait */
+export const skyOf = (now: Date, place?: { lat: number; lon: number }, code?: number) => ({ ...momentOf(now, place), air: airOf(code) })
 
 /** Phase de la lune : 0 = nouvelle, 0,5 = pleine */
 export const moonPhase = (d: Date) => { const p = ((d.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 86400e3 / 29.530588) % 1; return p < 0 ? p + 1 : p }

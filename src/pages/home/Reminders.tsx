@@ -15,9 +15,9 @@ export function Reminders({ list }: { list: Reminder[] }) {
   const { openSection } = useNav()
   const day = useToday(), [first] = list
   const done = (id: string) => { const c = data.chores.find((x) => x.id === id); if (c) choreDone(c, day) }
-  if (list.length === 1 && first.kind !== 'refaire') return <Nudge icon={split(first.title).icon} title={split(first.title).name} detail={first.detail} late={first.late} onClick={() => openSection('pense', first.kind)} />
+  if (list.length === 1 && first.kind !== 'refaire') return <Nudge title={split(first.title).name} detail={first.detail} late={first.late} onClick={() => openSection('pense', first.kind)} />
   return (
-    <Nudge icon="🗒️" title={list.length > 1 ? `${list.length} choses à ne pas oublier` : 'À ne pas oublier'} detail={list.map((r) => split(r.title).name).join(', ')}>
+    <Nudge title={list.length > 1 ? `${list.length} choses à ne pas oublier` : 'À ne pas oublier'} detail={list.map((r) => split(r.title).name).join(', ')}>
       <ul className="tasks">
         {list.map((r) => (
           <li key={r.kind + r.id}>

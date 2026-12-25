@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { contrast, mix, posterOf } from './color'
+import { contrast, mix } from './color'
 import { LIVERIES, LIVERY_KEYS, liveryOf, liveryVars } from './livery'
-import { SECTIONS } from './sections'
 import { airOf, GLASS, lookOf, momentOf, moonPhase, SKIES, sunTimes, type Air, type Phase } from './sky'
 
 const hm = (d?: Date) => d?.toISOString().slice(11, 16)
@@ -25,18 +24,18 @@ describe('le ciel', () => {
     expect(l[0] > 0 && l[3] < 1 && way('2026-12-21T12:50') > 0.45 && way('2026-12-21T12:50') < 0.55).toBe(true)
   })
   it('code météo → ciel ; sans météo, dégagé', () => { expect([undefined, 0, 3, 45, 61, 73, 81, 86, 95].map(airOf)).toEqual(['clair', 'clair', 'gris', 'gris', 'pluie', 'neige', 'pluie', 'neige', 'orage']) })
-  it('le texte se lit sur tous les ciels, en clair et en sombre, même un peu transparent', () => {
-    const bad = (Object.keys(SKIES) as Phase[]).flatMap((p) => (Object.keys(SKIES[p]) as Air[]).flatMap((a) => [false, true].flatMap((dark) => {
-      const { stops, ink } = lookOf(p, a, dark)
-      return [0, 0.5, 1].map((t) => mix(stops[0], stops[1], t)).filter((bg) => contrast(mix(bg, ink, 0.88), bg) < 4.5).map((bg) => `${p} ${a} ${dark} ${bg} ${contrast(mix(bg, ink, 0.88), bg).toFixed(2)}`)
-    })))
+  it('le texte se lit sur le ciel de toutes les images', () => {
+    const bad = (Object.keys(SKIES) as Phase[]).flatMap((p) => (Object.keys(SKIES[p]) as Air[]).flatMap((a) => {
+      const { stops, ink } = lookOf(p, a)
+      return [0, 0.5, 1].map((t) => mix(stops[0], stops[1], t)).filter((bg) => contrast(mix(bg, ink, 0.88), bg) < 4.5).map((bg) => `${p} ${a} ${bg}`)
+    }))
     expect(bad).toEqual([])
   })
-  it('les bulles (météo, radio) se lisent sur tout le ciel, nuages compris', () => {
-    const bad = (Object.keys(SKIES) as Phase[]).flatMap((p) => (Object.keys(SKIES[p]) as Air[]).flatMap((a) => [false, true].flatMap((dark) => {
-      const { stops, ink } = lookOf(p, a, dark), [g, part] = ink === '#ffffff' ? GLASS.dark : GLASS.light
-      return stops.flatMap((s) => [s, mix(s, '#ffffff', 0.1)]).map((s) => contrast(mix(s, g, part), ink)).filter((c) => c < 4.5).map((c) => `${p} ${a} ${dark} ${c.toFixed(2)}`)
-    })))
+  it('les bulles de la story se lisent sur tout le ciel, nuages compris', () => {
+    const bad = (Object.keys(SKIES) as Phase[]).flatMap((p) => (Object.keys(SKIES[p]) as Air[]).flatMap((a) => {
+      const { stops, ink } = lookOf(p, a), [g, part] = ink === '#ffffff' ? GLASS.dark : GLASS.light
+      return stops.flatMap((s) => [s, mix(s, '#ffffff', 0.1)]).map((s) => contrast(mix(s, g, part), ink)).filter((c) => c < 4.5).map((c) => `${p} ${a} ${c.toFixed(2)}`)
+    }))
     expect(bad).toEqual([])
   })
   it('lune : pleine le 23 décembre 2026, nouvelle le 9', () => {
@@ -46,7 +45,6 @@ describe('le ciel', () => {
 })
 
 describe('couleurs', () => {
-  it('chaque affiche du Garage se lit', () => { expect(SECTIONS.map((s) => [s.id, posterOf(s.color)] as const).filter(([, p]) => contrast(p.bg, p.ink) < 4.5)).toEqual([]) })
   it('chaque livrée se lit, en clair et en sombre', () => {
     const bad = LIVERIES.filter((l) => l.id !== 'paddock').flatMap((l) => {
       const v = liveryVars(l)

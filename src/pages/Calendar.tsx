@@ -2,20 +2,27 @@ import { QuickAdd } from '../QuickAdd'
 import { useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { useNav } from '../nav'
-import { signs, specialDays, tripOn } from '../monthMarks'
+import { signOfDay, specialDays, tripOn, type Sign } from '../monthMarks'
+import { useDecor, useScene, useThumbnail } from '../decor/Decor'
 import { tripDays } from '../trips'
 import { useAgenda } from '../useAgenda'
 import { sectionById } from '../sections'
 import { dayKey, dayLabel, keyToDate, monthLabel, mondayOf, addDays, today } from '../dates'
 import { Icon } from '../icons'
-import { Empty, Header, ItemRow, Tabs } from '../components'
+import { Empty, ItemRow, Tabs } from '../components'
 import type { Section } from '../types'
 import { useItemEditor } from '../ItemEditor'
 import { RequestsBanner } from '../RequestsBanner'
 import { useTasks } from '../tasks'
 import { SportsDown } from '../SportsDown'
 
-/** Ce que montrent les dessins et la liste du jour */
+/** L'objet du jour ; l'emoji tant qu'il n'est pas dessiné n'aiderait pas : la place reste vide, sauf sans 3D */
+function Mark({ sign }: { sign: Sign }) {
+  const { on } = useDecor(), src = useThumbnail(on ? sign.object : undefined)
+  return <span className="mark" aria-hidden="true">{on ? src && <img src={src} alt="" /> : <i>{sign.emoji}</i>}{sign.more > 0 && <small>+{sign.more}</small>}</span>
+}
+
+/** Ce que montrent les objets et la liste du jour */
 const FILTERS: [string, string, (s: Section) => boolean][] = [
   ['moi', 'Perso + Travail', (s) => s.id === 'sorties' || s.id === 'travail'],
   ['sport', 'Sport', (s) => s.group === 'sport'],
@@ -24,6 +31,7 @@ const FILTERS: [string, string, (s: Section) => boolean][] = [
 ]
 
 export default function Calendar() {
+  useScene({ kind: 'ciel' })
   const agenda = useAgenda()
   const { data: { trips }, sports } = useStore(), { openSection } = useNav()
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1))
@@ -50,36 +58,37 @@ export default function Calendar() {
   const shown = on(selected), trip2 = tripOn(selected, trips)
 
   return (
-    <>
-      <Header title={monthLabel(month)} action={<>
+    <div className="haut">
+      <header className="top">
+        <h1>{monthLabel(month)}</h1>
         <button className="round" aria-label="Mois précédent" onClick={() => shift(-1)}><Icon name="left" /></button>
         <button className="round" aria-label="Mois suivant" onClick={() => shift(1)}><Icon name="right" /></button>
-      </>} />
+      </header>
       <RequestsBanner />
       <Tabs options={FILTERS} value={filter} onChange={setFilter} />
-      <div className="card grid">
+      <div className="grid">
         {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => <span key={i} className="dow">{d}</span>)}
         {cells.map((d) => {
           const k = dayKey(d)
           const off = agenda.day(k).allDay.some((i) => i.kind === 'presence') // férié, congé, RTT
-          const { shown: marks, more } = signs(on(k).filter((i) => i.kind !== 'presence' && i.kind !== 'reunion')), day = filter === 'budget' ? undefined : special.get(k), trip = tripOn(k, trips)
+          const day = filter === 'budget' ? undefined : special.get(k), sign = signOfDay(on(k).filter((i) => i.kind !== 'presence' && i.kind !== 'reunion'), day), trip = tripOn(k, trips)
           return (
             <button
               key={k}
-              className={`cell${d.getMonth() !== month.getMonth() ? ' out' : ''}${off ? ' off' : ''}${k === selected ? ' sel' : ''}${k === today() ? ' now' : ''}${day ? ` ${day.kind}` : ''}`}
+              className={`cell${d.getMonth() !== month.getMonth() ? ' out' : ''}${off ? ' off' : ''}${k === selected ? ' sel' : ''}${k === today() ? ' now' : ''}`}
               aria-label={[dayLabel(d), day?.title, trip && `voyage : ${trip.trip.name}`].filter(Boolean).join(', ')}
               aria-pressed={k === selected}
               onClick={() => choose(k)}
             >
+              {sign && <Mark sign={sign} />}
               <b>{d.getDate()}</b>
-              <span className="signs" aria-hidden="true">{marks.map((s) => <i key={s}>{s}</i>)}{more > 0 && <small>+{more}</small>}</span>
-              {trip && <span className={`trip-band${trip.first ? ' first' : ''}${trip.last ? ' last' : ''}`} style={{ background: trip.color }} />}
+              {trip && <span className={`trip-band${trip.first ? ' first' : ''}${trip.last ? ' last' : ''}`} />}
             </button>
           )
         })}
       </div>
       <div className="day-head"><h2 className="day">{dayLabel(keyToDate(selected))}</h2>{away && <button className="link" onClick={() => choose(today())}>Aujourd’hui</button>}</div>
-      {trip2 && <button type="button" className="trip-line" style={{ '--c': trip2.color } as React.CSSProperties} onClick={() => openSection('pense')}>🧳 <b>{trip2.trip.name}</b> <span>jour {trip2.n} sur {tripDays(trip2.trip)}</span></button>}
+      {trip2 && <button type="button" className="trip-line" onClick={() => openSection('pense')}>🧳 <b>{trip2.trip.name}</b> <span>jour {trip2.n} sur {tripDays(trip2.trip)}</span></button>}
       {(filter === 'sport' || filter === 'tout') && <SportsDown />}
       <QuickAdd where="calendar" date={selected} />
       {shown.length ? (
@@ -88,6 +97,6 @@ export default function Calendar() {
         <Empty>Rien ce jour‑là.</Empty>
       )}
       <button type="button" className="link customize" onClick={() => editor.create('partage')}><Icon name="link" size={18} /> Mon lien de partage</button>
-    </>
+    </div>
   )
 }

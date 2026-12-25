@@ -10,6 +10,7 @@ import { Icon } from '../../icons'
 import { TTToggle } from './TTToggle'
 import { useMinute, useReturn, useToday } from '../../clock'
 import { behindLabel, firstLate, isLate, isSaid, overdue, splitToday } from '../../todayList'
+import { shownTitle } from '../../sections'
 import { useStore } from '../../store'
 import { SportsDown } from '../../SportsDown'
 
@@ -53,7 +54,7 @@ export default function Fil({ said, children }: { said: string[]; children?: Rea
       {children}
       {next.slice(0, week ? undefined : 1).map(({ key, day }) => (
         <section key={key}>
-          <div className="fil-head"><h2><span className="fil-date">{key === tomorrow ? 'Demain' : dayName(keyToDate(key))}</span></h2>{day.presence.map((p) => <span key={p.id} className="fil-presence">{p.title}</span>)}</div>
+          <div className="fil-head"><h2><span className="fil-date">{key === tomorrow ? 'Demain' : dayName(keyToDate(key))}</span></h2>{day.presence.map((p) => <span key={p.id} className="fil-presence">{shownTitle(p)}</span>)}</div>
           {rows(day, seen(day))}
         </section>
       ))}

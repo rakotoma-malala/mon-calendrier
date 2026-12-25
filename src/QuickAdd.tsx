@@ -11,8 +11,8 @@ export function QuickAdd({ where, date }: { where: 'home' | 'calendar'; date?: s
     </div>
   )
   return (
-    <div className="chips">
-      {actions.map(([k, a]) => <button key={k} onClick={() => create(k, date)}>{a.icon} {a.label}</button>)}
+    <div className="chips adds">
+      {actions.map(([k, a]) => <button key={k} onClick={() => create(k, date)}>{a.label}</button>)}
     </div>
   )
 }

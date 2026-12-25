@@ -1,26 +1,23 @@
-// Haut de l'accueil : la date, la météo et la radio, sur le ciel du moment ou aux couleurs du jour (PSG, course, anniversaire).
+// Haut de l'accueil : la date, le temps qu'il fait et la radio, sur le ciel du moment (`src/decor`).
 import { Radio } from './Radio'
-import { Sky, skyOf } from './Sky'
 import { WeatherChip } from './WeatherChip'
-import { useWeather } from '../../useWeather'
 import { specialDay } from '../../special'
 import { useStore } from '../../store'
-import { useMinute } from '../../clock'
 import { keyToDate } from '../../dates'
+import { useItemEditor } from '../../ItemEditor'
 
 export function HomeHead({ day }: { day: string }) {
   const { sports } = useStore()
-  const { city, weather } = useWeather()
-  useMinute()
-  const d = keyToDate(day), now = new Date(), special = specialDay(day, sports), sky = skyOf(now, city, weather?.now.code)
+  const { create } = useItemEditor()
+  const d = keyToDate(day)
   return (
-    <header className={`home-head ${special ? `special ${special.kind}` : 'sky'}`} style={special ? undefined : sky.vars}>
-      {!special && <Sky {...sky} now={now} />}
-      <div className="home-when">
-        <h1 className="home-h1">{d.toLocaleDateString('fr-FR', { weekday: 'long' })} <b>{d.getDate()}</b></h1>
-        <div className="home-sub"><p className="home-date">{d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</p><WeatherChip day={day} /></div>
+    <header className="home-head haut">
+      <div className="top">
+        <h1>{d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })}</h1>
+        <button type="button" className="top-act" onClick={() => create('plus')}>Ajouter</button>
       </div>
-      <Radio day={day} special={special} />
+      <p className="home-sub"><span className="home-date">{d.toLocaleDateString('fr-FR', { month: 'long' })}</span><WeatherChip day={day} /></p>
+      <Radio day={day} special={specialDay(day, sports)} />
     </header>
   )
 }

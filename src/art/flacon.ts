@@ -4,25 +4,30 @@ import { mix } from '../color'
 import { FAMILIES, familyOf, notesOf, type Family } from '../perfumes/profile'
 import { sizeGroup } from '../perfumes/size'
 import { box, circle, type Drawing, type Shape } from './drawing'
+import type { ObjectId } from '../decor/meshes'
 
 type Form = 'cylindre' | 'carre' | 'dome' | 'ovale' | 'epaule' | 'fiole' | 'tube'
-interface Look { form: Form; cap: string; mark?: string }
+interface Look { form: Form; cap: string; mark?: string; /** Le même en chrome, dans le décor */ chrome?: ObjectId }
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 /** Maisons de la collection : forme et bouchon qui les évoquent, sans copier leur logo */
 const HOUSES: [RegExp, Look][] = [
-  [/louis vuitton/, { form: 'cylindre', cap: '#c9ccd3', mark: 'LV' }],
-  [/kurkdjian|\bmfk\b/, { form: 'carre', cap: '#b9bdc7', mark: 'MFK' }],
+  [/louis vuitton/, { form: 'cylindre', cap: '#c9ccd3', mark: 'LV', chrome: 'fl_lv' }],
+  [/kurkdjian|\bmfk\b/, { form: 'carre', cap: '#b9bdc7', mark: 'MFK', chrome: 'fl_mfk' }],
   [/byredo/, { form: 'dome', cap: '#1a1c22' }],
   [/diptyque/, { form: 'ovale', cap: '#1a1c22' }],
-  [/ex nihilo/, { form: 'epaule', cap: '#d9b36a', mark: 'EN' }],
-  [/essential parfum/, { form: 'cylindre', cap: '#c49a6c', mark: 'EP' }],
-  [/goldfield/, { form: 'carre', cap: '#d9b36a', mark: 'GB' }],
+  [/ex nihilo/, { form: 'epaule', cap: '#d9b36a', mark: 'EN', chrome: 'fl_rect' }],
+  [/essential parfum/, { form: 'cylindre', cap: '#c49a6c', mark: 'EP', chrome: 'fl_tube' }],
+  [/goldfield/, { form: 'carre', cap: '#d9b36a', mark: 'GB', chrome: 'fl_dome' }],
 ]
 const FORMS: Form[] = ['carre', 'epaule', 'cylindre', 'fiole', 'ovale']
 const CAPS = ['#1a1c22', '#d9b36a', '#c9ccd3', '#c49a6c']
 const hash = (s: string) => [...s].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7)
 const initials = (brand: string) => { const w = plain(brand).split(/[^a-z0-9]+/).filter((x) => x && !/^(de|la|le|les|by|et|and|parfums?|paris|maison)$/.test(x)); return (w.length > 1 ? w.slice(0, 2).map((x) => x[0]).join('') : (w[0] ?? '').slice(0, 1)).toUpperCase() }
 const lookOf = (brand: string): Look => HOUSES.find(([re]) => re.test(plain(brand)))?.[1] ?? { form: FORMS[hash(plain(brand)) % FORMS.length], cap: CAPS[hash(plain(brand) + 'x') % CAPS.length] }
+
+/** Flacon en chrome d'une maison : le sien, sinon celui de sa forme */
+const CHROME: Record<Form, ObjectId> = { cylindre: 'fl_lv', carre: 'fl_mfk', dome: 'fl_dome', ovale: 'fl_oval', epaule: 'fl_rect', fiole: 'fl_dome', tube: 'fl_tube' }
+export const bottleOf = (brand: string): ObjectId => { const l = lookOf(brand); return l.chrome ?? CHROME[l.form] }
 
 /** Les deux familles de notes qui dominent ; sans notes, un jus clair */
 export function juice(p: { notes: Perfume['notes'] }): [string, string] {

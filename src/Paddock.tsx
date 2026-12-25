@@ -1,4 +1,5 @@
 // L'app perso (chargée seulement quand on n'est pas sur un lien partagé).
+import './mirage.css'
 import App from './App'
 import { ErrorBoundary } from './ErrorBoundary'
 import { StoreProvider } from './store'
@@ -10,6 +11,7 @@ import { PredictionUpkeep } from './predictions'
 import { TrophyUpkeep } from './trophies'
 import { SequelUpkeep } from './useSeries'
 import { LiveryUpkeep } from './useLivery'
+import { DecorProvider } from './decor/Decor'
 
 export default function Paddock() {
   return (
@@ -22,9 +24,11 @@ export default function Paddock() {
         <LiveryUpkeep />
         <ShareProvider>
           <NavProvider>
-            <ItemEditorProvider>
-              <App />
-            </ItemEditorProvider>
+            <DecorProvider>
+              <ItemEditorProvider>
+                <App />
+              </ItemEditorProvider>
+            </DecorProvider>
           </NavProvider>
         </ShareProvider>
       </StoreProvider>

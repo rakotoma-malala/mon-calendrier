@@ -31,6 +31,8 @@ export default defineConfig({
         navigateFallback: null,
         // Calendriers sportifs : réseau d'abord, cache si hors ligne
         runtimeCaching: [
+          // Objets du décor : un nom de fichier par version, donc gardés sans rien redemander
+          { urlPattern: /\/assets\/.*\.mesh$/, handler: 'CacheFirst', options: { cacheName: 'decor', expiration: { maxEntries: 40 } } },
           { urlPattern: ({ request }) => request.mode === 'navigate', handler: 'NetworkFirst', options: { cacheName: 'pages', networkTimeoutSeconds: 4 } },
           // Gros catalogues (recherche) : affichés tout de suite depuis le téléphone, rafraîchis derrière
           { urlPattern: /\/data\/(medias|lego-sets|parfums-.*)\.json$/, handler: 'StaleWhileRevalidate', options: { cacheName: 'catalogues' } },

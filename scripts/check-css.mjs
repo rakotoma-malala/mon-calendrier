@@ -1,4 +1,4 @@
-// Vérifie qu'aucun sélecteur n'est défini deux fois dans src/index.css (hors @media / @keyframes) :
+// Vérifie qu'aucun sélecteur n'est défini deux fois dans src/index.css ou dans src/mirage.css (hors @media / @keyframes) :
 // une seconde définition plus bas écrase silencieusement la première, sur tous les écrans qui l'utilisent.
 import { readFileSync } from 'node:fs'
 
@@ -28,10 +28,11 @@ export function duplicateSelectors(css) {
 }
 
 if (process.argv[1]?.endsWith('check-css.mjs')) {
-  const dups = duplicateSelectors(readFileSync('src/index.css', 'utf8'))
-  if (dups.length) {
-    console.error(`✗ index.css : sélecteurs définis deux fois (fusionner en une seule règle) :\n  ${dups.join('\n  ')}`)
-    process.exit(1)
+  for (const file of ['index.css', 'mirage.css']) {
+    const dups = duplicateSelectors(readFileSync(`src/${file}`, 'utf8'))
+    if (dups.length) {
+      console.error(`✗ ${file} : sélecteurs définis deux fois (fusionner en une seule règle) :\n  ${dups.join('\n  ')}`)
+      process.exitCode = 1
+    } else console.log(`✓ ${file} : aucun sélecteur en double`)
   }
-  console.log('✓ index.css : aucun sélecteur en double')
 }

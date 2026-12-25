@@ -1,0 +1,296 @@
+/* ==========================================================================
+   Mirage : l'habillage de l'app (jamais des pages publiques). Le décor (src/decor) fait l'image ; ici, une seule police fine,
+   pas de boîtes, des traits. Encre du texte : --top sur le ciel (`.haut`), --low sur l'eau (le reste), posées sur <html> par Decor.tsx.
+   Un sélecteur = une seule règle (scripts/check-css.mjs).
+   ========================================================================== */
+@font-face { font-family: Jost; src: url('./fonts/jost.woff2') format('woff2'); font-weight: 300 600; font-display: swap; }
+/* La même, un peu plus grande : ses minuscules sont basses, et les petits textes restent faciles à lire */
+@font-face { font-family: 'Jost Texte'; src: url('./fonts/jost.woff2') format('woff2'); font-weight: 300 600; font-display: swap; size-adjust: 106%; }
+
+.mirage { --face: 400; --display: Jost, Futura, 'Century Gothic', system-ui, sans-serif; --text: 'Jost Texte', Futura, 'Century Gothic', system-ui, sans-serif; --glide: cubic-bezier(.22, 1, .36, 1); background: var(--edge-sky); }
+.mirage body { background: none; }
+
+/* ---------- Encres : redites sur chaque zone, car une couleur calculée se fige là où elle est écrite ---------- */
+.mirage :is(main, .tabbar, .haut, .sheet) {
+  --ink: var(--low); --back: var(--edge-sky);
+  --fg: var(--ink); --muted: color-mix(in srgb, var(--ink) 84%, transparent); --line: color-mix(in srgb, var(--ink) 24%, transparent);
+  --card: color-mix(in srgb, var(--ink) 9%, transparent); --well: color-mix(in srgb, var(--ink) 12%, transparent); --field: transparent;
+  --accent: var(--ink); --main: var(--ink); --main-ink: var(--back); --brand-ink: var(--ink); --c: var(--ink);
+  --ok-solid: var(--ink); --warn-solid: var(--ink); --no-solid: var(--ink);
+  --lift: none; --float: none; --edge: transparent;
+  color: var(--ink);
+}
+.mirage .haut { --ink: var(--top); }
+/* Vert, orange et rouge ne servent qu'à dire une chose : clairs sur fond sombre, foncés sur fond clair */
+.mirage[data-low='light'] :is(main, .tabbar, .sheet), .mirage[data-top='light'] .haut { --ok: #b6f2ca; --ok-bg: #b6f2ca24; --ok-line: #b6f2ca66; --warn: #ffd9a6; --warn-bg: #ffd9a624; --warn-line: #ffd9a666; --no: #ffc4c0; --no-bg: #ffc4c024; --no-line: #ffc4c066; --pos: #b6f2ca; --neg: #ffc4c0; --star: #ffdc8c; }
+.mirage[data-low='dark'] :is(main, .tabbar, .sheet), .mirage[data-top='dark'] .haut { --back: #fff; --ok: #0e4525; --ok-bg: #0e452518; --ok-line: #0e452555; --warn: #5c2b00; --warn-bg: #5c2b0018; --warn-line: #5c2b0055; --no: #7d1212; --no-bg: #7d121218; --no-line: #7d121255; --pos: #0e4525; --neg: #7d1212; --star: #5c2b00; }
+
+.mirage[data-low='light'] { color-scheme: dark; }
+.mirage[data-low='dark'] { color-scheme: light; }
+
+/* ---------- Le décor, derrière tout ---------- */
+.decor { position: fixed; z-index: -1; inset: 0 0 auto; height: 100lvh; pointer-events: none; background: var(--flat); }
+.decor canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 600ms ease-out; }
+.decor canvas.ready { opacity: 1; }
+
+/* ---------- La page ---------- */
+.mirage main { --pad: calc(env(safe-area-inset-top) + 12px); padding: var(--pad) 24px calc(env(safe-area-inset-bottom) + 104px); min-height: 100lvh; font-size: 17px; animation: vient 500ms var(--glide); }
+@keyframes vient { from { opacity: 0; transform: translateY(10px); } }
+.lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.mirage :is(main, .sheet) small { font-size: 14px; font-weight: 400; }
+.mirage h1 { font-size: 34px; line-height: 1.1; }
+.mirage :is(main, .sheet) :is(h2, h3) { font-weight: 400; letter-spacing: -.01em; }
+.mirage :is(main, .sheet) h2 { font-size: 22px; }
+.mirage :is(main, .sheet) h3 { font-size: 18px; }
+.mirage h2.day { margin: 30px 0 8px; font-size: 22px; }
+.top { display: flex; align-items: flex-start; gap: 4px; }
+.top h1 { flex: 1; min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
+.mirage .top .top-act { flex: none; min-height: 44px; margin: -3px -8px 0 0; padding: 0 8px; font-size: 17px; font-weight: 400; background: none; }
+/* Place de l'objet : le haut de l'écran garde sa hauteur, la ligne de titre arrive toujours au même endroit sur l'eau */
+.haut:has(+ .space) { min-height: calc(74.5lvh - var(--pad)); }
+.section-page .haut:has(+ .space) { min-height: calc(67lvh - var(--pad)); }
+.space { position: relative; }
+.word { position: absolute; left: 0; bottom: 20px; margin: 0; font: 300 min(clamp(60px, 25vw, 120px), calc((100vw - 48px) / var(--n) * 1.8))/1 var(--display); letter-spacing: -.03em; white-space: nowrap; }
+.ev { padding-bottom: 22px; text-shadow: 0 0 14px var(--edge-sky); }
+.mirage :is(main, .sheet) .ev h2 { margin: 0; font-size: 30px; line-height: 1.12; text-wrap: balance; overflow-wrap: anywhere; }
+.ev h2 + p { margin-top: 4px; }
+.ev p { margin: 0; text-wrap: pretty; overflow-wrap: anywhere; }
+.ev .ev-go { margin-top: 4px; font-weight: 500; }
+.ev[role='button'] { cursor: pointer; }
+.section-page { animation: vient 500ms 280ms var(--glide) backwards; }
+.mirage :is(main, .sheet) .back { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; margin: -4px 0 0 -7px; padding: 0 12px 0 0; font-weight: 400; }
+
+/* ---------- Feuilles : l'eau qui monte, même encre que la page ---------- */
+.mirage .sheet { padding-inline: 24px; background: var(--edge-sky); font-size: 17px; }
+.mirage .sheet-grab { margin-inline: -24px; }
+.mirage .sheet .card { padding-block: 0; border-top: none; }
+.mirage .sheet h2 { font-size: 26px; font-weight: 400; }
+.mirage .sheet h3 { font-size: 18px; font-weight: 400; }
+
+/* ---------- Boutons : un seul plein par bloc, les autres sont du texte souligné ---------- */
+.mirage :is(main, .sheet) :where(button) { font-weight: 500; }
+.mirage :is(main, .sheet) .tap { font-weight: inherit; }
+.mirage :is(main, .sheet) button:not(.primary, .tap, .line, .tick, .round) { background: none; }
+.mirage :is(main, .sheet) :is(.add-wide, .do, .row > button, .stack > button, .form > button, .adder > button, .plus-one, .profil button):not(.round, .primary, .link, .tick, .line, .chips *, .seg *, form button:not([type])) { width: auto; min-width: 0; padding-inline: 2px; border-radius: 0; box-shadow: none; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 7px; }
+.mirage :is(main, .sheet) .add-wide { display: block; margin-inline: 0; }
+.mirage :is(main, .sheet) :is(button.primary, form button:not([type])) { width: auto; min-height: 48px; padding: 0 22px; border-radius: 99px; text-decoration: none; font-weight: 500; color: var(--main-ink); background: var(--main); }
+.mirage :is(main, .sheet) .row { gap: 8px 18px; flex-wrap: wrap; }
+.mirage :is(main, .sheet) .row.month-nav { flex-wrap: nowrap; }
+.mirage :is(main, .sheet) .round { width: 44px; background: none; }
+.mirage :is(main, .sheet) .link { padding-inline: 2px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+.mirage :is(main, .sheet) .link.customize { width: auto; margin: 18px 0 0; text-decoration: none; font-weight: 400; }
+.mirage :is(main, .sheet) .do:disabled { color: var(--ink); background: none; text-decoration: none; }
+
+/* ---------- Champs : un trait dessous ---------- */
+.mirage :is(main, .sheet) :is(input:not([type='checkbox']), select, textarea) { padding-inline: 0; border-width: 0 0 1px; border-radius: 0; border-color: var(--line); background-color: transparent; font-size: 17px; }
+.mirage :is(main, .sheet) :is(input, select, textarea):focus { border-color: var(--ink); box-shadow: 0 1px 0 var(--ink); }
+.mirage :is(main, .sheet) ::placeholder { color: var(--ink); opacity: .84; }
+.mirage :is(main, .sheet) :is(.field, .form label.muted, .stack > label:not(.check), label.grow:not(.check)) { padding: 8px 0 0; border-width: 0 0 1px; border-radius: 0; }
+.mirage :is(main, .sheet) :is(.field, .form label.muted, .stack > label, label.grow) > :is(input:not([type='checkbox']), select, textarea) { width: 100%; margin-inline: 0; padding-inline: 0; border: none; }
+.mirage :is(main, .sheet) :is(.field, .form label.muted, .stack > label, label.grow) > :is(input:not([type='checkbox']), select, textarea):focus { box-shadow: none; }
+.mirage :is(main, .sheet) :is(.field, .form label.muted, .stack > label, label.grow):has(> :is(input:not([type='checkbox']), select, textarea):focus) { border-color: var(--ink); box-shadow: 0 1px 0 var(--ink); }
+.mirage :is(main, .sheet) select:nth-child(n) { padding-right: 26px; background-position: right 0 center; }
+/* Cocher : un rond fin, plein une fois fait */
+.mirage :is(main, .sheet) .tick span, .mirage :is(main, .sheet) .box { width: 26px; height: 26px; border: 1.5px solid var(--ink); }
+.mirage :is(main, .sheet) input[type='checkbox'] { width: 26px; height: 26px; border: 1.5px solid var(--ink); background-color: transparent; }
+.mirage :is(main, .sheet) :is(.tick.on span, .box.on, input[type='checkbox']:checked) { border-color: var(--ink); background-color: var(--ink); color: var(--back); }
+.mirage[data-low='light'] :is(main, .sheet) input[type='checkbox']:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230c2740' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.500l4.500 4.500L19 7.500'/%3E%3C/svg%3E"); }
+
+/* ---------- Choisir : du texte, un trait sous celui qui est ouvert ---------- */
+.mirage :is(main, .sheet) .seg { gap: 0 15px; padding: 0; border-radius: 0; background: none; margin-bottom: 16px; }
+.mirage :is(main, .sheet) .seg button { flex: none; min-width: 0; padding: 0; border-radius: 0; font-size: 16px; font-weight: 400; color: var(--ink); }
+.mirage :is(main, .sheet) .chips { gap: 0 18px; margin: 0 -24px 14px; padding: 0 24px; }
+.mirage :is(main, .sheet) :is(.chips.wrap, .card .chips) { margin-inline: 0; padding-inline: 0; }
+.mirage :is(main, .sheet) .chips.adds button { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+.mirage :is(main, .sheet) .chips button { min-height: 44px; padding: 0; border-radius: 0; font-size: 16px; font-weight: 400; }
+.mirage :is(main, .sheet) :is(.seg, .chips) button.on { font-weight: 500; background: none; box-shadow: none; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 8px; }
+/* Voyage : le compte à côté du mot, pour un seul trait dessous */
+.mirage :is(main, .sheet) .trip-tabs small { display: inline; }
+.trip-tabs small::before { content: '\a0'; }
+
+/* ---------- Surfaces : des traits, plus de cartes ---------- */
+.mirage :is(main, .sheet) :is(.card, .group-card, .tasks, .cats, .rank, .standings, .item, .found, .phrase-seen, .weekend, .outcome, .lineup, .maps, .tie, .linked, .genshin-entry, .picks button, .trio p, .pick, .seasons .season, .cups li) { padding-inline: 0; border-radius: 0; background: none; box-shadow: none; }
+.mirage :is(main, .sheet) .card { --field: transparent; margin: 0; padding-block: 18px; border-top: 1px solid var(--line); }
+.mirage :is(main, .sheet) .card :is(.card, .tasks) { padding-block: 0; border-top: none; }
+.mirage :is(main, .sheet) .group-card { padding-block: 0; border-top: 1px solid var(--line); }
+.mirage :is(main, .sheet) .tasks { padding-block: 0; }
+.mirage :is(main, .sheet) .tasks li { min-height: 56px; }
+.mirage :is(main, .sheet) .list { gap: 0; }
+.mirage :is(main, .sheet) .item { gap: 0; min-height: 56px; padding-block: 10px; border-top: 1px solid var(--line); }
+.mirage :is(main, .sheet) .item-time { width: 62px; font-size: 17px; font-weight: 400; color: inherit; }
+.mirage :is(main, .sheet) .item-time.dated { width: 78px; font-size: 14px; }
+.mirage :is(main, .sheet) .item-time.dated b { font-size: 16px; font-weight: 400; }
+.mirage :is(main, .sheet) .item-body { padding-left: 0; border-left: none; border-radius: 0; }
+.mirage :is(main, .sheet) :is(.item-title, .fil-title) { justify-content: space-between; font-weight: 400; }
+.mirage :is(main, .sheet) :is(.item-title, .fil-title) .tick { order: 1; margin: -8px -7px -8px 0; }
+.mirage :is(main, .sheet) :is(.item-detail, .fil-detail) { font-size: 14px; }
+.mirage :is(main, .sheet) .item.done .item-body { opacity: .78; }
+.mirage :is(main, .sheet) :is(.item, .fil-row):has(.tick.on) .tap { text-decoration: line-through; }
+.mirage :is(main, .sheet) .score { padding-left: 12px; font-size: 24px; }
+.mirage :is(main, .sheet) :is(b, strong) { font-weight: 500; }
+.mirage :is(main, .sheet) .line { min-height: 52px; }
+.mirage :is(main, .sheet) .line b { font-weight: 400; }
+.mirage :is(main, .sheet) .line small { font-size: 14px; }
+.mirage :is(main, .sheet) .found { border-left: none; border-top: 1px solid var(--line); }
+.mirage :is(main, .sheet) .empty { padding-inline: 0; text-align: left; font-size: 17px; }
+
+.mirage :is(main, .sheet) .poll-row { padding: 6px 0 12px; border-radius: 0; background: none; }
+.mirage :is(main, .sheet) .poll-row input { font-weight: 400; }
+.mirage .tonight { justify-items: start; padding: 10px 0 18px; border-radius: 0; text-align: left; color: inherit; background: none; box-shadow: none; }
+.mirage .tonight small { color: var(--muted); }
+.mirage :is(main, .sheet) .picks button { padding-block: 10px; border-bottom: 1px solid var(--line); text-align: left; }
+
+.mirage .cars button.on { border-radius: 0; font-weight: 500; box-shadow: inset 0 -2px var(--ink); }
+
+/* ---------- Onglets : du texte posé sur le bord de l'eau ---------- */
+.tabbar { position: fixed; z-index: 50; inset: auto 0 0; display: flex; justify-content: center; padding: 30px 12px env(safe-area-inset-bottom); pointer-events: none; background: linear-gradient(transparent, var(--edge-sky) 60%); }
+.mirage .tabbar button { flex: 0 1 auto; min-height: 60px; padding: 0 clamp(7px, 2.4vw, 16px); border-radius: 0; pointer-events: auto; font: 400 15px/1 var(--display); background: none; box-shadow: none; white-space: nowrap; }
+.mirage .tabbar button.on { font-weight: 500; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 8px; }
+
+/* ---------- Accueil ---------- */
+.home-sub { display: flex; flex-wrap: wrap; align-items: baseline; margin: 2px 0 0; }
+.home-date::first-letter { text-transform: uppercase; }
+.home-date::after { content: ',\00a0'; }
+.mirage :is(main, .sheet) .weather { min-height: 32px; margin: -4px 0; padding: 0; font: inherit; background: none; box-shadow: none; }
+.mirage :is(main, .sheet) .radio { display: block; width: auto; max-width: 34ch; min-height: 44px; padding: 6px 0; text-align: left; font: inherit; font-size: 15px; line-height: 1.35; white-space: normal; background: none; }
+.radio span { display: none; }
+.radio q { quotes: none; }
+.mirage :is(main, .sheet) .phrase-line input { min-height: 56px; padding: 0; border-width: 1px 0 0; border-color: var(--line); font-size: 17px; }
+.mirage :is(main, .sheet) .phrase-seen { margin: 0; padding-block: 12px 18px; }
+.mirage :is(main, .sheet) .fil-head { margin: 22px 0 2px; }
+.fil-row { display: flex; align-items: center; min-height: 56px; padding: 8px 0; }
+.fil-row + .fil-row, .fil-row + div .cine-toggle, .cine-toggle ~ .fil-row { border-top: 1px solid var(--line); }
+.fil-time { width: 62px; flex: none; font-variant-numeric: tabular-nums; }
+.mirage :is(main, .sheet) :is(.fil-head h2, .nudges h2) { font-size: 22px; }
+.mirage :is(main, .sheet) .nudges h2 { margin: 0 0 6px; }
+.mirage :is(main, .sheet) .fil-none { margin: 0; font-size: 17px; }
+.mirage :is(main, .sheet) :is(.fil-week, .fil-behind) { width: auto; padding: 0; font-size: 16px; font-weight: 400; }
+.mirage :is(main, .sheet) .nudge-more { padding-left: 0; }
+
+/* ---------- Direct et billet : le même texte que le reste, sur l'eau ---------- */
+.mirage :is(main, .sheet) .board { margin: 0; border-radius: 0; overflow: visible; color: inherit; background: none; box-shadow: none; }
+.mirage :is(main, .sheet) .board::before { content: none; }
+.mirage :is(main, .sheet) :is(.live-in, .billet-in, .profil-in) { padding: 0 0 22px; }
+.mirage :is(main, .sheet) .board :is(small, .board-kicker, .live-pick, .live-error, .hush-line, dt, .trip-when, .live-grid b) { color: var(--muted); }
+.mirage :is(main, .sheet) .live-team + .live-team, .mirage :is(main, .sheet) .billet dl { border-top: 1px solid var(--line); }
+.mirage :is(main, .sheet) .live-team.us strong { font-weight: 500; }
+.mirage :is(main, .sheet) .live-grid .top b { color: inherit; }
+.mirage :is(main, .sheet) .live-grid .top { font-weight: 500; }
+.mirage :is(main, .sheet) .board button { color: inherit; background: none; }
+.mirage :is(main, .sheet) .billet-acts a { min-height: 48px; padding: 0 22px; flex: none; border-radius: 99px; font-weight: 500; color: var(--main-ink); background: var(--main); }
+.mirage :is(main, .sheet) .billet-acts button { flex: none; padding: 0; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 7px; }
+.mirage :is(main, .sheet) :is(.mix i, .mix-legend i) { box-shadow: inset 0 0 0 1px var(--line); }
+
+/* ---------- Journée ---------- */
+.jr-head { position: sticky; top: 0; z-index: 3; margin: calc(var(--pad) * -1) -24px 8px; padding: var(--pad) 0 6px; }
+.jr-head::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -14px; pointer-events: none; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
+.jr-head .top { padding: 0 16px 8px 24px; }
+.jr-strip { display: flex; overflow-x: auto; padding: 0 14px; scrollbar-width: none; }
+.mirage :is(main, .sheet) .jr-day { flex: 1 0 48px; display: grid; justify-items: center; gap: 2px; padding: 4px 0 6px; font-weight: 400; }
+.mirage :is(main, .sheet) .jr-day small { font-size: 14px; }
+.jr-day strong { font: 400 20px/1.2 var(--display); font-variant-numeric: tabular-nums; }
+.mirage :is(main, .sheet) .jr-day.on strong { font-weight: 500; box-shadow: inset 0 -2px var(--ink); }
+.jr-dots { display: flex; gap: 3px; height: 4px; }
+.jr-dots i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.jr-free { margin: 6px 0; }
+.jr-list { margin-top: 14px; }
+/* La hauteur de chaque ligne suit sa durée */
+.jr-row { position: relative; display: grid; grid-template-columns: 62px 1fr; align-items: start; min-height: max(56px, calc(var(--t) * .52px)); border-top: 1px solid var(--line); }
+.jr-row > time { padding-top: 14px; font-variant-numeric: tabular-nums; }
+.jr-what { display: grid; padding: 14px 0 10px; }
+.mirage :is(main, .sheet) .jr-what strong { display: flex; justify-content: space-between; gap: 10px; font-weight: 400; }
+.mirage :is(main, .sheet) .jr-what .tick { order: 1; margin: -8px -7px -8px 0; }
+.mirage :is(main, .sheet) .jr-row.on strong { font-weight: 600; }
+.jr-gap { min-height: max(38px, calc(var(--t) * .3px)); border-top: none; }
+.mirage :is(main, .sheet) .jr-add { grid-column: 2; align-self: stretch; display: flex; flex-direction: column; justify-content: flex-start; padding: 14px 0 10px; border-radius: 0; text-align: left; font-weight: 400; }
+.mirage :is(main, .sheet) .jr-gap .jr-add { padding-top: 6px; font-size: 14px; }
+.jr-hour { position: absolute; left: 0; translate: 0 -50%; font-size: 14px; font-variant-numeric: tabular-nums; opacity: .84; }
+.jr-now { position: absolute; left: 0; width: 50px; height: 0; border-top: 1.5px solid var(--ink); pointer-events: none; }
+.jr-now::before { content: ''; position: absolute; left: 0; top: -5px; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
+
+/* ---------- Calendrier ---------- */
+.grid { display: grid; grid-template-columns: repeat(7, 1fr); margin: 6px -8px 0; }
+.dow { padding: 6px 0; text-align: center; font-size: 14px; }
+.mirage :is(main, .sheet) .cell { position: relative; min-width: 0; height: clamp(50px, 8.4vh, 64px); min-height: 0; padding: 0 0 7px; display: grid; align-content: end; justify-items: center; border-radius: 0; }
+.mirage :is(main, .sheet) .cell b { font-size: 18px; font-weight: 400; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.mirage :is(main, .sheet) .cell.out { opacity: .84; }
+.mirage :is(main, .sheet) .cell.off b { font-style: italic; }
+.mirage :is(main, .sheet) .cell.now b { font-weight: 600; }
+.mirage :is(main, .sheet) .cell.sel b { font-weight: 600; box-shadow: inset 0 -2px var(--ink); }
+.mark { position: absolute; bottom: 30px; left: 50%; width: 44px; height: 40px; translate: -50% 0; display: grid; place-items: end center; }
+.mark img { width: 44px; height: 44px; object-fit: contain; }
+.mark:has(small) img { width: 36px; height: 36px; margin-right: 10px; }
+.mark:has(small) i { margin-right: 12px; }
+.mark i { font-style: normal; font-size: 18px; line-height: 1.2; }
+.mirage :is(main, .sheet) .mark small { position: absolute; right: -5px; bottom: 0; font-size: 12px; font-weight: 500; }
+.trip-band { position: absolute; left: 0; right: 0; bottom: 2px; height: 1.5px; background: var(--ink); }
+.trip-band.first { left: 8px; }
+.trip-band.last { right: 8px; }
+.mirage :is(main, .sheet) .trip-line { padding: 4px 0; border-left: none; border-radius: 0; }
+.mirage :is(main, .sheet) .quick { margin: 4px 0 12px; }
+.mirage :is(main, .sheet) .quick button { font-size: 14px; font-weight: 400; }
+.mirage :is(main, .sheet) .quick b { width: 44px; border-radius: 50%; font-size: 20px; background: none; box-shadow: inset 0 0 0 1px var(--line); }
+
+/* ---------- Garage : la ville tient le premier écran, un nom au coin de chaque rue ---------- */
+.mirage :is(main, .sheet) .search { flex: none; width: min(48%, 160px); min-height: 40px; margin: 0; font-size: 16px; }
+.mirage :is(main, .sheet) .top:has(.search:focus) .search, .mirage :is(main, .sheet) .top:has(.search:not(:placeholder-shown)) .search { width: min(60%, 260px); }
+.city { height: calc(100lvh - 150px - env(safe-area-inset-top)); pointer-events: none; }
+/* Sous la ville, l'eau devient profonde : le texte s'y pose */
+.mirage main:has(> .city, > * > .city) { position: relative; isolation: isolate; }
+.mirage main:has(> .city, > * > .city)::before { content: ''; position: absolute; z-index: -1; top: calc(100lvh - 80px); bottom: 0; left: calc(50% - 50vw); width: 100vw; pointer-events: none; background: linear-gradient(transparent, var(--edge-sky) 110px); }
+.city-names { position: absolute; top: 0; left: 50%; width: 100vw; margin-left: -50vw; animation: vient 500ms 350ms var(--glide) backwards; }
+.city-names li { position: absolute; left: 0; top: 0; }
+.mirage :is(main, .sheet) .city-names button { width: calc(var(--u) * 3.5); height: calc(var(--u) * 3.95); min-height: 0; padding: 0; display: grid; align-content: end; justify-items: center; border-radius: 0; pointer-events: auto; }
+.city-names button:active:not(:disabled) { transform: none; }
+.city-names span { font: 500 15px/1.15 var(--display); white-space: nowrap; color: var(--name); text-shadow: 0 0 1px var(--halo), 0 0 2px var(--halo), 0 0 2px var(--halo), 0 0 3px var(--halo), 0 0 4px var(--halo), 0 0 5px var(--halo), 0 0 7px var(--halo), 0 0 12px var(--halo); transition: translate 120ms ease-out; }
+.city-names button:active span { translate: 0 3px; }
+.city-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; margin: 18px 0; }
+.mirage :is(main, .sheet) .city-list button { min-height: 60px; padding: 0; text-align: left; font-size: 18px; font-weight: 400; }
+.mirage :is(main, .sheet) .car { margin: 0; padding: 18px 0 44px; border-radius: 0; color: inherit; background: none; box-shadow: none; }
+.mirage :is(main, .sheet) .car-name { left: 0; bottom: 6px; }
+.mirage :is(main, .sheet) .car-go { right: 0; bottom: 4px; padding: 7px 0; background: none; font-weight: 400; }
+
+/* ---------- Contenu des sections ---------- */
+.mirage :is(main, .sheet) .month { display: block; }
+.mirage :is(main, .sheet) .month-card { padding: 16px 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+.mirage :is(main, .sheet) .month-card b { font-size: 26px; font-weight: 400; line-height: 1.12; letter-spacing: -.01em; }
+.mirage :is(main, .sheet) .month-card p { margin-top: 4px; font-size: 16px; font-weight: 400; }
+.mirage :is(main, .sheet) .vitrine { margin: 0; padding: 0 0 20px; border-radius: 0; color: inherit; background: none; box-shadow: none; }
+.mirage :is(main, .sheet) .vitrine-head { padding-inline: 0; }
+.mirage :is(main, .sheet) .vitrine-head button { padding-inline: 0; font-weight: 400; color: inherit; }
+.mirage :is(main, .sheet) .shelf::before { background: linear-gradient(var(--ink) 1px, transparent 1px); opacity: .5; }
+.mirage :is(main, .sheet) .shelf-spot { background: none; }
+.mirage :is(main, .sheet) .seasons .season { min-height: 0; padding-block: 14px; border-top: 1px solid var(--line); color: inherit; }
+.mirage :is(main, .sheet) .bar, .mirage :is(main, .sheet) .freq-bar { height: 3px; border-radius: 0; }
+.mirage :is(main, .sheet) :is(.bar i, .freq-bar i) { border-radius: 0; }
+.mirage :is(main, .sheet) .split { height: 3px; border-radius: 0; background: var(--line); }
+.mirage :is(main, .sheet) .split i { box-shadow: none; }
+.mirage :is(main, .sheet) .standings tr.me td { background: var(--well); font-weight: 500; }
+.mirage :is(main, .sheet) .tie { padding-block: 10px; border-top: 1px solid var(--line); }
+.mirage :is(main, .sheet) .tie.me { box-shadow: none; font-weight: 500; }
+.mirage :is(main, .sheet) .pitch { border: 1px solid var(--line); border-radius: 0; color: inherit; background: none; }
+.mirage :is(main, .sheet) .pitch::before { border-top: 1px solid var(--line); }
+.mirage :is(main, .sheet) .pitch::after { border: 1px solid var(--line); }
+.mirage :is(main, .sheet) .pp b { color: var(--back); background: var(--ink); }
+.mirage :is(main, .sheet) .pp small { font-size: 12px; text-shadow: none; }
+.mirage :is(main, .sheet) .fd { color: var(--ink); background: none; box-shadow: inset 0 0 0 1px var(--line); font-weight: 500; }
+.mirage :is(main, .sheet) .fd-V { color: var(--back); background: var(--ink); }
+.mirage :is(main, .sheet) :is(.bottles button, .bottles .on) { background: none; }
+.mirage :is(main, .sheet) .bottles .on, .mirage :is(main, .sheet) .chosen { box-shadow: inset 0 -2px var(--ink); background: none; }
+.mirage :is(main, .sheet) .cups .got { background: none; }
+.mirage :is(main, .sheet) .cups .bar { --c: var(--ink); }
+.mirage :is(main, .sheet) .cups li { justify-items: start; padding-block: 14px; border-top: 1px solid var(--line); text-align: left; }
+.mirage :is(main, .sheet) :is(.media-top, .billet-top) button { margin-right: 0; }
+.mirage :is(main, .sheet) .down { padding: 12px 0; border-radius: 0; border-block: 1px solid var(--warn-line); background: none; }
+
+/* ---------- Sans 3D : le ciel en dégradé, tout le texte en blanc dessus ---------- */
+.mirage.flat .decor { background: linear-gradient(#0c1a2a59, #0c1a2a8c), var(--flat); }
+
+@media (max-width: 350px) {
+  .mirage main { padding-inline: 20px; }
+  .mirage h1 { font-size: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mirage main, .section-page, .city-names { animation: none; }
+  .decor canvas, .city-names span { transition: none; }
+}
