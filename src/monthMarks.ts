@@ -1,17 +1,13 @@
-// Ce que montre une case du calendrier : de petits dessins (l'emoji de chaque chose prévue), les couleurs du jour
-// (PSG, course, anniversaire) et la bande d'un voyage. Règles pures, testées.
+// Ce que montre une case du calendrier : un point par section où il y a quelque chose, et la bande d'un voyage.
+// `specialDays` (PSG, course, anniversaire) se lit dans le nom de la case. Règles pures, testées.
 import type { AgendaItem } from './agenda'
-import type { SportEvent, Trip } from './types'
+import type { SectionId, SportEvent, Trip } from './types'
 import { dayKey } from './dates'
-import { sectionById } from './sections'
 import { specialDay, type SpecialDay } from './special'
 
-/** L'emoji d'une chose : le sien s'il est écrit devant, sinon celui de sa section */
-export const signOf = (i: Pick<AgendaItem, 'title' | 'section'>) => /^\p{Extended_Pictographic}(\uFE0F|\p{Emoji_Modifier}|\u200D\p{Extended_Pictographic}\uFE0F?)*/u.exec(i.title)?.[0] ?? sectionById(i.section).emoji
-
-/** Au plus trois dessins, chacun une fois ; au-delà, deux et « +n » */
-export function signs(items: Pick<AgendaItem, 'title' | 'section'>[]): { shown: string[]; more: number } {
-  const all = [...new Set(items.map(signOf))]
+/** Au plus trois points, un par section ; au-delà, deux et « +n » */
+export function signs(items: Pick<AgendaItem, 'section'>[]): { shown: SectionId[]; more: number } {
+  const all = [...new Set(items.map((i) => i.section))]
   return all.length > 3 ? { shown: all.slice(0, 2), more: all.length - 2 } : { shown: all, more: 0 }
 }
 

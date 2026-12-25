@@ -22,7 +22,7 @@ export function weekAhead(d: AppData, agenda: Pick<Agenda, 'day'>, from: string)
     const s = statusOf(d.work, day)
     return {
       day, items: agenda.day(day).all.filter((i) => i.kind !== 'presence' && i.kind !== 'cine' && i.kind !== 'budget'), menu: dishesOn(d.menu, d.dishes, day).map((x) => x.name),
-      tag: holidayOf(day) ? `🎉 ${holidayOf(day)}` : s === 'conge' || s === 'rtt' ? '🌴 Congé' : s === 'tt' ? '🏠 Télétravail' : undefined,
+      tag: holidayOf(day) ? holidayOf(day) : s === 'conge' || s === 'rtt' ? 'Congé' : s === 'tt' ? 'Télétravail' : undefined,
     }
   })
   const money = [
@@ -36,7 +36,7 @@ export function weekAhead(d: AppData, agenda: Pick<Agenda, 'day'>, from: string)
     ...now.map((r) => ({ id: r.id, title: r.title, detail: r.detail, sub: r.kind, section: 'pense' as const })),
     ...d.trips.filter((t) => !known.has(t.id) && t.from >= from && t.from <= to).flatMap((t) => {
       const n = t.items.filter((x) => !x.done).length
-      return n ? [{ id: t.id, title: `🧳 ${t.name} ${until(t.from, from)}`, detail: `Encore ${n} chose${n > 1 ? 's' : ''} à mettre dans la valise`, sub: 'valises', section: 'pense' as const }] : []
+      return n ? [{ id: t.id, title: `${t.name} ${until(t.from, from)}`, detail: `Encore ${n} chose${n > 1 ? 's' : ''} à mettre dans la valise`, sub: 'valises', section: 'pense' as const }] : []
     }),
     ...d.chores.map((c) => ({ c, s: choreState(c, from) })).filter(({ c, s }) => !known.has(c.id) && s.left !== undefined && s.left <= 6)
       .map(({ c, s }) => ({ id: c.id, title: c.name, detail: s.next && `${s.next.charAt(0).toUpperCase()}${s.next.slice(1)}`, sub: 'refaire', section: 'pense' as const })),
@@ -48,7 +48,6 @@ export function weekAhead(d: AppData, agenda: Pick<Agenda, 'day'>, from: string)
     plans: unique.filter(isPlan).length,
   }
 }
-export type WeekAhead = ReturnType<typeof weekAhead>
 
 /** Proposée sur l'accueil le dimanche à partir de 16 h, et le lundi matin */
 export const weekMoment = (now: Date) => (now.getDay() === 0 && now.getHours() >= 16) || (now.getDay() === 1 && now.getHours() < 10)

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useCollection } from '../collections'
 import { useStore } from '../store'
-import { Empty } from '../components'
+import { Empty, Tabs } from '../components'
+import { Icon } from '../icons'
 import { today } from '../dates'
 import type { GameStatus } from '../types'
 import Genshin from './Genshin'
@@ -42,28 +43,18 @@ export default function Jeux() {
 
   return (
     <>
-      <button className="genshin-entry" onClick={() => setGenshin(true)}>
-        <span>✨ Genshin Impact</span>
-        <small>Priorités du jour, ton compte, builds</small>
-        <span className="chev">›</span>
-      </button>
-      <button className="genshin-entry start-entry" onClick={() => setStart(true)}>
-        <span>🚦 Départ arrêté</span>
-        <small>{[best ? `Ton record : ${fmtReaction(best)}` : 'Cinq feux, un réflexe', rival && (best && best < rival.ms ? `devant ${rival.name}` : `à battre : ${rival.name}, ${fmtReaction(rival.ms)}`)].filter(Boolean).join(' · ')}</small>
-        <span className="chev">›</span>
-      </button>
+      <ul className="index">
+      <li><button type="button" className="index-row" onClick={() => setGenshin(true)}><Icon name="esport" size={24} /><span className="grow"><b>Genshin Impact</b><small>Priorités du jour, ton compte, builds</small></span><span className="jr-caret" aria-hidden="true">›</span></button></li>
+      <li><button type="button" className="index-row" onClick={() => setStart(true)}><Icon name="stade" size={24} /><span className="grow"><b>Départ arrêté</b><small>{[best ? `Ton record : ${fmtReaction(best)}` : 'Cinq feux, un réflexe', rival && (best && best < rival.ms ? `devant ${rival.name}` : `à battre : ${rival.name}, ${fmtReaction(rival.ms)}`)].filter(Boolean).join(' · ')}</small></span><span className="jr-caret" aria-hidden="true">›</span></button></li>
+      </ul>
       {times.length > 1 && (
         <details className="card">
-          <summary>🏆 Classement des départs</summary>
+          <summary>Classement des départs</summary>
           <ul className="tasks">{[...times, ...(best ? [{ name: 'Toi', ms: best }] : [])].sort((a, b) => a.ms - b.ms).map((t, i) => <li key={t.name + i}><b>P{i + 1}</b><span className="grow">{t.name}</span>{fmtReaction(t.ms)}</li>)}</ul>
         </details>
       )}
       {start && <StartGame best={best} rival={rival} onClose={() => setStart(false)} onResult={(ms) => update((d) => ({ ...d, reaction: Math.min(ms, d.reaction ?? Infinity) }))} />}
-      <div className="chips">
-        {(Object.keys(STATUS) as GameStatus[]).map((s) => (
-          <button key={s} className={s === tab ? 'on' : ''} onClick={() => setTab(s)}>{STATUS[s]}</button>
-        ))}
-      </div>
+      <Tabs tabs={Object.entries(STATUS) as [GameStatus, string][]} value={tab} onChange={setTab} />
       <form className="row" onSubmit={(e) => (e.preventDefault(), add())}>
         <select value={platform} onChange={(e) => setPlatform(e.target.value)}>
           {PLATFORMS.map((p) => <option key={p}>{p}</option>)}
@@ -75,7 +66,10 @@ export default function Jeux() {
         <ul className="list">
           {list.map((g) => (
             <li key={g.id} className="card media">
-              <strong>🕹️ {g.title} <span className="muted">· {g.platform}</span></strong>
+              <div className="media-top">
+                <strong>{g.title}<small className="muted">{g.platform}</small></strong>
+                <button type="button" className="link danger" aria-label={`Supprimer ${g.title}`} onClick={() => remove(g.id)}><Icon name="close" size={18} /></button>
+              </div>
               {g.status === 'en-cours' && (
                 <input value={g.progress ?? ''} placeholder="Progression (chapitre, heures…)" onChange={(e) => patch(g.id, { progress: e.target.value })} />
               )}
@@ -90,11 +84,10 @@ export default function Jeux() {
                   <textarea value={g.review ?? ''} placeholder="Ton avis" onChange={(e) => patch(g.id, { review: e.target.value })} />
                 </>
               )}
-              <div className="row">
-                {g.status === 'a-jouer' && <button onClick={() => patch(g.id, { status: 'en-cours' })}>Commencer</button>}
-                {g.status !== 'termine' && <button onClick={() => patch(g.id, { status: 'termine', finishedAt: today() })}>Terminé ✓</button>}
-                <button className="danger" onClick={() => remove(g.id)}>Supprimer</button>
-              </div>
+              {g.status !== 'termine' && <div className="row links">
+                {g.status === 'a-jouer' && <button type="button" onClick={() => patch(g.id, { status: 'en-cours' })}>Commencer</button>}
+                <button type="button" className="link" onClick={() => patch(g.id, { status: 'termine', finishedAt: today() })}>Terminé</button>
+              </div>}
             </li>
           ))}
         </ul>

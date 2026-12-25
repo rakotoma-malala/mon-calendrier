@@ -6,7 +6,7 @@ import { useToday } from '../clock'
 import { keyToDate } from '../dates'
 import { Rain } from '../Rain'
 import { Nudge } from './home/Nudge'
-import { trophyStates, type Trophy, type TrophyState } from '../trophies'
+import { trophyStates, type Trophy } from '../trophies'
 
 const n = (x: number) => x.toLocaleString('fr-FR')
 
@@ -16,23 +16,18 @@ export default function Trophies() {
   const got = all.filter((s) => s.at).sort((a, b) => b.at!.localeCompare(a.at!))
   // Les plus proches d'abord : c'est ce qui donne envie
   const left = all.filter((s) => !s.at).sort((a, b) => Number(!!a.t.secret) - Number(!!b.t.secret) || b.value / b.t.goal - a.value / a.t.goal)
-  const card = ({ t, value, at }: TrophyState) => {
-    const hidden = t.secret && !at
-    return (
-      <li key={t.id} className={at ? 'got' : ''}>
-        <span className="cup" aria-hidden="true">{hidden ? '❔' : t.icon}</span>
-        <b>{hidden ? 'Trophée secret' : t.name}</b>
-        <small>{hidden ? 'À toi de trouver' : t.what}</small>
-        {at ? <small className="cup-date">{keyToDate(at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</small>
-          : !hidden && <><span className="bar" aria-hidden="true"><i style={{ width: `${(value / t.goal) * 100}%` }} /></span><small>{n(value)} / {n(t.goal)}</small></>}
-      </li>
-    )
-  }
   return (
     <>
       <p className="cups-total"><b>{got.length}</b> sur {all.length}</p>
-      {got.length > 0 && <ul className="cups">{got.map(card)}</ul>}
-      {left.length > 0 && <><h2 className="day">À décrocher</h2><ul className="cups">{left.map(card)}</ul></>}
+      {got.length > 0 && <ul className="cups">{got.map(({ t, at }) => (
+        <li key={t.id}><span className="cup" aria-hidden="true">{t.icon}</span><b>{t.name}</b><small>{t.what}</small><small>{keyToDate(at!).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</small></li>
+      ))}</ul>}
+      {left.length > 0 && <><h2 className="day">À décrocher</h2><ul className="tasks goals">{left.map(({ t, value }) => (
+        <li key={t.id}>
+          <span className="grow"><b>{t.secret ? 'Trophée secret' : t.name}</b><small>{t.secret ? 'À toi de trouver' : t.what}</small>{!t.secret && <span className="bar" aria-hidden="true"><i style={{ width: `${(value / t.goal) * 100}%` }} /></span>}</span>
+          {!t.secret && <span className="muted">{n(value)} sur {n(t.goal)}</span>}
+        </li>
+      ))}</ul></>}
     </>
   )
 }
@@ -62,7 +57,7 @@ export function TrophyCard({ won: l }: { won: Trophy[] }) {
   const see = () => { update((d) => ({ ...d, trophies: Object.fromEntries(Object.entries(d.trophies).map(([k, x]) => [k, { ...x, seen: true }])) })); go('recap', 'trophees') }
   return (
     <>
-      <Nudge ref={card} icon={l[0].icon} title={l.length > 1 ? `${l.length} trophées débloqués` : l[0].name} onClick={see}
+      <Nudge ref={card} icon="trophee" title={l.length > 1 ? `${l.length} trophées débloqués` : l[0].name} onClick={see}
         detail={l.length > 1 ? l.slice(0, 3).map((t) => t.name).join(', ') + (l.length > 3 ? '…' : '') : `Trophée débloqué · ${l[0].what}`} />
       {rain && <Rain emoji="🏆" />}
     </>

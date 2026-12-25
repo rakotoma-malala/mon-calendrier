@@ -54,11 +54,11 @@ describe('réglages et dispo', () => {
   })
   it('dayAvailability', () => {
     const s = w({ days: { '2026-12-16': 'tt', '2026-12-17': 'rtt' } })
-    expect(dayAvailability(s, '2026-12-15')).toBe('💼 Au travail 09:00–18:00')
-    expect(dayAvailability(s, '2026-12-16')).toBe('🏠 Télétravail 09:00–18:00 · possiblement libre')
-    expect(dayAvailability(s, '2026-12-17')).toBe('🌴 RTT · libre')
-    expect(dayAvailability(s, '2026-12-19')).toBe('😎 Week-end · libre')
-    expect(dayAvailability(s, '2026-12-25')).toBe('🎉 Férié (Noël) · libre')
+    expect(dayAvailability(s, '2026-12-15')).toBe('Au travail 09:00–18:00')
+    expect(dayAvailability(s, '2026-12-16')).toBe('Télétravail 09:00–18:00 · possiblement libre')
+    expect(dayAvailability(s, '2026-12-17')).toBe('RTT · libre')
+    expect(dayAvailability(s, '2026-12-19')).toBe('Week-end · libre')
+    expect(dayAvailability(s, '2026-12-25')).toBe('Férié (Noël) · libre')
   })
 })
 

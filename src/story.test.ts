@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { colorsOf, formOf, piece } from './art/garderobe'
 import { flacon, juice } from './art/flacon'
-import { enseigne } from './art/enseignes'
-import { signOf, signs, specialDays, tripOn } from './monthMarks'
-import { SECTIONS } from './sections'
+import { signs, specialDays, tripOn } from './monthMarks'
 import { STORY, STORY_MAX, storyItems, storyShown } from './story'
 import { normalizeData } from './data'
 import { tints } from './wardrobe'
-import type { Perfume, SportEvent, Trip, Wear, WearKind } from './types'
+import type { Perfume, SectionId, SportEvent, Trip, Wear, WearKind } from './types'
 
 const day = '2026-12-24'
 const perfume = (x: Partial<Perfume> = {}): Perfume => ({ id: 'p', name: 'Imagination', brand: 'Louis Vuitton', list: 'collection', notes: { top: 'cédrat', heart: 'néroli', base: 'ambrox' }, seasons: [], moments: [], addedAt: day, ...x })
@@ -44,12 +42,11 @@ describe('story du jour', () => {
   })
 })
 
-describe('calendrier en dessins', () => {
-  const it_ = (title: string, section: 'sorties' | 'travail' = 'sorties') => ({ title, section })
-  it('l’emoji écrit devant, sinon celui de la section', () => { expect([it_('🎂 Léa'), it_('🏋️‍♂️ Salle'), it_('Dîner'), it_('Point', 'travail'), it_('2 cafés')].map(signOf)).toEqual(['🎂', '🏋️‍♂️', '🙋', '💼', '🙋']) })
-  it('chacun une fois, trois au plus, puis « +n »', () => {
-    expect(signs([it_('a'), it_('b'), it_('🎂 c')])).toEqual({ shown: ['🙋', '🎂'], more: 0 })
-    expect(signs(['🎂', '🎬', '🍝', '💈', '🎉'].map((e) => it_(`${e} x`)))).toEqual({ shown: ['🎂', '🎬'], more: 3 })
+describe('cases du calendrier', () => {
+  it('un point par section, trois au plus, puis « +n »', () => {
+    const of = (...l: SectionId[]) => signs(l.map((section) => ({ section })))
+    expect(of('sorties', 'sorties', 'travail')).toEqual({ shown: ['sorties', 'travail'], more: 0 })
+    expect(of('sorties', 'foot', 'moto', 'budget', 'esport')).toEqual({ shown: ['sorties', 'foot'], more: 3 })
   })
   it('jours de PSG, de course et d’anniversaire', () => {
     const m = specialDays([day, '2026-12-25', '2026-12-26', '2026-04-26'], [match({}), match({ title: 'Lyon – Lens', start: '2026-12-25T20:00' }), match({ section: 'moto', title: 'GP', start: '2026-12-26T14:00' }), match({ start: '2027-01-02T20:00' })])
@@ -79,5 +76,4 @@ describe('dessins', () => {
     expect([tints('gris foncé'), tints('Chicago'), tints('multicolore'), tints('rouge et blanc')]).toEqual([['#54575d'], [], ['#f3cf2f', '#d42a32'], ['#d42a32', '#ffffff']])
     expect(piece(wear('Truc')).shapes.every((s) => !s.d?.includes('NaN') && s.fill)).toBe(true)
   })
-  it('une affiche par section', () => { expect(SECTIONS.filter((s) => enseigne(s.id).shapes.length < 2)).toEqual([]) })
 })

@@ -1,9 +1,10 @@
 // Pense-bête : choses à refaire, papiers, cadeaux, dettes, envies, voyages, billets, journal. Toucher une ligne la modifie.
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useStore } from '../store'
 import { useChoreDone, useCollection } from '../collections'
-import { Check, Empty, Line } from '../components'
+import { Check, Empty, Line, Tabs } from '../components'
 import { Sheet } from '../Sheet'
+import { plain } from '../sections'
 import { useNav } from '../nav'
 import { useToday } from '../clock'
 import { keyToDate, since, until } from '../dates'
@@ -19,7 +20,7 @@ import { Trips } from './Trips'
 import { Diary } from '../forms/DiaryForm'
 import type { Gift } from '../types'
 
-const TABS = [['refaire', '⏳ À refaire'], ['papiers', '📄 Papiers'], ['cadeaux', '🎁 Cadeaux'], ['dettes', '🤝 Qui doit quoi'], ['envies', '💭 Envies'], ['valises', '🧳 Voyages'], ['billets', '🎟️ Billets'], ['journal', '📝 Journal']] as const
+const TABS = [['refaire', 'À refaire'], ['papiers', 'Papiers'], ['cadeaux', 'Cadeaux'], ['dettes', 'Qui doit quoi'], ['envies', 'Envies'], ['valises', 'Voyages'], ['billets', 'Billets'], ['journal', 'Journal']] as const
 export type PenseTab = (typeof TABS)[number][0]
 const date = (k: string) => keyToDate(k).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -31,9 +32,6 @@ export default function Pense() {
   const day = useToday()
   const [tab, setTab] = useState<PenseTab>(TABS.some(([k]) => k === sub) ? (sub as PenseTab) : 'refaire')
   const [form, setForm] = useState<((close: () => void) => ReactNode) | null>(null)
-  // Onglet ouvert depuis l'accueil : visible, même s'il est au bout de la rangée
-  const tabs = useRef<HTMLDivElement>(null)
-  useEffect(() => { tabs.current?.querySelector('.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }) }, [tab])
   const open = (f: (close: () => void) => ReactNode) => setForm(() => f)
   const close = () => setForm(null)
   const choreDone = useChoreDone(), gifts = useCollection('gifts'), { settle } = useBudget()
@@ -45,8 +43,8 @@ export default function Pense() {
     return <>
       <button className="add-wide" onClick={() => open((x) => <ChoreForm onDone={x} />)}>+ Ajouter</button>
       {rows.length ? <ul className="tasks">{rows.map(({ c, s }) => (
-        <Line key={c.id} title={c.name} tone={s.due ? 'warn' : undefined} detail={[s.label, s.next, s.pace].filter(Boolean).join(' · ')} onOpen={() => open((x) => <ChoreForm editing={c} onDone={x} />)}>
-          <button type="button" className="do" disabled={s.last === day} onClick={() => choreDone(c, day)}>{s.last === day ? '✓ Fait' : 'Fait'}</button>
+        <Line key={c.id} title={plain(c.name)} tone={s.due ? 'warn' : undefined} detail={[s.label, s.next, s.pace].filter(Boolean).join(' · ')} onOpen={() => open((x) => <ChoreForm editing={c} onDone={x} />)}>
+          <button type="button" className="do" disabled={s.last === day} onClick={() => choreDone(c, day)}>{s.last === day ? 'C’est fait' : 'Fait'}</button>
         </Line>
       ))}</ul> : <Empty>Coiffeur, draps, dentiste : note la dernière fois, et Paddock te dit quand c’est le moment.</Empty>}
     </>
@@ -68,7 +66,7 @@ export default function Pense() {
       </Line>
     )
     // Les proches dont l'anniversaire approche d'abord, puis ceux sans date connue
-    const people = [...bs.map((b) => ({ key: b.id, who: b.who, when: `🎂 ${until(b.day, day)}`, list: data.gifts.filter((g) => isFor(g.who, b.title)), near: b.days <= 60 })),
+    const people = [...bs.map((b) => ({ key: b.id, who: b.who, when: until(b.day, day), list: data.gifts.filter((g) => isFor(g.who, b.title)), near: b.days <= 60 })),
       ...[...new Set(data.gifts.filter((g) => !bs.some((b) => isFor(g.who, b.title))).map((g) => g.who))].map((who) => ({ key: who, who, when: '', list: data.gifts.filter((g) => g.who === who), near: false }))]
       .filter((p) => p.list.length || p.near)
     return <>
@@ -76,7 +74,7 @@ export default function Pense() {
         <button onClick={() => open((x) => <GiftForm onDone={x} />)}>+ Idée cadeau</button>
         <button onClick={() => open((x) => <BirthdayForm onDone={x} />)}>+ Anniversaire</button>
       </div>
-      <button className="add-wide" onClick={() => open((x) => <ContactImport onDone={x} />)}>📇 Importer depuis mes contacts</button>
+      <button className="add-wide" onClick={() => open((x) => <ContactImport onDone={x} />)}>Importer depuis mes contacts</button>
       {people.length ? people.map((p) => (
         <section key={p.key}>
           <h2 className="day">{p.who} {p.when ? <small className="muted">{p.when}</small> : <button type="button" className="link" onClick={() => open((x) => <BirthdayForm who={p.who} onDone={x} />)}>Ajouter son anniversaire</button>}</h2>
@@ -84,7 +82,7 @@ export default function Pense() {
         </section>
       )) : <Empty>Note une idée quand quelqu’un en parle. Elle ressort 2 semaines avant son anniversaire.</Empty>}
       {bs.length > 0 && <>
-        <h2 className="day">🎂 Anniversaires ({bs.length})</h2>
+        <h2 className="day">Anniversaires ({bs.length})</h2>
         <ul className="tasks">{bs.map((b) => <Line key={b.id} title={b.who || b.title} detail={[dayMonth(b.day), until(b.day, day), b.age && `${b.age} ans`].filter(Boolean).join(' · ')} onOpen={() => open((x) => <BirthdayForm editing={data.events.find((e) => e.id === b.id)} onDone={x} />)} />)}</ul>
       </>}
     </>
@@ -120,13 +118,13 @@ export default function Pense() {
       ))}</ul>}
       {!wait.length && <Empty>Un truc te tente ? Note-le ici. Paddock te redemande 2 semaines plus tard si tu en as toujours envie.</Empty>}
       {kept > 0 && <p className="card daily"><b>{euros(kept)}</b><span>pas dépensés, grâce à {passed.length > 1 ? `${passed.length} envies passées` : 'une envie passée'}</span></p>}
-      {old.length > 0 && <details className="card"><summary className="muted">Décidées ({old.length})</summary><ul className="tasks">{old.map((w) => <Line key={w.id} title={w.name} detail={[w.decided === 'achete' ? '✅ acheté' : '🙅 plus envie', w.decidedAt && since(w.decidedAt, day), w.price && euros(w.price)].filter(Boolean).join(' · ')} onOpen={() => open((x) => <WishForm editing={w} onDone={x} />)} />)}</ul></details>}
+      {old.length > 0 && <details className="card"><summary className="muted">Décidées ({old.length})</summary><ul className="tasks">{old.map((w) => <Line key={w.id} title={w.name} detail={[w.decided === 'achete' ? 'acheté' : 'plus envie', w.decidedAt && since(w.decidedAt, day), w.price && euros(w.price)].filter(Boolean).join(' · ')} onOpen={() => open((x) => <WishForm editing={w} onDone={x} />)} />)}</ul></details>}
     </>
   }
 
   return (
     <>
-      <div className="chips" ref={tabs}>{TABS.map(([k, l]) => <button key={k} className={k === tab ? 'on' : ''} aria-pressed={k === tab} onClick={() => setTab(k)}>{l}</button>)}</div>
+      <Tabs tabs={TABS} value={tab} onChange={setTab} />
       {{ refaire, papiers, cadeaux, dettes, envies, valises: () => <Trips />, billets: () => <Tickets open={open} />, journal: () => <Diary open={open} /> }[tab]()}
       {form && <Sheet onClose={close}>{form(close)}</Sheet>}
     </>

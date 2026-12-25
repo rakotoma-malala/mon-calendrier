@@ -9,8 +9,9 @@ import { spoilOps } from '../../spoil'
 import type { LiveMatch, LiveRace } from '../../espn'
 import type { SportEvent } from '../../types'
 
-const KIND: Record<LiveMatch['facts'][number]['kind'], string> = { but: '⚽', pen: '⚽', csc: '⚽', rouge: '🟥' }
-const NOTE: Record<LiveMatch['facts'][number]['kind'], string> = { but: '', pen: ' (pen.)', csc: ' (c.s.c.)', rouge: '' }
+const NOTE: Record<LiveMatch['facts'][number]['kind'], string> = { but: '', pen: ' (pen.)', csc: ' (c.s.c.)', rouge: ' (rouge)' }
+/** Couleurs de la carte : PSG ou course */
+const LOOK: Partial<Record<SportEvent['section'], string>> = { foot: 'psg', moto: 'gp' }
 const SHOWN = 10
 
 export function LiveBoard({ event }: { event: SportEvent }) {
@@ -18,9 +19,9 @@ export function LiveBoard({ event }: { event: SportEvent }) {
   const { update } = useStore()
   const { openSection } = useNav()
   if (secret) return (
-    <section className={`board live hush ${event.section}`}>
+    <section className={`board live hush ${LOOK[event.section]}`}>
       <div className="live-in">
-        <p className="board-kicker">🙈 Sans spoil<span>{event.competition}</span></p>
+        <p className="board-kicker">Sans spoil<span>{event.competition}</span></p>
         <strong className="live-title">{event.title}</strong>
         <p className="hush-line"><span>C’est commencé, et je ne dis rien.</span><button type="button" onClick={() => update((d) => spoilOps.reveal(d, [event.id]))}>Voir quand même</button></p>
       </div>
@@ -33,7 +34,7 @@ export function LiveBoard({ event }: { event: SportEvent }) {
     : race ? (on ? ['En direct', race.lap && `tour ${race.lap}`].filter(Boolean).join(' · ') : race.state === 'off' ? 'Reporté' : 'Arrivée')
     : event.section === 'foot' ? 'Coup d’envoi donné' : 'Feux éteints'
   return (
-    <section className={`board live ${event.section}`} onClick={open} {...pressable(open)}>
+    <section className={`board live ${LOOK[event.section]}`} onClick={open} {...pressable(open)}>
       {match && <Goals match={match} />}
       <div className="live-in">
         <p className="board-kicker">{on && <i className="live-dot" aria-hidden="true" />}{status}<span>{event.competition}</span></p>
@@ -63,7 +64,7 @@ function Match({ m }: { m: LiveMatch }): ReactNode {
     <div key={i} className={`live-team${t.us ? ' us' : ''}`}>
       <strong>{t.name}</strong>
       <b>{t.score}{t.pens !== undefined && <small> ({t.pens})</small>}</b>
-      {facts(t.us).length > 0 && <small>{facts(t.us).map((f) => `${KIND[f.kind]}\u00a0${f.who} ${f.min}${NOTE[f.kind]}`).join('  ')}</small>}
+      {facts(t.us).length > 0 && <small>{facts(t.us).map((f) => `${f.who} ${f.min}${NOTE[f.kind]}`).join(', ')}</small>}
     </div>
   ))
 }
@@ -75,7 +76,7 @@ function Race({ id, race }: { id: string; race: LiveRace }) {
   return (
     <>
       <ol className="live-grid">{race.rows.slice(0, SHOWN).map((r) => <li key={r.pos} className={r.pos <= 3 ? 'top' : ''}><b>{r.pos}</b>{r.short}</li>)}</ol>
-      {pick && <p className="live-pick">🔮 Ton podium : {pick.map((n) => n.split(' ').slice(1).join(' ') || n).join(', ')}</p>}
+      {pick && <p className="live-pick">Ton podium : {pick.map((n) => n.split(' ').slice(1).join(' ') || n).join(', ')}</p>}
     </>
   )
 }

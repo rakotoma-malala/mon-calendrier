@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildAgenda } from './agenda'
 import { emptyData } from './data'
-import { shownSections, SECTIONS } from './sections'
+import { plain, shownSections, SECTIONS } from './sections'
 import { tileOf } from './tiles'
 import type { AppData, SectionId } from './types'
 
@@ -14,6 +14,7 @@ const tile = (id: SectionId, d: Partial<AppData> = {}) => tileOf(id, { data: { .
 const wear = (id: string, name: string) => ({ id, name, kind: 'haut' as const, addedAt: D })
 
 describe('tuiles des sections', () => {
+  it('l’emoji de devant n’est pas montré, le reste du nom ne bouge pas', () => { expect(['🛒 Courses', '🍽️ Restaurants', '🧑‍💻 Freelance', 'Resto 🍝', '2 cafés', undefined].map((x) => plain(x))).toEqual(['Courses', 'Restaurants', 'Freelance', 'Resto 🍝', '2 cafés', '']) })
   it('sans données, chaque section dit quelque chose', () => {
     expect(SECTIONS.map((s) => tile(s.id).main)).toEqual(['PSG – Lyon', 'KC – M8', 'Rien de prévu', 'Rien en cours', 'Rien de prévu', 'Pas encore choisi', 'Aucune pièce', 'Aucun set', 'Rien ce mois', 'Rien de prévu', 'Aucune tâche', 'Rien à acheter', 'Rien à ne pas oublier', 'Aucun lieu à tester'])
   })
@@ -30,7 +31,7 @@ describe('tuiles des sections', () => {
   })
   it('parfum et tenue du jour', () => {
     const perfumes = [{ id: 'p', name: 'Oud', brand: 'MFK' }, { id: 'q', name: 'Gris', brand: 'Dior' }] as AppData['perfumes']
-    expect([tile('parfum', { perfumes, perfumeLog: { [D]: 'p' } }), tile('parfum', { perfumes, perfumeLog: { [D]: 'p+q' } })]).toEqual([{ main: 'Oud', small: 'MFK' }, { main: 'Oud + Gris', small: '🧪 layering' }])
+    expect([tile('parfum', { perfumes, perfumeLog: { [D]: 'p' } }), tile('parfum', { perfumes, perfumeLog: { [D]: 'p+q' } })]).toEqual([{ main: 'Oud', small: 'MFK' }, { main: 'Oud + Gris', small: 'layering' }])
     expect([tile('style', { wears: [wear('a', 'Hoodie')] }).main, tile('style', { wears: [wear('a', 'Hoodie')], wearLog: { [D]: 'a+parti' } }).main]).toEqual(['Pas encore noté', 'Hoodie'])
   })
   it('budget : solde réel du mois et reste par jour', () => {

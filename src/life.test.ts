@@ -170,13 +170,13 @@ describe('envies d’achat', () => {
     expect([wishDue(wish, '2026-12-23'), wishDue(wish, D), wishDue({ ...wish, decided: 'non' }, D)]).toEqual([false, true, false])
     const d: AppData = { ...emptyData(), wishes: [wish], transactions: [{ id: 'a', date: '2026-12-01', kind: 'revenu', amount: 1000, label: 'Salaire', category: '💼 Salaire' }, { id: 'b', date: '2026-12-02', kind: 'depense', amount: 400, label: 'Loyer', category: 'x' }] }
     expect(leftThisMonth(d, D)).toBe(600)
-    expect(reminders(d, D)).toMatchObject([{ kind: 'envies', title: '💭 Casque, toujours envie ?', detail: expect.stringContaining('600,00') }])
+    expect(reminders(d, D)).toMatchObject([{ kind: 'envies', title: 'Casque, toujours envie ?', detail: expect.stringContaining('600,00') }])
     expect(reminders({ ...d, wishes: [{ ...wish, askAt: '2026-12-25' }] }, D)).toEqual([])
   })
   it('valise pas finie, 3 jours avant le départ', () => {
     const trip: Trip = { id: 't', name: 'Lyon', from: '2026-12-26', to: '2026-12-28', climate: 'froid', items: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B', done: true }] }
     const r = (day: string, items = trip.items) => reminders({ ...emptyData(), trips: [{ ...trip, items }] }, day).map((x) => `${x.title} / ${x.detail}`)
-    expect(r(D)).toEqual(['🧳 Lyon dans 2 jours / Encore 1 chose à mettre dans la valise'])
+    expect(r(D)).toEqual(['Lyon dans 2 jours / Encore 1 chose à mettre dans la valise'])
     expect([r('2026-12-22'), r('2026-12-27'), r(D, [{ id: 'a', name: 'A', done: true }])]).toEqual([[], [], []])
   })
 })

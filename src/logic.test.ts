@@ -128,8 +128,8 @@ describe('agenda : ce qu’est une ligne, et son détail', () => {
   const ticket = { id: 't', kind: 'concert' as const, name: 'Festival', day: D, gate: 'K', seat: 'Fosse', where: 'Lyon', eventId: 'f' }
   it('événement sur plusieurs jours avec un billet : le dernier jour, la fin une seule fois et le lieu gardé', () => {
     const a = buildAgenda({ events: [festival], tickets: [ticket] })
-    expect(a.day('2027-01-08').all[0].detail).toBe('🎟️ Lyon · Porte K · Fosse · → 10 janv. 17:00 · Apporter la tente')
-    expect(a.day('2027-01-10').all[0].detail).toBe('jusqu\'à 17:00 · 🎟️ Lyon · Porte K · Fosse · Apporter la tente')
+    expect(a.day('2027-01-08').all[0].detail).toBe('Lyon · Porte K · Fosse · → 10 janv. 17:00 · Apporter la tente')
+    expect(a.day('2027-01-10').all[0].detail).toBe('jusqu\'à 17:00 · Lyon · Porte K · Fosse · Apporter la tente')
     expect(buildAgenda({ events: [festival] }).day('2027-01-10').all[0].detail).toBe('jusqu\'à 17:00 · Apporter la tente')
   })
   it('« toute la journée » n’est finie qu’à minuit', () => {

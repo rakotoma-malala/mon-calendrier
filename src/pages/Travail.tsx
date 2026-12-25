@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { uid } from '../store'
-import { Check, Empty } from '../components'
+import { Check, Choice, Empty } from '../components'
 import { Icon } from '../icons'
 import { addDays, dayKey, dayLabel, keyToDate, today } from '../dates'
 import type { WorkTask } from '../types'
@@ -25,14 +25,10 @@ function DayStatusPicker({ date }: { date: string }) {
   const meetings = w.meetings.filter((m) => cur !== 'conge' && cur !== 'rtt' && meetingOn(m, date))
   return (
     <>
-      <div className="chips wrap">
-        {([['bureau', '💼 Bureau'], ['tt', '🏠 Télétravail'], ['conge', '🌴 Congé'], ['rtt', '🌴 RTT']] as const).map(([k, l]) => (
-          <button key={k} className={cur === k ? 'on' : ''} onClick={() => choose(k)}>{l}</button>
-        ))}
-      </div>
+      <Choice bar options={[['bureau', 'Bureau'], ['tt', 'Télétravail'], ['conge', 'Congé'], ['rtt', 'RTT']]} value={cur} onChange={choose} />
       <p className="muted">
         Côté Perso : {dayAvailability(w, date)}
-        {meetings.map((m) => <span key={m.id} style={{ display: 'block' }}>👥 {m.start}{m.end ? `–${m.end}` : ''} {m.title}</span>)}
+        {meetings.map((m) => <span key={m.id} style={{ display: 'block' }}>{m.start}{m.end ? `–${m.end}` : ''} {m.title}</span>)}
       </p>
     </>
   )
@@ -47,10 +43,10 @@ function Counters() {
   return (
     <div className="card">
       <div className="row">
-        <span className="grow">🌴 Congés : <b>{fmt(b.cp.solde)} j</b>{b.cp.poses ? <small className="muted"> · {fmt(b.cp.prevu)} après {b.cp.poses} posé{b.cp.poses > 1 ? 's' : ''}</small> : null}</span>
+        <span className="grow">Congés : <b>{fmt(b.cp.solde)} j</b>{b.cp.poses ? <small className="muted"> · {fmt(b.cp.prevu)} après {b.cp.poses} posé{b.cp.poses > 1 ? 's' : ''}</small> : null}</span>
       </div>
       <div className="row">
-        <span className="grow">⏱️ RTT {b.rtt.year} : <b>{fmt(b.rtt.solde)} j</b><small className="muted"> (perdus au 1er janvier)</small>{b.rtt.poses ? <small className="muted"> · {fmt(b.rtt.prevu)} après {b.rtt.poses} posé{b.rtt.poses > 1 ? 's' : ''}</small> : null}</span>
+        <span className="grow">RTT {b.rtt.year} : <b>{fmt(b.rtt.solde)} j</b><small className="muted"> (perdus au 1er janvier)</small>{b.rtt.poses ? <small className="muted"> · {fmt(b.rtt.prevu)} après {b.rtt.poses} posé{b.rtt.poses > 1 ? 's' : ''}</small> : null}</span>
         <button className="link" aria-label="Réglages des compteurs" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="gear" size={20} /></button>
       </div>
       {open && (
@@ -87,7 +83,7 @@ function Meetings() {
         <ul className="tasks">
           {w.meetings.map((m) => (
             <li key={m.id}>
-              <span className="grow">👥 {m.title}<small className="muted" style={{ display: 'block' }}>{ruleLabel(m)} · {m.start}{m.end ? `–${m.end}` : ''}
+              <span className="grow">{m.title}<small className="muted" style={{ display: 'block' }}>{ruleLabel(m)} · {m.start}{m.end ? `–${m.end}` : ''}
                 {Object.keys(m.exceptions ?? {}).length > 0 && <> · {Object.keys(m.exceptions!).length} exception(s) <button className="link" onClick={() => set((x) => ({ ...x, meetings: x.meetings.map((y) => (y.id === m.id ? { ...y, exceptions: {} } : y)) }))}>tout rétablir</button></>}</small></span>
               <button className="link danger" aria-label={`Supprimer ${m.title}`} onClick={() => set((x) => ({ ...x, meetings: x.meetings.filter((y) => y.id !== m.id) }), 'Réunion supprimée')}><Icon name="close" size={18} /></button>
             </li>

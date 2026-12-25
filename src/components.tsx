@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { AgendaItem } from './agenda'
-import { sectionById, titled } from './sections'
+import { sectionById } from './sections'
 import { timeLabel } from './dates'
 import { parseAmount } from './budget/logic'
 import { Icon } from './icons'
@@ -28,7 +28,7 @@ export function ItemRow({ item, onClick, check, dated, score }: { item: AgendaIt
     <li className={`item${check?.done ? ' done' : ''}`} style={{ '--c': s.color } as React.CSSProperties}>
       <span className={`item-time${dated ? ' dated' : ''}`}>{dated && <b>{new Date(item.start).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</b>}{item.allDay ? (item.kind === 'budget' ? '€' : 'Jour') : timeLabel(item.start)}</span>
       <span className="item-body">
-        <span className="item-title"><Tap act={onClick}>{check ? item.title : titled(item)}</Tap></span>
+        <span className="item-title"><Tap act={onClick}>{item.title}</Tap></span>
         {item.detail && <span className="item-detail">{item.detail}</span>}
       </span>
       {score && <b className="score">{score}</b>}
@@ -37,11 +37,10 @@ export function ItemRow({ item, onClick, check, dated, score }: { item: AgendaIt
   )
 }
 
-export function Header({ title, icon, back, action }: { title: string; icon?: string; back?: () => void; action?: ReactNode }) {
+export function Header({ title, back, action }: { title: string; back?: () => void; action?: ReactNode }) {
   return (
     <header className="header">
       {back && <button className="round" aria-label="Retour" onClick={back}><Icon name="left" /></button>}
-      {icon && <span className="header-icon" aria-hidden="true">{icon}</span>}
       <h1>{title}</h1>
       {action && <span className="header-action">{action}</span>}
     </header>
@@ -74,9 +73,21 @@ export const FormButtons = ({ off, finished, onCancel, onDelete }: { off?: boole
   ) : <button disabled={off}>Ajouter</button>
 )
 
-/** Choix unique en pastilles */
-export const Choice = <K extends string>({ options, value, onChange }: { options: [K, string][]; value: K; onChange: (k: K) => void }) => (
-  <div className="chips wrap">{options.map(([k, l]) => <button type="button" key={k} className={k === value ? 'on' : ''} aria-pressed={k === value} onClick={() => onChange(k)}>{l}</button>)}</div>
+/** Onglets d'une page : du texte, l'ouvert est souligné. Un troisième élément = le nombre, en discret */
+export function Tabs<K extends string>({ tabs, value, onChange }: { tabs: readonly (readonly [K, string, (string | number)?])[]; value: K; onChange: (k: K) => void }) {
+  // L'onglet ouvert reste visible, même s'il est au bout de la rangée
+  const row = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => { const r = row.current, on = r?.querySelector<HTMLElement>('.on'); if (r && on) r.scrollLeft = on.offsetLeft - (r.clientWidth - on.clientWidth) / 2 }, [value])
+  return (
+    <div className="tabs" role="group" aria-label="Afficher" ref={row}>
+      {tabs.map(([k, l, n]) => <button type="button" key={k} className={k === value ? 'on' : ''} aria-pressed={k === value} onClick={() => onChange(k)}>{l}{n !== undefined && <small>{n}</small>}</button>)}
+    </div>
+  )
+}
+
+/** Choix unique : pastilles, ou une seule barre (`bar`) pour deux à quatre mots courts */
+export const Choice = <K extends string>({ options, value, onChange, bar }: { options: readonly (readonly [K, string])[]; value: K; onChange: (k: K) => void; bar?: boolean }) => (
+  <div className={bar ? 'seg' : 'chips wrap'} role="group">{options.map(([k, l]) => <button type="button" key={k} className={k === value ? 'on' : ''} aria-pressed={k === value} onClick={() => onChange(k)}>{l}</button>)}</div>
 )
 
 /** Petit nombre : − 1 + */

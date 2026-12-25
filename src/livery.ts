@@ -23,7 +23,7 @@ export const LIVERIES: Livery[] = [
 ]
 export const liveryOf = (id?: string): Livery => LIVERIES.find((l) => l.id === id) ?? LIVERIES[0]
 
-const LIGHT_BG = '#f0f1f6', DARK_BG = '#0b0d14', DARK_CARD = '#1f2330'
+const LIGHT_BG = '#f3f4f7', DARK_BG = '#101218', DARK_CARD = '#1f232d'
 /** Variables posées sur la page : `-l` en clair, `-d` en sombre (lues par `:root` dans index.css) */
 export function liveryVars(l: Livery): Record<string, string> {
   if (l.id === 'paddock') return {}
@@ -38,3 +38,6 @@ export function liveryVars(l: Livery): Record<string, string> {
   }
 }
 export const LIVERY_KEYS = ['--night', '--brand', '--brand-ink-l', '--brand-ink-d', '--main-l', '--main-ink-l', '--main-d', '--main-ink-d']
+
+/** Les trois couleurs d'une livrée, en pastille */
+export const paintOf = (l: Livery) => `linear-gradient(115deg, ${l.body} 46%, ${l.line} 46% 56%, ${l.trim} 56%)`

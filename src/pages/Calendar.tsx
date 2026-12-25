@@ -14,7 +14,7 @@ import { useItemEditor } from '../ItemEditor'
 import { RequestsBanner } from '../RequestsBanner'
 import { useTasks } from '../tasks'
 
-/** Ce que montrent les dessins et la liste du jour */
+/** Ce que montrent les points et la liste du jour */
 const FILTERS: [string, string, (s: Section) => boolean][] = [
   ['moi', 'Perso + Travail', (s) => s.id === 'sorties' || s.id === 'travail'],
   ['sport', 'Sport', (s) => s.group === 'sport'],
@@ -51,37 +51,37 @@ export default function Calendar() {
   return (
     <>
       <Header title={monthLabel(month)} action={<>
-        <button className="round" aria-label="Mois précédent" onClick={() => shift(-1)}><Icon name="left" /></button>
-        <button className="round" aria-label="Mois suivant" onClick={() => shift(1)}><Icon name="right" /></button>
+        <button type="button" className="round" aria-label="Mois précédent" onClick={() => shift(-1)}><Icon name="left" /></button>
+        <button type="button" className="round" aria-label="Mois suivant" onClick={() => shift(1)}><Icon name="right" /></button>
       </>} />
       <RequestsBanner />
       <div className="seg" role="group" aria-label="Afficher">
         {FILTERS.map(([k, label]) => <button type="button" key={k} className={k === filter ? 'on' : ''} aria-pressed={k === filter} onClick={() => setFilter(k)}>{label}</button>)}
       </div>
-      <div className="card grid">
+      <div className="grid">
         {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => <span key={i} className="dow">{d}</span>)}
         {cells.map((d) => {
           const k = dayKey(d)
           const off = agenda.day(k).allDay.some((i) => i.kind === 'presence') // férié, congé, RTT
-          const { shown: marks, more } = signs(on(k).filter((i) => i.kind !== 'presence')), day = filter === 'budget' ? undefined : special.get(k), trip = tripOn(k, trips)
+          const { shown: marks, more } = signs(on(k).filter((i) => i.kind !== 'presence')), day = special.get(k), trip = tripOn(k, trips)
           return (
             <button
               key={k}
-              className={`cell${d.getMonth() !== month.getMonth() ? ' out' : ''}${off ? ' off' : ''}${k === selected ? ' sel' : ''}${k === today() ? ' now' : ''}${day ? ` ${day.kind}` : ''}`}
+              className={`cell${d.getMonth() !== month.getMonth() ? ' out' : ''}${off ? ' off' : ''}${k === selected ? ' sel' : ''}${k === today() ? ' now' : ''}`}
               aria-label={[dayLabel(d), day?.title, trip && `voyage : ${trip.trip.name}`].filter(Boolean).join(', ')}
               aria-pressed={k === selected}
               onClick={() => choose(k)}
             >
               <b>{d.getDate()}</b>
-              <span className="signs" aria-hidden="true">{marks.map((s) => <i key={s}>{s}</i>)}{more > 0 && <small>+{more}</small>}</span>
+              <span className="signs" aria-hidden="true">{marks.map((s) => <i key={s} style={{ background: sectionById(s).color }} />)}{more > 0 && <small>+{more}</small>}</span>
               {trip && <span className={`trip-band${trip.first ? ' first' : ''}${trip.last ? ' last' : ''}`} style={{ background: trip.color }} />}
             </button>
           )
         })}
       </div>
       <div className="day-head"><h2 className="day">{dayLabel(keyToDate(selected))}</h2>{away && <button className="link" onClick={() => choose(today())}>Aujourd’hui</button>}</div>
-      {trip2 && <button type="button" className="trip-line" style={{ '--c': trip2.color } as React.CSSProperties} onClick={() => openSection('pense')}>🧳 <b>{trip2.trip.name}</b> <span>jour {trip2.n} sur {tripDays(trip2.trip)}</span></button>}
-      <QuickAdd where="calendar" date={selected} />
+      {trip2 && <button type="button" className="trip-line" style={{ '--c': trip2.color } as React.CSSProperties} onClick={() => openSection('pense')}><i aria-hidden="true" /><b>{trip2.trip.name}</b> <span>jour {trip2.n} sur {tripDays(trip2.trip)}</span></button>}
+      <QuickAdd date={selected} />
       {shown.length ? (
         <ul className="list">{shown.map((it) => <ItemRow key={it.id} item={it} check={it.kind === 'tache' ? { done: !!it.done, toggle: () => tasks.toggle(it.id) } : undefined} onClick={editor.tap(it)} />)}</ul>
       ) : (

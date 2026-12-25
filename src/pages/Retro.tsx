@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store'
-import { Header } from '../components'
+import { Header, Tabs } from '../components'
 import { addDays, dayKey, dayLabel, mondayOf } from '../dates'
 import { useToday } from '../clock'
 import type { WorkTask } from '../types'
@@ -39,15 +39,13 @@ export default function Retro() {
 
   return (
     <>
-      <Header title="Rétro" action={view === 'semaine' && <button className="primary" onClick={copy}>{copied ? 'Copié ✓' : 'Copier'}</button>} />
-      <div className="seg">
-        {VIEWS.map(([k, l]) => <button key={k} className={k === view ? 'on' : ''} aria-pressed={k === view} onClick={() => setView(k)}>{l}</button>)}
-      </div>
+      <Header title="Rétro" action={view === 'semaine' && <button onClick={copy}>{copied ? 'Copié' : 'Copier'}</button>} />
+      <Tabs tabs={VIEWS} value={view} onChange={setView} />
       {view === 'trophees' ? <Trophies /> : view === 'annee' ? <YearRecap /> : view === 'mois' ? <MonthRecap /> : <>
-        <button className="add-wide" onClick={() => create('semaine')}>🗓️ Voir la semaine sur une page</button>
+        <button className="add-wide" onClick={() => create('semaine')}>Voir la semaine sur une page</button>
         {parts.map((p) => (
         <section key={p.title} className="card recap">
-          <h2>{p.icon} {p.title} <small className="muted">semaine du {dayLabel(p.from)}</small></h2>
+          <h2>{p.title} <small className="muted">semaine du {dayLabel(p.from)}</small></h2>
           {p.tasks.length ? <ul>{p.tasks.map((t) => <li key={t.id}>{t.text}</li>)}</ul> : <p className="muted">{p.none}</p>}
         </section>
         ))}

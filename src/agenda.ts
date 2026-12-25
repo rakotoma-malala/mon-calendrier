@@ -1,3 +1,4 @@
+import { plain } from './sections'
 import type { WorkTask, Recurring, SectionId, SportEvent, Ticket, Transaction, UserEvent } from './types'
 import { CINEMA_TAG } from './types'
 import { euros, upcomingOccurrences } from './budget/logic'
@@ -139,11 +140,11 @@ export function buildAgenda({ events = [], sports = [], tasks = [], extra = [], 
       id: e.id, kind: 'perso', section: e.section, title: e.title, start: e.start, end: e.end, allDay: e.allDay, travel: e.travel,
       // Un anniversaire (toute la journée, chaque année) ne rend pas occupé
       dispo: e.section === 'sorties' && !(e.repeat === 'an' && e.allDay) ? persoDispo(e.title) : undefined,
-      bits: { when: rangeLabel(e), repeat: e.repeat && `🔁 ${repeatLabel(e)}`, info: e.note },
+      bits: { when: rangeLabel(e), repeat: e.repeat && repeatLabel(e), info: e.note },
     })),
     ...sports.map((s): AgendaItem => ({
       id: s.id, kind: s.tag === CINEMA_TAG ? 'cine' : 'match', section: s.section, title: s.title, start: s.start, ...(s.noTime ? { allDay: true } : {}), ...(s.veiled ? { veiled: true } : {}),
-      bits: { tag: s.tag, competition: afterTag(s), result: s.veiled ? '🙈 Résultat caché' : s.result, info: s.noTime ? 'heure pas encore publiée' : undefined },
+      bits: { tag: s.tag, competition: afterTag(s), result: s.veiled ? 'Résultat caché' : s.result, info: s.noTime ? 'heure pas encore publiée' : undefined },
     })),
     ...sports.flatMap(sessionItems),
     ...tasks.map((t): AgendaItem => ({
@@ -153,7 +154,7 @@ export function buildAgenda({ events = [], sports = [], tasks = [], extra = [], 
     })),
     ...extra,
     ...(budget ? budgetItems(budget.transactions, budget.recurrings, budget.today, budget.until) : []),
-  ], tickets).map((i) => { const go = leaveLabel(i); return go ? { ...i, bits: { ...i.bits, leave: `🚗 ${go}` } } : i }).map((i) => ({ ...i, detail: detailOf(i.bits) })).sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())
+  ], tickets).map((i) => { const go = leaveLabel(i); return go ? { ...i, bits: { ...i.bits, leave: go } } : i }).map((i) => ({ ...i, detail: detailOf(i.bits) })).sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())
 
   const index = indexByDay(items)
   const known = new Map<string, AgendaDay>()
@@ -194,11 +195,11 @@ function budgetItems(txs: Transaction[], recs: Recurring[], todayKey: string, un
     ...txs.filter((t) => !t.ignored).map((t) => ({
       id: t.id, kind: 'budget' as const, section: 'budget' as const, start: at(t.date), allDay: true,
       title: `${sign(t.kind)}${euros(t.amount)} · ${t.label}`,
-      bits: { info: [t.category, t.recurringId && '🔁 récurrent', t.date > todayKey && 'prévu'].filter(Boolean).join(' · ') },
+      bits: { info: [plain(t.category), t.recurringId && 'récurrent', t.date > todayKey && 'prévu'].filter(Boolean).join(' · ') },
     })),
     ...upcomingOccurrences(recs, txs, todayKey, until).map(({ r, date }) => ({
       id: `${r.id}|${date}`, kind: 'budget' as const, section: 'budget' as const, start: at(date), allDay: true,
-      title: `${sign(r.kind)}${euros(r.amount)} · ${r.label}`, bits: { info: `${r.category} · 🔁 prévu` },
+      title: `${sign(r.kind)}${euros(r.amount)} · ${r.label}`, bits: { info: `${plain(r.category)} · prévu` },
     })),
   ]
 }

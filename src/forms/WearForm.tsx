@@ -7,7 +7,7 @@ import { today } from '../dates'
 import { countOf, expandWears, groupWears, wearName, wearParts } from '../wardrobe'
 import type { Wear, WearKind } from '../types'
 
-export const WEAR_KINDS: [WearKind, string][] = [['sneakers', '👟 Sneakers'], ['veste', '🧥 Vestes'], ['haut', '👕 Hauts'], ['bas', '👖 Bas'], ['accessoire', '🧢 Accessoires']]
+export const WEAR_KINDS: [WearKind, string][] = [['sneakers', 'Sneakers'], ['veste', 'Vestes'], ['haut', 'Hauts'], ['bas', 'Bas'], ['accessoire', 'Accessoires']]
 
 /**
  * Pièce : ajout, modification (`editing`), ou ajout déjà rempli avec les infos d'une autre (`copy`, la couleur
@@ -45,8 +45,8 @@ export function WearForm({ editing, copy, onDone }: { editing?: Wear; copy?: Wea
   }
   return (
     <form className="form" onSubmit={(e) => (e.preventDefault(), save())}>
-      <h2>👟 {editing ? 'Modifier' : copy ? `Copie : ${wearParts(copy).name}` : 'Ajouter une pièce'}</h2>
-      {added && <p className="added" role="status">✓ {added.text}. Écris la couleur suivante, ou change le vêtement.</p>}
+      <h2>{editing ? 'Modifier' : copy ? `Copie : ${wearParts(copy).name}` : 'Ajouter une pièce'}</h2>
+      {added && <p className="added" role="status">{added.text}. Écris la couleur suivante, ou change le vêtement.</p>}
       <Choice options={WEAR_KINDS} value={w.kind} onChange={(kind) => set({ kind })} />
       <label className="muted">Vêtement
         <input value={w.name} onChange={(e) => set({ name: e.target.value })} placeholder={editing ? 'Ex. Hoodie' : 'Ex. Hoodie, ou plusieurs : Samba, Dunk Low'} autoFocus={!from} />

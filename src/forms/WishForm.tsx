@@ -21,7 +21,7 @@ export function WishForm({ editing, onDone }: { editing?: Wish; onDone: () => vo
   }
   return (
     <form className="form" onSubmit={(e) => (e.preventDefault(), save())}>
-      <h2>💭 {editing ? 'Modifier' : 'Envie d’achat'}</h2>
+      <h2>{editing ? 'Modifier' : 'Envie d’achat'}</h2>
       <input value={w.name} onChange={(e) => setW({ ...w, name: e.target.value })} aria-label="Quoi" placeholder="Ce qui te tente (ex. casque Bose)" autoFocus={!editing} />
       <PriceInput value={w.price} onChange={(price) => setW({ ...w, price })} placeholder="Prix en € (facultatif)" />
       <label className="muted">On en reparle le <input type="date" value={w.askAt} onChange={(e) => e.target.value && setW({ ...w, askAt: e.target.value })} /></label>
@@ -55,7 +55,7 @@ export function WishBuy({ wish, onDone }: { wish: Wish; onDone: () => void }) {
   const tx = newTx('depense', today())
   return (
     <>
-      <h2>💸 {wish.name}</h2>
+      <h2>{wish.name}</h2>
       <TxForm initial={{ ...tx, label: wish.name, amount: wish.price ?? 0, category: guessCategory(wish.name, 'depense', data.transactions) ?? '🛍️ Shopping' }} onCancel={onDone}
         onSave={(t, people) => { saveTx(t, people); patch(wish.id, { decided: 'achete', decidedAt: today() }); onDone() }} />
     </>

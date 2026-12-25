@@ -2,7 +2,8 @@
 import { useState, type ReactNode } from 'react'
 import { useCollection } from '../collections'
 import { uid, useStore } from '../store'
-import { Empty, ItemRow, Line } from '../components'
+import { Empty, ItemRow, Line, Tabs } from '../components'
+import { plain } from '../sections'
 import { Icon } from '../icons'
 import { Sheet } from '../Sheet'
 import { useToday } from '../clock'
@@ -56,19 +57,19 @@ function TripPage({ t, back, edit, open }: { t: Trip; back: () => void; edit: (p
   const done = t.items.filter((x) => x.done).length, days = tripDays(t)
   // Avant de partir on fait sa valise, sur place on suit le programme, au retour on fait les comptes
   const [tab, setTab] = useState<'valise' | 'programme' | 'depenses'>(when.phase === 'pendant' ? 'programme' : when.phase === 'apres' ? 'depenses' : 'valise')
-  const tabs = [['valise', 'Valise', t.items.length ? `${done}/${t.items.length}` : '0'], ['programme', 'Programme', String(plans.length)], ['depenses', 'Dépenses', euros0(money.total)]] as const
+  const tabs = [['valise', 'Valise', t.items.length ? `${done}/${t.items.length}` : 0], ['programme', 'Programme', plans.length], ['depenses', 'Dépenses', euros0(money.total)]] as const
   return (
     <>
-      <button type="button" className="link" onClick={back}>‹ Tous les voyages</button>
+      <button type="button" className="link back-link" onClick={back}>‹ Tous les voyages</button>
       <section className="board trip-head">
         <div className="live-in">
-          <p className="board-kicker">🧳 {dates(t)}, {days} jour{days > 1 ? 's' : ''}</p>
+          <p className="board-kicker">{dates(t)}, {days} jour{days > 1 ? 's' : ''}</p>
           <strong className="trip-name">{t.name}</strong>
           <p className="trip-when">{when.label}</p>
           <div className="row"><button type="button" className="grow" onClick={() => edit({ editing: t })}>Modifier</button><button type="button" className="grow" onClick={() => edit({ again: t })}>Refaire</button></div>
         </div>
       </section>
-      <div className="seg trip-tabs">{tabs.map(([k, l, n]) => <button key={k} className={k === tab ? 'on' : ''} aria-pressed={k === tab} onClick={() => setTab(k)}>{l}<small>{n}</small></button>)}</div>
+      <Tabs tabs={tabs} value={tab} onChange={setTab} />
       {tab === 'valise' ? <Suitcase t={t} /> : tab === 'programme' ? <Plans t={t} plans={plans} open={open} /> : <Money t={t} money={money} before={when.phase === 'avant'} open={open} />}
     </>
   )
@@ -99,7 +100,7 @@ function Money({ t, money, before, open }: { t: Trip; money: ReturnType<typeof t
       {money.total > 0 && <p className="card daily"><b>{euros(money.total)}</b><span>{money.perDay ? `pour ce voyage, soit ${euros0(money.perDay)} par jour` : before ? 'déjà payés avant de partir' : 'dépensés pour l’instant'}</span></p>}
       <button className="add-wide" onClick={() => form({ ...newTx('depense', day), trip: t.id, category: '✈️ Voyages' }, true)}>+ Dépense</button>
       {money.list.length ? <ul className="tasks">{money.list.map((x) => (
-        <Line key={x.id} title={x.label} detail={`${short(x.date)} · ${x.category}`} onOpen={() => form(x, false)}><b className="neg">{euros(x.amount)}</b></Line>
+        <Line key={x.id} title={x.label} detail={`${short(x.date)} · ${plain(x.category)}`} onOpen={() => form(x, false)}><b className="sum">{euros(x.amount)}</b></Line>
       ))}</ul> : <Empty>Billets, hôtel, restos sur place : une dépense notée pendant le voyage se range ici toute seule.</Empty>}
     </>
   )
@@ -119,7 +120,7 @@ function Suitcase({ t }: { t: Trip }) {
     <>
       <div className="trip-pack">
         <span className="bar"><i style={{ width: `${t.items.length ? (done.length / t.items.length) * 100 : 0}%` }} /></span>
-        <span className="muted">{left.length ? `${done.length} sur ${t.items.length} dans la valise` : '✅ Valise bouclée'}</span>
+        <span className="muted">{left.length ? `${done.length} sur ${t.items.length} dans la valise` : 'Valise bouclée'}</span>
       </div>
       <form className="row" onSubmit={(e) => (e.preventDefault(), add())}>
         <input value={text} onChange={(e) => setText(e.target.value)} aria-label="Ajouter à la valise" placeholder="Ajouter (ex. Switch, livre)" enterKeyHint="done" />

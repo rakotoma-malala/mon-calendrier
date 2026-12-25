@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useCollection } from '../collections'
 import { useStore } from '../store'
-import { Empty } from '../components'
+import { Empty, Tabs } from '../components'
 import { Icon } from '../icons'
 import { addDays, dayKey, keyToDate, mondayOf, until } from '../dates'
 import { useDataFile } from '../dataFile'
@@ -14,11 +14,14 @@ import { airings, normTitle as norm } from '../episodes'
 import { bySequel, finish, sequelLabel } from '../sequels'
 import { useSeries } from '../useSeries'
 
-const KINDS: Record<MediaKind, string> = { serie: '📺 Série', film: '🎬 Film', livre: '📖 Livre' }
-const SHELVES: [Shelf, string, string][] = [
-  ['en-cours', 'En ce moment', 'Ajoute ce que tu es en train de regarder ou de lire.'], ['attente', 'En attente', 'Quand tu finis une série, touche « J’attends la suite » : la date s’affiche ici dès qu’elle est annoncée.'],
-  ['a-voir', 'À voir', 'Rien de prévu pour l’instant.'], ['termine', 'Terminé', 'Rien de terminé pour l’instant.'],
-]
+const KINDS: Record<MediaKind, string> = { serie: 'Série', film: 'Film', livre: 'Livre' }
+/** Étagère, son nom, et ce qu'on y lit quand elle est vide */
+const SHELVES: [Shelf, string][] = [['en-cours', 'En ce moment'], ['attente', 'En attente'], ['a-voir', 'À voir'], ['termine', 'Terminé']]
+const BARE: Record<Shelf, string> = {
+  'en-cours': 'Ajoute ce que tu es en train de regarder ou de lire.',
+  attente: 'Quand tu finis une série, touche « J’attends la suite » : la date s’affiche ici dès qu’elle est annoncée.',
+  'a-voir': 'Rien de prévu pour l’instant.', termine: 'Rien de terminé pour l’instant.',
+}
 
 type Entry = [string, string, number, 'f' | 's', number]
 const IGNORE = new Set(['le', 'la', 'les', 'l', 'the', 'a', 'de', 'et', 'and', 'of', 'du', 'des'])
@@ -53,25 +56,25 @@ function Fiche({ m, next }: { m: Media; /** Prochain épisode */ next?: string }
   return (
     <li className="card media">
       <div className="media-top">
-        <strong>{KINDS[m.kind]} · {m.title}{m.year ? <small className="muted"> ({m.year})</small> : null}</strong>
+        <strong>{m.title}<small className="muted">{[KINDS[m.kind], m.year].filter(Boolean).join(', ')}</small></strong>
         <button type="button" className="link danger" aria-label={`Supprimer ${m.title}`} onClick={() => remove(m.id)}><Icon name="close" size={18} /></button>
       </div>
-      {shelf === 'attente' ? <p className={`sequel${back ? ' back' : ''}`}>{back ? '🍿' : '⏳'} {sequelLabel(m, day)}</p> : next && <small className="muted">📅 {next}</small>}
-      {shelf === 'en-cours' && <input value={m.progress ?? ''} aria-label={`Où tu en es : ${m.title}`} placeholder={serie ? 'Où tu en es (S2E5…)' : 'Où tu en es (p. 120…)'} onChange={(e) => patch(m.id, { progress: e.target.value })} />}
-      {shelf === 'en-cours' && serie && (
-        <div className="row two">
-          <button type="button" className="plus-one" onClick={() => bump(m)}>{m.progress?.trim() ? '+1 épisode' : `Commencer au ${nextEpisode()}`}</button>
-          {nextSeason(m.progress) && <button type="button" onClick={() => patch(m.id, { progress: nextSeason(m.progress)! })}>Saison suivante</button>}
+      {shelf === 'attente' ? <p className={`sequel${back ? ' back' : ''}`}>{sequelLabel(m, day)}</p> : next && <small className="muted">{next}</small>}
+      {shelf === 'en-cours' && (
+        <div className="row">
+          <input value={m.progress ?? ''} aria-label={`Où tu en es : ${m.title}`} placeholder={serie ? 'Où tu en es (S2E5…)' : 'Où tu en es (p. 120…)'} onChange={(e) => patch(m.id, { progress: e.target.value })} />
+          {serie && <button type="button" onClick={() => bump(m)}>{m.progress?.trim() ? '+1 épisode' : `Commencer au ${nextEpisode()}`}</button>}
         </div>
       )}
       {shelf === 'termine' && <Review m={m} />}
       {shelf === 'attente' && <details><summary className="muted">Ma note et mon avis</summary><Review m={m} /></details>}
-      {(serie || shelf !== 'termine') && <div className="row two">
+      {(serie || shelf !== 'termine') && <div className="row links">
         {shelf === 'a-voir' && <button type="button" onClick={() => patch(m.id, { status: 'en-cours' })}>Commencer</button>}
         {shelf === 'attente' && <button type="button" className={back ? 'primary' : undefined} onClick={() => resume(m)}>Reprendre{again && again !== m.progress ? ` à ${again}` : ''}</button>}
-        {serie && (shelf === 'en-cours' || shelf === 'termine') && <button type="button" onClick={() => end(m, true)}>J’attends la suite</button>}
-        {(shelf === 'en-cours' || shelf === 'a-voir') && <button type="button" onClick={() => end(m)}>Terminé ✓</button>}
-        {shelf === 'attente' && <button type="button" onClick={() => forget(m)}>Je n’attends plus</button>}
+        {shelf === 'en-cours' && serie && nextSeason(m.progress) && <button type="button" className="link" onClick={() => patch(m.id, { progress: nextSeason(m.progress)! })}>Saison suivante</button>}
+        {serie && (shelf === 'en-cours' || shelf === 'termine') && <button type="button" className="link" onClick={() => end(m, true)}>J’attends la suite</button>}
+        {(shelf === 'en-cours' || shelf === 'a-voir') && <button type="button" className="link" onClick={() => end(m)}>Terminé</button>}
+        {shelf === 'attente' && <button type="button" className="link" onClick={() => forget(m)}>Je n’attends plus</button>}
       </div>}
     </li>
   )
@@ -120,9 +123,7 @@ export default function Medias() {
 
   return (
     <>
-      <div className="seg" role="group" aria-label="Afficher">
-        {SHELVES.map(([s, label]) => <button type="button" key={s} className={s === tab ? 'on' : ''} aria-pressed={s === tab} onClick={() => setTab(s)}>{label}</button>)}
-      </div>
+      <Tabs tabs={SHELVES} value={tab} onChange={setTab} />
       <form className="row" onSubmit={(e) => (e.preventDefault(), add())}>
         {!waiting && <select aria-label="Type" value={kind} onChange={(e) => setKind(e.target.value as MediaKind)}>
           {(Object.keys(KINDS) as MediaKind[]).map((k) => <option key={k} value={k}>{KINDS[k]}</option>)}
@@ -134,16 +135,15 @@ export default function Medias() {
         <ul className="suggest">
           {suggestions.map((e) => (
             <li key={`${e[3]}${e[0]}${e[2]}`}><button type="button" onClick={() => save({ kind: e[3] === 's' ? 'serie' : 'film', title: e[0], year: e[2] || undefined })}>
-              {e[3] === 's' ? '📺' : '🎬'} <strong>{e[0]}</strong>
-              <small className="muted">{e[2] ? ` · ${e[2]}` : ''}{e[1] ? ` · ${e[1]}` : ''}</small>
+              <strong>{e[0]}</strong> <small className="muted">{[e[3] === 's' ? 'Série' : 'Film', e[2], e[1]].filter(Boolean).join(' · ')}</small>
             </button></li>
           ))}
         </ul>
       )}
-      {list.length ? <ul className="list">{list.map((m) => <Fiche key={m.id} m={m} next={next.get(m.id)} />)}</ul> : <Empty>{SHELVES.find(([s]) => s === tab)![2]}</Empty>}
+      {list.length ? <ul className="list">{list.map((m) => <Fiche key={m.id} m={m} next={next.get(m.id)} />)}</ul> : <Empty>{BARE[tab]}</Empty>}
       {films.length > 0 && (
         <details className="card" open={sub === 'cine'} ref={cine}>
-          <summary>🎬 Au cinéma ({films.length})</summary>
+          <summary>Au cinéma ({films.length})</summary>
           {[...new Set(films.map((f) => f.start.slice(0, 10)))].map((wed) => (
             <div key={wed}>
               <h3 className="cine-week">
@@ -156,7 +156,7 @@ export default function Medias() {
                   return (
                     <li key={f.id}>
                       <span className="grow">{t}</span>
-                      {has(t) ? <span className="muted">✓</span> : <button className="link" onClick={() => addMedia({ kind: 'film', title: t, status: 'a-voir' })}>+ À voir</button>}
+                      {has(t) ? <span className="muted">Dans ta liste</span> : <button className="link" onClick={() => addMedia({ kind: 'film', title: t, status: 'a-voir' })}>+ À voir</button>}
                     </li>
                   )
                 })}

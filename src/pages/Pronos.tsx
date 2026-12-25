@@ -35,7 +35,7 @@ export function Pronos({ section }: { section: 'foot' | 'moto' }) {
   return (
     <>
     <section className="card prono">
-      <h2>🔮 Mes pronos</h2>
+      <h2>Mes pronos</h2>
       {next && (
         <div className="prono-next">
           <span className="grow"><b>{next.title}</b><small className="muted block">{given ? `Ton prono : ${said(given)}` : eventWhen(next)}</small></span>
@@ -55,11 +55,11 @@ export function PronoCard({ next, done }: { next?: SportEvent; done?: Prediction
   const { openSection } = useNav()
   if (next) {
     const d = new Date(next.start), when = until(dayKey(d), dayKey(new Date())), [a, b] = teams(next.title)
-    return <Nudge icon="🔮" title={next.section === 'foot' ? `${a} – ${b} : ton prono ?` : `${next.title} : ton podium ?`} onClick={() => create('prono', undefined, { event: next.id })}
+    return <Nudge icon="prono" title={next.section === 'foot' ? `${a} – ${b} : ton prono ?` : `${next.title} : ton podium ?`} onClick={() => create('prono', undefined, { event: next.id })}
       detail={`${when.charAt(0).toUpperCase() + when.slice(1)} à ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`} />
   }
   const v = done && verdict(done)
   if (!v) return null
-  return <Nudge icon={v.points === v.max ? '🎯' : v.points ? '👌' : '🙈'} title={v.label} detail={`${done.title} : ${said(done.result!)}. Ton prono : ${said(done)}`}
+  return <Nudge icon="prono" title={v.label} detail={`${done.title} : ${said(done.result!)}. Ton prono : ${said(done)}`}
     end={<b className={v.points ? 'pos' : 'muted'}>{pts(v.points)}</b>} onClick={() => openSection(done.kind === 'psg' ? 'foot' : 'moto')} />
 }

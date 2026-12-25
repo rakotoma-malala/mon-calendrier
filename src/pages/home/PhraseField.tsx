@@ -13,13 +13,13 @@ import { timeLabel } from '../../dates'
 
 /** Durée supposée sans heure de fin, pour prévenir que c'est déjà pris */
 const USUAL = 90 * 60e3
-const KINDS: [PhraseKind, string][] = [['perso', '🙋 Événement'], ['tache', '✓ Tâche'], ['depense', '💸 Dépense'], ['courses', '🛒 Courses']]
+const KINDS: [PhraseKind, string][] = [['perso', 'Événement'], ['tache', 'Tâche'], ['depense', 'Dépense'], ['courses', 'Courses']]
 const EXAMPLES = ['dîner vendredi 20h', 'kebab 12 €', 'lait, œufs, pain', 'coiffeur le 12 à 14h30', 'ciné samedi soir', 'appeler Léa demain']
 
 /** Le bouton « + » : seul en pleine largeur si le champ est masqué */
 export function AddButton({ wide }: { wide?: boolean }) {
   const { create } = useItemEditor()
-  return wide ? <button type="button" className="add-wide primary" onClick={() => create('plus')}>+ Ajouter</button>
+  return wide ? <button type="button" className="add-wide primary" onClick={() => create('plus')}>Ajouter</button>
     : <button type="button" className="primary add-plus" aria-label="Ajouter autre chose" onClick={() => create('plus')}><Icon name="plus" size={24} /></button>
 }
 
@@ -85,7 +85,7 @@ function Seen({ p, day, need }: { p: Phrase; day: string; need?: string }) {
     <p className="phrase-what">
       <strong>{p.title}</strong>
       <small>{when.charAt(0).toUpperCase() + when.slice(1)}{p.time ? '' : p.kind === 'perso' ? ', toute la journée. Ajoute « 20h » pour une heure.' : ''}</small>
-      {clash ? <small className="warn">⚠️ Déjà prévu : {clash.title} à {timeLabel(clash.start)}</small> : work && <small>{work}</small>}
+      {clash ? <small className="warn">Déjà prévu : {clash.title} à {timeLabel(clash.start)}</small> : work && <small>{work}</small>}
     </p>
   )
 }

@@ -72,7 +72,7 @@ export default function Genshin({ back }: { back: () => void }) {
   return (
     <>
       <button className="link" onClick={back}>‹ Jeux vidéo</button>
-      <h2 className="genshin-title">✨ Genshin Impact</h2>
+      <h2 className="genshin-title">Genshin Impact</h2>
 
       <section className="card">
         <div className="row">
@@ -91,7 +91,7 @@ export default function Genshin({ back }: { back: () => void }) {
       </section>
 
       <section className="card">
-        <h2>🌙 Résine</h2>
+        <h2>Résine</h2>
         {resin ? (
           <p>
             <strong className="resin">{resin.value}/{RESIN_MAX}</strong>{' '}
@@ -112,9 +112,9 @@ export default function Genshin({ back }: { back: () => void }) {
         </form>
       </section>
 
-      {list({ title: '📅 Aujourd’hui', items: DAILY, keyOf: () => keys.day })}
-      {list({ title: '🗓️ Cette semaine', items: WEEKLY, keyOf: () => keys.week })}
-      {list({ title: '🌀 Ce mois‑ci', items: MONTHLY, keyOf: (c) => keys.month((c as (typeof MONTHLY)[number]).resetDay), extra: (c) => `encore ${daysUntil((c as (typeof MONTHLY)[number]).resetDay)} j` })}
+      {list({ title: 'Aujourd’hui', items: DAILY, keyOf: () => keys.day })}
+      {list({ title: 'Cette semaine', items: WEEKLY, keyOf: () => keys.week })}
+      {list({ title: 'Ce mois‑ci', items: MONTHLY, keyOf: (c) => keys.month((c as (typeof MONTHLY)[number]).resetDay), extra: (c) => `encore ${daysUntil((c as (typeof MONTHLY)[number]).resetDay)} j` })}
 
       <h2 className="day">Mes personnages (vitrine)</h2>
       {acc?.characters?.length && acc.uid === g.uid ? (

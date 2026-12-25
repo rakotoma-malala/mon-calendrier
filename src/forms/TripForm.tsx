@@ -45,11 +45,11 @@ export function TripForm({ editing, again, onDone }: { editing?: Trip; again?: T
     col.save({ ...x, id, items: again ? reuse({ ...again, ...x }, tripDays(x), uid) : newItems(x, uid) })
     onDone(id)
   }
-  if (picking) return <><h2>🌦️ Quelle ville ?</h2><CityPicker onPick={(c) => void look(c)} /><button type="button" onClick={() => setPicking(false)}>Retour</button></>
+  if (picking) return <><h2>Quelle ville ?</h2><CityPicker onPick={(c) => void look(c)} /><button type="button" onClick={() => setPicking(false)}>Retour</button></>
   const days = tripDays(t)
   return (
     <form className="form" onSubmit={(e) => (e.preventDefault(), save())}>
-      <h2>🧳 {editing ? 'Modifier le voyage' : again ? `Refaire : ${again.name}` : 'Nouveau voyage'}</h2>
+      <h2>{editing ? 'Modifier le voyage' : again ? `Refaire : ${again.name}` : 'Nouveau voyage'}</h2>
       {!editing && !again && ideas.length > 0 && <div className="chips wrap">{ideas.map((e) => <button type="button" key={e.id} className={t.name === e.title ? 'on' : ''} onClick={() => { const from = dayKey(new Date(e.start)); set({ name: e.title, from, to: dayKey(new Date(e.end!)), climate: usual(from) }) }}>{e.title}</button>)}</div>}
       <input value={t.name} onChange={(e) => set({ name: e.target.value })} aria-label="Où" placeholder="Où tu vas (ex. Lisbonne)" autoFocus={!editing && !again && !ideas.length} />
       <div className="duo-fields">
@@ -58,8 +58,8 @@ export function TripForm({ editing, again, onDone }: { editing?: Trip; again?: T
       </div>
       <span className="muted">{days} jour{days > 1 ? 's' : ''}. Il fera plutôt :</span>
       <Choice options={CLIMATES} value={t.climate} onChange={(climate) => set({ climate })} />
-      <label className="check"><input type="checkbox" checked={!!t.rain} onChange={(e) => set({ rain: e.target.checked })} /> 🌧️ Pluie possible</label>
-      {sky ? <p className="muted" role="status">{sky}</p> : <button type="button" onClick={() => setPicking(true)}>🌦️ Regarder la météo sur place</button>}
+      <label className="check"><input type="checkbox" checked={!!t.rain} onChange={(e) => set({ rain: e.target.checked })} /> Pluie possible</label>
+      {sky ? <p className="muted" role="status">{sky}</p> : <button type="button" onClick={() => setPicking(true)}>Regarder la météo sur place</button>}
       <FormButtons off={!t.name.trim()} onCancel={() => onDone()} onDelete={editing && (() => { col.remove(editing.id); onDone() })} />
     </form>
   )

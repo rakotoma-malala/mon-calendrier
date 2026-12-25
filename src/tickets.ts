@@ -6,13 +6,13 @@ import type { AgendaItem } from './agenda'
 import type { Ticket, TicketKind } from './types'
 import { dayKey } from './dates'
 
-/** Icône, nom, et ce qu'on appelle « porte » et « place » pour ce type de billet */
-export const TICKET_KINDS: Record<TicketKind, { icon: string; label: string; gate: string; seat: string }> = {
-  match: { icon: '🏟️', label: 'Match', gate: 'Porte', seat: 'Tribune, rang, place' },
-  concert: { icon: '🎤', label: 'Concert', gate: 'Porte', seat: 'Rang, place' },
-  train: { icon: '🚄', label: 'Train', gate: 'Voiture', seat: 'Place' },
-  avion: { icon: '✈️', label: 'Avion', gate: 'Terminal, porte', seat: 'Siège' },
-  autre: { icon: '🎟️', label: 'Autre', gate: 'Entrée', seat: 'Place' },
+/** Nom, et ce qu'on appelle « porte » et « place » pour ce type de billet */
+export const TICKET_KINDS: Record<TicketKind, { label: string; gate: string; seat: string }> = {
+  match: { label: 'Match', gate: 'Porte', seat: 'Tribune, rang, place' },
+  concert: { label: 'Concert', gate: 'Porte', seat: 'Rang, place' },
+  train: { label: 'Train', gate: 'Voiture', seat: 'Place' },
+  avion: { label: 'Avion', gate: 'Terminal, porte', seat: 'Siège' },
+  autre: { label: 'Autre', gate: 'Entrée', seat: 'Place' },
 }
 /** « Porte K · Bloc 215, place 12 » */
 export function ticketDetail(t: Ticket) {
@@ -57,10 +57,10 @@ export function withTickets(items: AgendaItem[], tickets: Ticket[]): AgendaItem[
     const t = on.get(i.id)
     if (!t) return i
     seen.add(t.id)
-    return { ...i, travel: t.travel ?? i.travel, bits: { ...i.bits, ticket: `🎟️ ${ticketDetail(t) ?? 'Billet'}` }, ...(i.allDay ? {} : { dispo: 'busy' as const, end: i.end ?? new Date(new Date(i.start).getTime() + 2 * HOUR).toISOString() }) }
+    return { ...i, travel: t.travel ?? i.travel, bits: { ...i.bits, ticket: ticketDetail(t) ?? 'Billet' }, ...(i.allDay ? {} : { dispo: 'busy' as const, end: i.end ?? new Date(new Date(i.start).getTime() + 2 * HOUR).toISOString() }) }
   })
   return [...out, ...tickets.filter((t) => !seen.has(t.id)).map((t): AgendaItem => ({
-    id: `ticket-${t.id}`, kind: 'billet', section: 'sorties', title: `${TICKET_KINDS[t.kind].icon} ${t.name}`, start: ticketStart(t).toISOString(),
+    id: `ticket-${t.id}`, kind: 'billet', section: 'sorties', title: t.name, start: ticketStart(t).toISOString(),
     ...(t.time ? { end: endOf(t).toISOString(), dispo: 'busy', travel: t.travel } : { allDay: true }), bits: { ticket: ticketDetail(t) ?? 'Billet' },
   }))]
 }

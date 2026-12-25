@@ -7,12 +7,11 @@ import { wornOn } from './perfumes/log'
 import { expandRepeats } from './repeat'
 import { wearName } from './wardrobe'
 
-export interface Memory { icon: string; text: string }
-export interface Souvenir { day: string; label: string; facts: Memory[] }
+export interface Souvenir { day: string; label: string; facts: string[] }
 
 const names = (l: string[]) => l.join(', ').replace(/, ([^,]*)$/, ' et $1')
 /** Ce qui est noté pour un jour, le plus parlant d'abord */
-export function factsOf(d: AppData, day: string): Memory[] {
+export function factsOf(d: AppData, day: string): string[] {
   const on = (iso: string) => dayKey(new Date(iso)) === day
   const perfumes = (wornOn(d.perfumeLog, day) ?? []).map((id) => d.perfumes.find((p) => p.id === id)?.name).filter((x) => !!x) as string[]
   const wears = (wornOn(d.wearLog, day) ?? []).map((id) => d.wears.find((w) => w.id === id)).filter((x) => !!x).map((w) => wearName(w))
@@ -20,16 +19,16 @@ export function factsOf(d: AppData, day: string): Memory[] {
   const dishes = dishesOn(d.menu, d.dishes, day).map((x) => x.name)
   const compliments = d.compliments[day] ?? 0
   return [
-    ...(d.diary[day] ? [{ icon: '📝', text: `« ${d.diary[day]} »` }] : []),
-    ...(trip ? [{ icon: '🧳', text: `En voyage : ${trip.name}` }] : []),
-    ...expandRepeats(d.events, day, day).filter((e) => e.section === 'sorties' && !(e.repeat === 'an' && e.allDay) && on(e.start)).map((e) => ({ icon: '📍', text: e.title })),
-    ...d.places.filter((p) => p.status === 'fait' && p.doneAt === day).map((p) => ({ icon: '🍽️', text: `Tu testais ${p.name}${p.rating ? ` ${'★'.repeat(p.rating)}` : ''}` })),
-    ...d.predictions.filter((p) => on(p.start) && p.result).map((p) => ({ icon: p.kind === 'psg' ? '⚽' : '🏎️', text: p.result!.score ? `${p.title.replace(/\s[–-]\s/, ` ${p.result!.score.join('–')} `)}` : `${p.title} : ${p.result!.podium?.[0]}` })),
-    ...d.medias.filter((m) => m.finishedAt === day).map((m) => ({ icon: { film: '🎬', serie: '📺', livre: '📖' }[m.kind], text: `Tu finissais ${m.title}${m.rating ? ` ${'★'.repeat(m.rating)}` : ''}` })),
-    ...d.games.filter((g) => g.status === 'termine' && g.finishedAt === day).map((g) => ({ icon: '🕹️', text: `Tu finissais ${g.title}` })),
-    ...(perfumes.length ? [{ icon: '🌸', text: `Tu portais ${names(perfumes)}${compliments ? ` (${compliments} compliment${compliments > 1 ? 's' : ''})` : ''}` }] : []),
-    ...(wears.length ? [{ icon: '👟', text: names(wears) }] : []),
-    ...(dishes.length ? [{ icon: '🍝', text: `Au menu : ${names(dishes)}` }] : []),
+    ...(d.diary[day] ? [`« ${d.diary[day]} »`] : []),
+    ...(trip ? [`En voyage : ${trip.name}`] : []),
+    ...expandRepeats(d.events, day, day).filter((e) => e.section === 'sorties' && !(e.repeat === 'an' && e.allDay) && on(e.start)).map((e) => e.title),
+    ...d.places.filter((p) => p.status === 'fait' && p.doneAt === day).map((p) => `Tu testais ${p.name}${p.rating ? ` ${'★'.repeat(p.rating)}` : ''}`),
+    ...d.predictions.filter((p) => on(p.start) && p.result).map((p) => p.result!.score ? `${p.title.replace(/\s[–-]\s/, ` ${p.result!.score.join('–')} `)}` : `${p.title} : ${p.result!.podium?.[0]}`),
+    ...d.medias.filter((m) => m.finishedAt === day).map((m) => `Tu finissais ${m.title}${m.rating ? ` ${'★'.repeat(m.rating)}` : ''}`),
+    ...d.games.filter((g) => g.status === 'termine' && g.finishedAt === day).map((g) => `Tu finissais ${g.title}`),
+    ...(perfumes.length ? [`Tu portais ${names(perfumes)}${compliments ? ` (${compliments} compliment${compliments > 1 ? 's' : ''})` : ''}`] : []),
+    ...(wears.length ? [`Ta tenue : ${names(wears)}`] : []),
+    ...(dishes.length ? [`Au menu : ${names(dishes)}`] : []),
   ]
 }
 

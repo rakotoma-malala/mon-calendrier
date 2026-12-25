@@ -7,12 +7,12 @@ export function WeatherChip({ day }: { day: string }) {
   const { create } = useItemEditor()
   const { city, weather: w, failed } = useWeather()
   const open = () => create('meteo')
-  if (!city) return <button type="button" className="weather" onClick={open}>⛅ Ajouter la météo</button>
-  if (!w) return <button type="button" className="weather" onClick={open}>{failed ? '⛅ Météo indisponible' : `⛅ ${city.name}`}</button>
-  const s = sky(w.now.code, w.now.night), rain = rainToday(w, day, new Date().getHours()), d = w.days.find((x) => x.day === day)
+  if (!city) return <button type="button" className="weather" onClick={open}>Ajouter la météo</button>
+  if (!w) return <button type="button" className="weather" onClick={open}>{failed ? 'Météo indisponible' : city.name}</button>
+  const s = sky(w.now.code, w.now.night), rain = rainToday(w, day, new Date().getHours())
   return (
     <button type="button" className="weather" onClick={open} aria-label={`Météo à ${city.name} : ${s.label}, ${Math.round(w.now.temp)} degrés`}>
-      {s.icon} <b>{Math.round(w.now.temp)}°</b> {rain ? `${rain.snow ? 'neige' : 'pluie'} vers ${rain.at} h` : d ? `max ${Math.round(d.max)}°` : ''}
+      {Math.round(w.now.temp)}°, {rain ? `${rain.snow ? 'neige' : 'pluie'} vers ${rain.at} h` : s.label.toLowerCase()}
     </button>
   )
 }

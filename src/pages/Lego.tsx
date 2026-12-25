@@ -1,17 +1,17 @@
 import { useState } from 'react'
 import { useCollection } from '../collections'
 import { uid, useStore } from '../store'
-import { Empty } from '../components'
+import { Empty, Tabs } from '../components'
 import { today } from '../dates'
 import { useDataFile } from '../dataFile'
 import type { Lego as LegoSet, LegoStatus } from '../types'
 
 const STATUS: [LegoStatus, string][] = [
-  ['a-construire', '📦 À construire'],
-  ['en-cours', '🔨 En cours'],
-  ['construit', '✅ Construit'],
-  ['range', '🗃️ Démonté / rangé'],
-  ['wishlist', '⭐ Wishlist'],
+  ['a-construire', 'À construire'],
+  ['en-cours', 'En cours'],
+  ['construit', 'Construit'],
+  ['range', 'Rangé'],
+  ['wishlist', 'Wishlist'],
 ]
 const label = (s: LegoStatus) => STATUS.find(([k]) => k === s)![1]
 type CatalogSet = [num: string, name: string, year: number, theme: string, pieces: number]
@@ -49,7 +49,7 @@ function Editor({ initial, onSave, onCancel, onDelete }: { initial: LegoSet; onS
   const pick = ([num, name, year, theme, pieces]: CatalogSet) => { set({ name, setNumber: num, year, theme, pieces }); setQuery('') }
   return (
     <form className="card form" onSubmit={(e) => { e.preventDefault(); if (l.name.trim()) onSave({ ...l, name: l.name.trim() }) }}>
-      <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={failed ? '🔎 Catalogue injoignable : remplis à la main' : cat.length ? '🔎 Chercher un set (n° ou nom)' : '🔎 Catalogue en chargement…'} autoFocus />
+      <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={failed ? 'Catalogue injoignable : remplis à la main' : cat.length ? 'Chercher un set (n° ou nom)' : 'Catalogue en chargement…'} autoFocus />
       {results.length > 0 && (
         <ul className="suggest">
           {results.map((r) => (
@@ -96,14 +96,8 @@ export default function Lego() {
   const order = STATUS.map(([k]) => k)
   return (
     <>
+      <Tabs tabs={([['tous', 'Tous'], ...STATUS] as [LegoStatus | 'tous', string][]).map(([k, t]) => [k, t, k === 'tous' ? owned.length : legos.filter((l) => l.status === k).length] as const)} value={filter} onChange={setFilter} />
       <p className="muted">{owned.length} set{owned.length > 1 ? "s" : ""} · {owned.filter((l) => l.status === 'a-construire').length} à construire · {owned.reduce((n, l) => n + (l.pieces ?? 0), 0).toLocaleString('fr-FR')} pièces</p>
-      <div className="row chips">
-        {([['tous', 'Tous'], ...STATUS] as [LegoStatus | 'tous', string][]).map(([k, t]) => (
-          <button key={k} className={filter === k ? 'chip on' : 'chip'} onClick={() => setFilter(k)}>
-            {t} ({k === 'tous' ? owned.length : legos.filter((l) => l.status === k).length})
-          </button>
-        ))}
-      </div>
       <button className="add-wide" onClick={() => setEditing({ ...blank(), status: filter === 'tous' ? 'a-construire' : filter })}>+ Ajouter un set</button>
       {shown.length ? (
         <ul className="list">

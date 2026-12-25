@@ -24,9 +24,9 @@ function Launch() {
   const open = () => run(async () => (await share.openDuel(today()) ? undefined : 'Aucun match du PSG dans les 30 jours. Reviens à la reprise.'))
   return (
     <section className="card duel">
-      <h2>⚔️ Défi pronos</h2>
+      <h2>Défi pronos</h2>
       <p className="muted">Envoie un lien à tes potes : ils pronostiquent les matchs du PSG contre toi, avec un classement. Ton prono reste caché tant qu’ils n’ont pas joué.{!share.enabled && ' Ça active aussi ton lien de partage (occupé ou libre).'}</p>
-      <button type="button" className="add-wide primary" disabled={busy} onClick={() => void open()}>{busy ? 'Ouverture…' : 'Lancer le défi'}</button>
+      <button type="button" className="add-wide" disabled={busy} onClick={() => void open()}>{busy ? 'Ouverture…' : 'Lancer le défi'}</button>
       {msg && <p className="danger" role="alert">{msg}</p>}
     </section>
   )
@@ -40,16 +40,16 @@ function Duel({ id }: { id: string }) {
   // Mode sans spoil : un match pas encore vu ne compte pas dans le classement affiché
   const view = got && { ...got, matches: got.matches.map((m) => (isSecret(data.spoil, m, new Date()) ? { ...m, result: null } : m)) }
   const next = view?.matches.find((m) => new Date(m.start) > new Date()), rows = view ? duelRanking(view, share.nickname) : []
-  const note = msg ?? (share.duelError && `⚠️ ${share.duelError}`)
+  const note = msg ?? share.duelError
   return (
     <section className="card duel">
-      <h2>⚔️ Défi pronos</h2>
+      <h2>Défi pronos</h2>
       {next && <p className="muted">{next.title} : {next.count ? `${next.count} pote${s(next.count)} ${next.count > 1 ? 'ont' : 'a'} joué` : 'personne n’a encore joué'}{next.ready ? '.' : '. Il manque ton prono.'}</p>}
       {rows.length ? <DuelTable rows={rows} />
         : <p className="muted">{view !== undefined ? 'Le classement arrive après le premier match.' : error ? 'Classement illisible pour l’instant.' : 'Lecture du classement…'}</p>}
-      {error && <p className="muted" role="status">⚠️ {error}</p>}
+      {error && <p className="muted" role="status">{error}</p>}
       <div className="row">
-        <button type="button" className="primary grow" onClick={() => void run(() => sendLink(shareUrl(id, 'defi'), 'Bats-moi aux pronos'))}>Envoyer le lien</button>
+        <button type="button" className="grow" onClick={() => void run(() => sendLink(shareUrl(id, 'defi'), 'Bats-moi aux pronos'))}>Envoyer le lien</button>
         <button type="button" disabled={busy} onClick={() => void run(share.closeDuel)}>Fermer</button>
       </div>
       <small className="muted block">C’est la même clé que ton lien d’agenda : ne l’envoie qu’à des gens qui peuvent voir quand tu es libre.</small>

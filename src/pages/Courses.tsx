@@ -48,7 +48,7 @@ export default function Courses() {
           ))}
         </ul>
       ) : <Empty>{saved ? 'Dépense ajoutée au budget. La liste est vide.' : 'Rien à acheter. Écris plusieurs choses d’un coup, séparées par des virgules.'}</Empty>}
-      {saved && shop.items.length > 0 && <p className="muted">✓ Dépense ajoutée au budget.</p>}
+      {saved && shop.items.length > 0 && <p className="muted">Dépense ajoutée au budget.</p>}
       {done.length > 0 && !paying && <button className="add-wide primary" onClick={() => setPaying(true)}>Courses finies ({done.length} article{done.length > 1 ? 's' : ''})</button>}
       {done.length > 0 && paying && (
         <form className="card form" onSubmit={(e) => (e.preventDefault(), end())}>

@@ -16,7 +16,7 @@ export function BirthInput({ label, value, onChange }: { label: string; value: s
   return (
     <label className="muted">{label}
       <input value={value} inputMode="numeric" autoComplete="off" placeholder="JJ/MM ou JJ/MM/AAAA" onChange={(e) => onChange(birthMask(e.target.value))} />
-      {b ? <span>🎂 {dayMonth(b.day)}{b.born ? ` ${b.born}` : ''}</span>
+      {b ? <span>{dayMonth(b.day)}{b.born ? ` ${b.born}` : ''}</span>
         : digits === 4 || digits === 8 ? <span className="danger">Cette date n’existe pas.</span>
         : <span>{digits > 4 ? 'Année en 4 chiffres, ou efface-la.' : 'Ex. 0201 pour le 2 janvier. L’année sert à afficher l’âge.'}</span>}
     </label>
@@ -48,8 +48,8 @@ export function BirthdayForm({ editing, who: given = '', onDone }: { editing?: U
   const remove = () => { update((d) => ({ ...d, events: d.events.filter((e) => e.id !== editing!.id) }), 'Anniversaire supprimé'); onDone() }
   return (
     <form className="form" onSubmit={(e) => (e.preventDefault(), save())}>
-      <h2>🎂 {editing ? 'Modifier l’anniversaire' : 'Anniversaire'}</h2>
-      {added && <p className="added" role="status">✓ {added}. Tu peux ajouter la personne suivante.</p>}
+      <h2>{editing ? 'Modifier l’anniversaire' : 'Anniversaire'}</h2>
+      {added && <p className="added" role="status">{added}. Tu peux ajouter la personne suivante.</p>}
       <input ref={name} value={who} onChange={(e) => setWho(e.target.value)} aria-label="Prénom" placeholder="Prénom" autoFocus={!editing && !given} />
       {same && <p className="muted">Il y a déjà un anniversaire pour {same.who}, le {dayMonth(same.day)}. Ajoute une initiale si c’est quelqu’un d’autre.</p>}
       <BirthInput label="Date de naissance" value={text} onChange={setText} />

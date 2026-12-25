@@ -46,7 +46,7 @@ export default function Home() {
       case 'billet': return <TicketStub key={c.ticket.id} t={c.ticket} />
       case 'demandes': return <RequestsBanner key={c.id} />
       case 'prono': return <PronoCard key={c.id} next={c.next} done={c.done} />
-      case 'tenue': return <Nudge key={c.id} icon="👟" title="Tu mets quoi aujourd’hui ?" detail="Voir la tenue proposée" onClick={() => create('tenue')} />
+      case 'tenue': return <Nudge key={c.id} icon="style" title="Tu mets quoi aujourd’hui ?" detail="Voir la tenue proposée" onClick={() => create('tenue')} />
       case 'mot': return <DiaryCard key={c.id} />
       case 'semaine': return <WeekCard key={c.id} />
       case 'sondage': return <PollWaiting key={c.poll.id} p={c.poll} />
@@ -55,7 +55,7 @@ export default function Home() {
       case 'sauvegarde': return <BackupReminder key={c.id} onDone={() => saved((n) => n + 1)} />
       case 'rebours': return <Countdown key={c.event.id} event={c.event} left={c.left} />
       case 'serie': return <SeriesCard key={c.back?.id ?? c.id} back={c.back} watching={c.watching} />
-      case 'courses': return <Nudge key={c.id} icon="🛒" title={`${c.names.length} chose${c.names.length > 1 ? 's' : ''} à acheter`} detail={c.names.join(', ')} onClick={() => openSection('courses')} />
+      case 'courses': return <Nudge key={c.id} icon="courses" title={`${c.names.length} chose${c.names.length > 1 ? 's' : ''} à acheter`} detail={c.names.join(', ')} onClick={() => openSection('courses')} />
       case 'rappels': return <Reminders key={c.id} list={c.list} />
       case 'souvenir': return <Souvenir key={c.id} memory={c.memory} />
     }

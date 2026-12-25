@@ -23,7 +23,7 @@ export default function YearRecap() {
         <button className="round" aria-label="Année suivante" disabled={year >= now} onClick={() => setYear(year + 1)}><Icon name="right" /></button>
       </div>
       {posters.length ? <>
-        <button className="add-wide primary" onClick={() => setOpen('')}>▶ Lancer le bilan {year}</button>
+        <button className="add-wide primary" onClick={() => setOpen('')}>Lancer le bilan {year}</button>
         {whole && <button type="button" className="add-wide" onClick={() => void share()}>Partager mon année en image</button>}
         {sent && <p className="muted center" role="status">{sent.msg}</p>}
         <div className="month">{posters.map((x) => <section key={x.k} className="month-card" style={{ '--c': x.c } as React.CSSProperties} onClick={() => setOpen(x.k)} {...pressable(() => setOpen(x.k))}><small>{x.title}</small><b>{x.big}</b>{x.text && <p>{x.text}</p>}</section>)}</div>
@@ -41,7 +41,7 @@ export function YearCard({ year }: { year: number }) {
   if (posters.length < 3) return null
   return (
     <>
-      <Nudge icon="🏁" title={`Ton bilan ${year} est prêt`} detail={`Ton année en ${posters.length} affiches`} onClick={() => setOpen(true)} />
+      <Nudge icon="stade" title={`Ton bilan ${year} est prêt`} detail={`Ton année en ${posters.length} affiches`} onClick={() => setOpen(true)} />
       {open && <YearStory year={year} posters={posters} onClose={() => { setOpen(false); update((d) => ({ ...d, yearSeen: year })) }} />}
     </>
   )

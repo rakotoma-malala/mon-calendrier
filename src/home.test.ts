@@ -83,7 +83,7 @@ describe('parfum proposé', () => {
   const all = [p('Été', ['Été']), p('Oud', ['Hiver'], ['Soirée']), p('Propre', ['Hiver'], ['Bureau'])]
   const log = { '2026-12-10': 'Oud', '2026-12-12': 'Propre' }
   it('saison, journée prévue, temps depuis la dernière fois', () => {
-    expect(rankPerfumes(all, log, '2026-12-24', { evening: 'Dîner' })[0]).toEqual({ p: all[1], why: 'de saison, parfait pour « Dîner », pas porté depuis 14 jours' })
+    expect(rankPerfumes(all, log, '2026-12-24', { evening: 'Dîner' })[0]).toEqual({ p: all[1], why: 'de saison, parfait pour «\u00a0Dîner\u00a0», pas porté depuis 14 jours' })
     expect(rankPerfumes(all, log, '2026-12-24', { office: true })[0].p.name).toBe('Propre')
     expect(rankPerfumes(all, { ...log, '2026-12-23': 'Oud' }, '2026-12-24', { evening: 'Dîner' })[0].p.name).not.toBe('Oud')
   })

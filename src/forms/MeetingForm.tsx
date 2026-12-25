@@ -34,14 +34,14 @@ export function MeetingForm({ meetingId, date, onDone }: { meetingId: string; da
 
   return (
     <form className="stack" onSubmit={(e) => (e.preventDefault(), change(withException(fields)))}>
-      <strong>👥 {m.title} · {dayLabel(keyToDate(date))}</strong>
+      <strong>{m.title} · {dayLabel(keyToDate(date))}</strong>
       <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Titre" />
       <div className="row">
         <label className="grow">Début <input type="time" value={start} onChange={(e) => moveStart(e.target.value)} /></label>
         <label className="grow">Fin <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
       </div>
       <button>Enregistrer pour ce jour seulement</button>
-      <button type="button" onClick={() => change(withException({ cancelled: true }))}>🚫 Pas de réunion ce jour-là</button>
+      <button type="button" onClick={() => change(withException({ cancelled: true }))}>Pas de réunion ce jour-là</button>
       <button type="button" onClick={() => change((y) => ({ ...withException(null)(y), ...fields }))}>Appliquer à toutes les fois</button>
       <div className="row">
         {x && <button type="button" className="link" onClick={() => change(withException(null))}>Rétablir comme d'habitude</button>}

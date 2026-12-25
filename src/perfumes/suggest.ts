@@ -29,7 +29,7 @@ export function rankPerfumes(all: Perfume[], log: Log, day: string, plan: DayPla
     const fits = plan.temp !== undefined && seasonsFor(plan.temp).some((s) => p.seasons.includes(s))
     if (fits) { score += 3; why.push(`fait pour ${Math.round(plan.temp!)}°`) }
     else if (p.seasons.includes(season)) { score += plan.temp === undefined ? 3 : 1.5; why.push('de saison') } else if (!p.seasons.length) score += 1
-    if (plan.evening && (has(p, 'Soirée') || (plan.date && has(p, 'Rendez-vous')))) { score += 2; why.push(`parfait pour « ${plan.evening} »`) }
+    if (plan.evening && (has(p, 'Soirée') || (plan.date && has(p, 'Rendez-vous')))) { score += 2; why.push(`parfait pour «\u00a0${plan.evening}\u00a0»`) }
     else if (plan.office && has(p, 'Bureau')) { score += 2; why.push('sage pour le bureau') }
     const worn = lastWorn(log, p.id)
     const days = worn ? daysBetween(worn, day) : undefined

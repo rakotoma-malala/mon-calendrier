@@ -47,7 +47,7 @@ export function useSharePoster(year: number, posters: Poster[]) {
     try {
       const msg = await sendImage(await (one ? drawYearPoster(one) : drawYear(year, posters)), `mon-annee-${year}${one ? `-${one.k}` : ''}.png`)
       setSent(msg ? { k: one?.k, msg } : undefined)
-    } catch (e) { setSent({ k: one?.k, msg: `⚠️ ${(e as Error).message}` }) }
+    } catch (e) { setSent({ k: one?.k, msg: (e as Error).message }) }
   }
   /** Sans au moins deux sujets, l'image de toute l'année serait presque vide */
   return { share, sent, whole: recapRows(posters).length > 1, hides: posters.some((p) => p.own) }

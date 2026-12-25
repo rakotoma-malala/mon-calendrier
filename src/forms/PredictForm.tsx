@@ -34,7 +34,7 @@ function Podium({ e, onDone }: { e: SportEvent; onDone: () => void }) {
   if (!names.length) return <p className="empty">{failed || stats ? 'La liste des pilotes n’est pas encore disponible. Réessaie demain.' : 'Lecture des pilotes…'}</p>
   return (
     <form className="form" onSubmit={(x) => { x.preventDefault(); if (p.every(Boolean)) { save({ id: e.id, kind: 'gp', title: e.title, start: e.start, podium: p }); onDone() } }}>
-      {['🥇 Premier', '🥈 Deuxième', '🥉 Troisième'].map((l, i) => (
+      {['Premier', 'Deuxième', 'Troisième'].map((l, i) => (
         <label key={l} className="muted">{l}
           <select value={p[i]} onChange={(x) => setP(p.map((y, k) => (k === i ? x.target.value : y)))}>
             <option value="">Choisis un pilote</option>
@@ -56,7 +56,7 @@ export function PredictForm({ id, onDone }: { id?: string; onDone: () => void })
   const late = new Date(e.start) <= new Date()
   return (
     <>
-      <h2>🔮 {e.title}</h2>
+      <h2>{e.title}</h2>
       <p className="muted">{eventWhen(e)}</p>
       {late ? <p className="empty">Trop tard, c’est parti ! Rendez-vous au prochain.</p> : kind === 'psg' ? <Score e={e} onDone={onDone} /> : <Podium e={e} onDone={onDone} />}
     </>

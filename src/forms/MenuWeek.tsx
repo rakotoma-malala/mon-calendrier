@@ -21,7 +21,7 @@ export function MenuWeek() {
   if (!data.dishes.length) return null
   return (
     <section className="menu-week">
-      <h2 className="day">🍽️ Menu de la semaine</h2>
+      <h2 className="day">Menu de la semaine</h2>
       <ul className="tasks">
         {days.map((d, i) => {
           const l = dishesOn(data.menu, data.dishes, d)
@@ -29,10 +29,10 @@ export function MenuWeek() {
         })}
       </ul>
       <div className="row two">
-        {planned < 7 ? <button type="button" onClick={() => set((m) => menuOps.fill(m, data.dishes, days))}>🎲 Au hasard</button> : <button type="button" onClick={() => set((m) => menuOps.clear(m, days), 'Menu effacé')}>Tout effacer</button>}
-        <button type="button" className="primary" disabled={!items.length} onClick={() => { shop.add(items.join(',')); setAdded(items) }}>🛒 Tout ajouter</button>
+        {planned < 7 ? <button type="button" onClick={() => set((m) => menuOps.fill(m, data.dishes, days))}>Au hasard</button> : <button type="button" onClick={() => set((m) => menuOps.clear(m, days), 'Menu effacé')}>Tout effacer</button>}
+        <button type="button" className="primary" disabled={!items.length} onClick={() => { shop.add(items.join(',')); setAdded(items) }}>Tout ajouter</button>
       </div>
-      {added && <p className="added" role="status">✓ Dans les courses : {added.join(', ')}</p>}
+      {added && <p className="added" role="status">Dans les courses : {added.join(', ')}</p>}
       {picking && (
         <Sheet onClose={() => setPicking(undefined)}>
           <h2>{name(picking)}, on mange quoi ?</h2>

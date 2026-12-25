@@ -90,7 +90,7 @@ export default function Journee() {
         ))}
         {layout.blocks.map(({ item: { item: it, start }, top, height, col, cols }) => (
           <div key={it.id} className="jr-block taps" style={{ top, height, left: `calc(8px + (100% - 8px) * ${col} / ${cols})`, width: `calc((100% - 8px) / ${cols} - ${cols > 1 ? 4 : 0}px)`, '--c': sectionById(it.section).color } as React.CSSProperties}>
-            <strong><ItemTitle item={it} emoji /></strong>
+            <strong><ItemTitle item={it} /></strong>
             <small>{[!(it.bits?.until || it.bits?.when) && time(start), it.detail].filter(Boolean).join(' · ')}</small>
           </div>
         ))}

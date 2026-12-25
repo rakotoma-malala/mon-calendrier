@@ -30,7 +30,7 @@ describe('mode sans spoil', () => {
   it('révélé, un résultat revient, et lui seul', () => expect(veil(sports, { seen: ['hier'] }, now).filter((x) => x.veiled).map((x) => x.id)).toEqual(['lol', 'gp']))
   it('dans l’agenda, la ligne dit qu’un résultat est caché, sans le donner', () => {
     const l = buildAgenda({ sports: veil(sports, { seen: [] }, now) }).items
-    expect(l.find((i) => i.id === 'hier')).toMatchObject({ veiled: true, detail: 'Ligue 1 · 🙈 Résultat caché' })
+    expect(l.find((i) => i.id === 'hier')).toMatchObject({ veiled: true, detail: 'Ligue 1 · Résultat caché' })
     expect(JSON.stringify(l)).not.toMatch(/2–1|Norris|3–1/)
   })
   it('un match en cours est secret lui aussi, avant même son résultat', () => {
@@ -65,7 +65,7 @@ describe('temps de trajet', () => {
     expect(leaveLabel(dinner)).toBe('Pars à 19:10')
     expect(leaveLabel({ ...dinner, start: iso('2026-12-24T00:20') })).toBe('Pars la veille à 23:30')
     expect(leaveLabel({ ...dinner, allDay: true })).toBeUndefined()
-    expect(buildAgenda({ events: [dinner] }).items[0].detail).toBe('🚗 Pars à 19:10')
+    expect(buildAgenda({ events: [dinner] }).items[0].detail).toBe('Pars à 19:10')
     expect([travelLabel(50), travelLabel(60), travelLabel(75)]).toEqual(['50 min', '1 h', '1 h 15'])
   })
   it('ce qui vient : partir d’abord, puis commencer', () => {
@@ -78,8 +78,8 @@ describe('temps de trajet', () => {
   it('un billet accroché donne son trajet au match, un billet seul le garde', () => {
     const t: Ticket = { id: 't', kind: 'match', name: 'PSG – OM', day: '2026-12-26', eventId: 'm', travel: 40 }
     const m: SportEvent = { id: 'm', section: 'foot', title: 'PSG – OM', competition: 'Ligue 1', start: iso('2026-12-26T21:00') }
-    expect(buildAgenda({ sports: [m], tickets: [t] }).items[0].detail).toBe('🚗 Pars à 20:20 · 🎟️ Billet · Ligue 1')
-    expect(buildAgenda({ tickets: [{ ...t, eventId: undefined, time: '10:00' }] }).items[0].detail).toBe('🚗 Pars à 09:20 · Billet')
+    expect(buildAgenda({ sports: [m], tickets: [t] }).items[0].detail).toBe('Pars à 20:20 · Billet · Ligue 1')
+    expect(buildAgenda({ tickets: [{ ...t, eventId: undefined, time: '10:00' }] }).items[0].detail).toBe('Pars à 09:20 · Billet')
   })
   it('alerte du Calendrier de l’iPhone à l’heure de partir', () => {
     const e = { id: 'd', title: 'Dîner', start: dinner.start, travel: 50 }

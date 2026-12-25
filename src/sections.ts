@@ -24,7 +24,10 @@ export const GROUPS: [Section['group'], string][] = [['quotidien', 'Quotidien'],
 /** Celles que tu n'as pas masquées (Garage) */
 export const shownSections = (layout?: Layout) => SECTIONS.filter((s) => !layout?.sections.includes(s.id))
 
-/** Titre d'une ligne avec un emoji devant : le sien, sinon celui de sa section */
+/** Titre pour l'extérieur (calendrier de l'iPhone) : avec un emoji devant, le sien ou celui de sa section. Dans l'app, la section est un point de couleur */
 export const titled = (i: { title: string; section: SectionId }) => (/^\p{Extended_Pictographic}/u.test(i.title) ? i.title : `${sectionById(i.section).emoji} ${i.title}`)
+
+/** Sans l'emoji de devant : catégories du budget et anciennes données en gardent un, l'écran ne le montre pas */
+export const plain = (s = '') => s.replace(/^\p{Extended_Pictographic}\S*\s+/u, '')
 
 export const sectionById = (id: SectionId) => SECTIONS.find((s) => s.id === id)!

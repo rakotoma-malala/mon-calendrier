@@ -64,3 +64,10 @@ export function moonPath(phase: number, r: number) {
   const grow = phase <= 0.5, p = grow ? phase : 1 - phase, rx = Math.abs(Math.cos(2 * Math.PI * p)) * r, s = grow ? 1 : 0
   return `M0 ${-r}A${r} ${r} 0 0 ${s} 0 ${r}A${rx.toFixed(2)} ${r} 0 0 ${p < 0.25 ? 1 - s : s} 0 ${-r}Z`
 }
+
+/** Le ciel d'un moment : phase, météo, couleurs claires et sombres, nombre de nuages (fond de la story du jour) */
+export function skyOf(now: Date, place?: { lat: number; lon: number }, code?: number) {
+  const m = momentOf(now, place), air = airOf(code), light = lookOf(m.phase, air), dark = lookOf(m.phase, air, true)
+  const vars = Object.fromEntries((['l', 'd'] as const).flatMap((k) => { const v = k === 'l' ? light : dark; return [...v.stops.map((c, i) => [`--s${i}-${k}`, c]), [`--ink-${k}`, v.ink], [`--glass-${k}`, v.glass]] }))
+  return { ...m, air, vars, clouds: air === 'clair' ? (code ? 1 : 0) : air === 'neige' ? 2 : 3 }
+}

@@ -24,7 +24,7 @@ export function DishForm({ editing, onDone }: { editing?: Dish; onDone: () => vo
   }
   return (
     <form className="form" onSubmit={(e) => (e.preventDefault(), save())}>
-      <h2>🍝 {editing ? 'Modifier le plat' : 'Plat habituel'}</h2>
+      <h2>{editing ? 'Modifier le plat' : 'Plat habituel'}</h2>
       {!editing && <div className="chips wrap">{IDEAS.filter(([n]) => !col.items.some((x) => x.name === n)).map(([n, l]) => <button type="button" key={n} className={name === n ? 'on' : ''} onClick={() => { setName(n); setItems(l) }}>{n}</button>)}</div>}
       <input value={name} onChange={(e) => setName(e.target.value)} aria-label="Plat" placeholder="Ou un autre plat" />
       <label className="muted">Ingrédients, séparés par des virgules
@@ -44,10 +44,10 @@ export function DishChips({ onNew }: { onNew?: () => void }) {
   return (
     <>
       <div className="chips">
-        {data.dishes.map((x) => <button type="button" key={x.id} onClick={() => { shop.add(x.items.join(',')); setLast(x) }}>🍝 {x.name}</button>)}
+        {data.dishes.map((x) => <button type="button" key={x.id} onClick={() => { shop.add(x.items.join(',')); setLast(x) }}>{x.name}</button>)}
         {onNew && <button type="button" onClick={onNew}>+ Plat habituel</button>}
       </div>
-      {last && <p className="added" role="status">✓ {last.name} : {last.items.join(', ')}</p>}
+      {last && <p className="added" role="status">{last.name} : {last.items.join(', ')}</p>}
     </>
   )
 }

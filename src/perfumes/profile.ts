@@ -7,18 +7,18 @@ import { frequency, SEASONS, type Log, type Season } from './log'
 import { norm, type CatalogEntry } from './reconcile'
 
 export type Family = 'boise' | 'ambre' | 'floral' | 'agrumes' | 'epice' | 'gourmand' | 'fruite' | 'musque' | 'aromatique' | 'cuir' | 'frais'
-export const FAMILIES: Record<Family, { icon: string; name: string; color: string; /** Le surnom de l'affiche */ title: string }> = {
-  boise: { icon: '🪵', name: 'Boisé', color: '#b98555', title: 'Cabane au fond des bois' },
-  ambre: { icon: '🔥', name: 'Ambré', color: '#f0992e', title: 'Coin du feu' },
-  floral: { icon: '🌹', name: 'Floral', color: '#ec5f92', title: 'Bouquet qui marche' },
-  agrumes: { icon: '🍋', name: 'Agrumes', color: '#f4d03f', title: 'Citron pressé' },
-  epice: { icon: '🌶️', name: 'Épicé', color: '#e5533d', title: 'Marché aux épices' },
-  gourmand: { icon: '🍮', name: 'Gourmand', color: '#d9a066', title: 'Pâtisserie ambulante' },
-  fruite: { icon: '🍐', name: 'Fruité', color: '#8fce4f', title: 'Corbeille de fruits' },
-  musque: { icon: '🧼', name: 'Musqué', color: '#b9c3dd', title: 'Linge tout propre' },
-  aromatique: { icon: '🌿', name: 'Aromatique', color: '#4fb477', title: 'Garrigue en été' },
-  cuir: { icon: '🧥', name: 'Cuir et tabac', color: '#a0604a', title: 'Vieux blouson, bon cigare' },
-  frais: { icon: '🌊', name: 'Frais et thé', color: '#4fb6d8', title: 'Fenêtre ouverte sur la mer' },
+export const FAMILIES: Record<Family, { name: string; color: string; /** Le surnom de l'affiche */ title: string }> = {
+  boise: { name: 'Boisé', color: '#b98555', title: 'Cabane au fond des bois' },
+  ambre: { name: 'Ambré', color: '#f0992e', title: 'Coin du feu' },
+  floral: { name: 'Floral', color: '#ec5f92', title: 'Bouquet qui marche' },
+  agrumes: { name: 'Agrumes', color: '#f4d03f', title: 'Citron pressé' },
+  epice: { name: 'Épicé', color: '#e5533d', title: 'Marché aux épices' },
+  gourmand: { name: 'Gourmand', color: '#d9a066', title: 'Pâtisserie ambulante' },
+  fruite: { name: 'Fruité', color: '#8fce4f', title: 'Corbeille de fruits' },
+  musque: { name: 'Musqué', color: '#b9c3dd', title: 'Linge tout propre' },
+  aromatique: { name: 'Aromatique', color: '#4fb477', title: 'Garrigue en été' },
+  cuir: { name: 'Cuir et tabac', color: '#a0604a', title: 'Vieux blouson, bon cigare' },
+  frais: { name: 'Frais et thé', color: '#4fb6d8', title: 'Fenêtre ouverte sur la mer' },
 }
 /** Première ligne qui correspond (l'ordre compte : « poivre rose » est épicé, « bois de rose » boisé) */
 const RULES: [Family, RegExp][] = [

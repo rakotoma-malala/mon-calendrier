@@ -8,7 +8,7 @@ export function SpoilSwitch() {
   const { data, update } = useStore()
   return (
     <label className="check spoil"><input type="checkbox" checked={!!data.spoil} onChange={(e) => { const on = e.target.checked; update((d) => (on ? spoilOps.on(d, new Date()) : spoilOps.off(d))) }} />
-      <span className="grow">🙈 Sans spoil<small className="muted block">Cache les résultats foot, esport, F1 et MotoGP des 7 derniers jours, partout dans l’app.</small></span></label>
+      <span className="grow">Sans spoil<small className="muted block">Cache les résultats foot, esport, F1 et MotoGP des 7 derniers jours, partout dans l’app.</small></span></label>
   )
 }
 
@@ -26,7 +26,7 @@ export function SpoilGate({ section, children }: { section: SportEvent['section'
   if (open || !gives(sports, data.spoil, section, new Date())) return children
   return (
     <section className="card stack">
-      <h2>🙈 Page cachée</h2>
+      <h2>Page cachée</h2>
       <p className="muted">Il y a un résultat que tu n’as pas encore vu, et cette page pourrait te le dire.</p>
       <button type="button" className="primary" onClick={() => setOpen(true)}>Ouvrir quand même</button>
     </section>
