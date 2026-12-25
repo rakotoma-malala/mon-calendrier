@@ -5,8 +5,8 @@ import { useAgenda } from '../useAgenda'
 import { Choice } from '../components'
 import { rangeLabel } from '../agenda'
 import { repeatLabel, findEvent } from '../repeat'
-import { alertsFor, calEntry, icsHref, icsOf, pack, type AlertId } from '../ics'
-import { sendFile } from '../sendLink'
+import { alertsFor, calEntry, icsOf, pack, type AlertId } from '../ics'
+import { openIcs, sendFile } from '../sendLink'
 import { shareUrl } from '../share'
 
 const phone = /iPhone|iPad|iPod/.test(navigator.userAgent)
@@ -38,8 +38,7 @@ export function ToCalendar({ id, onDone }: { id: string; onDone: () => void }) {
       {event?.repeat && <Choice options={[['une', 'Seulement ce jour-là'], ['toutes', 'Toutes les fois']]} value={series} onChange={setSeries} />}
       <span className="muted">Me prévenir</span>
       <Choice<AlertId> options={alerts.map(([k, l]) => [k, l])} value={alert} onChange={setAlert} />
-      {phone && !installed ? <a className="as-button primary" href={icsHref(ics)}>Ajouter au Calendrier</a>
-        : <button type="button" className="primary" onClick={() => void send()}>Ajouter au Calendrier</button>}
+      <button type="button" className="primary" onClick={() => (phone && !installed ? openIcs(ics) : void send())}>Ajouter au Calendrier</button>
       {phone && installed && <a className="as-button" href={shareUrl(pack({ title: e.title, when, ics }), 'agenda').replace(/^https/, 'x-safari-https')}>Passer par Safari</a>}
       {msg && <p className="muted" role="status">{msg}</p>}
       <p className="muted">{phone && installed && 'Si l’iPhone ne te propose pas « Calendrier », passe par Safari. '}C’est une copie : si tu changes la date dans Paddock, renvoie-la.</p>

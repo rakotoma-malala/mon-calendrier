@@ -107,4 +107,3 @@ export function unpack(s: string): Handoff | undefined {
   } catch { /* lien coupé */ }
   return undefined
 }
-export const icsHref = (ics: string) => `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`

@@ -37,6 +37,16 @@ export async function sendFile(file: File): Promise<'envoye' | 'telecharge' | fa
   return 'telecharge'
 }
 
+/** Dans Safari seulement : ouvre la fiche « Ajouter au calendrier ». Adresse `blob:` sans `download`, car Safari refuse `data:` */
+export function openIcs(ics: string) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }))
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(a.href), 60_000)
+}
+
 export async function sendImage(canvas: HTMLCanvasElement, name: string): Promise<string | undefined> {
   const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/png'))
   if (!blob) throw new Error('image impossible à créer')
