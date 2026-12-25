@@ -57,11 +57,11 @@ export function withTickets(items: AgendaItem[], tickets: Ticket[]): AgendaItem[
     const t = on.get(i.id)
     if (!t) return i
     seen.add(t.id)
-    return { ...i, detail: [`🎟️ ${ticketDetail(t) ?? 'Billet'}`, i.detail].filter(Boolean).join(' · '), ...(i.allDay ? {} : { dispo: 'busy' as const, end: i.end ?? new Date(new Date(i.start).getTime() + 2 * HOUR).toISOString() }) }
+    return { ...i, bits: { ...i.bits, ticket: `🎟️ ${ticketDetail(t) ?? 'Billet'}` }, ...(i.allDay ? {} : { dispo: 'busy' as const, end: i.end ?? new Date(new Date(i.start).getTime() + 2 * HOUR).toISOString() }) }
   })
   return [...out, ...tickets.filter((t) => !seen.has(t.id)).map((t): AgendaItem => ({
-    id: `ticket-${t.id}`, section: 'sorties', title: `${TICKET_KINDS[t.kind].icon} ${t.name}`, start: ticketStart(t).toISOString(),
-    ...(t.time ? { end: endOf(t).toISOString(), dispo: 'busy' } : { allDay: true }), detail: ticketDetail(t) ?? 'Billet',
+    id: `ticket-${t.id}`, kind: 'billet', section: 'sorties', title: `${TICKET_KINDS[t.kind].icon} ${t.name}`, start: ticketStart(t).toISOString(),
+    ...(t.time ? { end: endOf(t).toISOString(), dispo: 'busy' } : { allDay: true }), bits: { ticket: ticketDetail(t) ?? 'Billet' },
   }))]
 }
 export const ticketOf = (tickets: Ticket[], itemId: string) => tickets.find((t) => `ticket-${t.id}` === itemId)

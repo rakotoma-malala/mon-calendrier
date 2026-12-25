@@ -2,6 +2,7 @@
 // Toutes les listes de fiches de Paddock, décrites une fois : comment réparer une fiche abîmée, ce que dit
 // « … supprimé », et comment la recherche la montre. Une liste ajoutée à `AppData` et absente d'ici ne compile pas.
 // ---------------------------------------------------------------------------
+import type { ItemKind } from './agenda'
 import type { AppData, GameStatus, LegoStatus, MediaKind, MediaStatus, PackItem, Perfume, SectionId, TicketKind, WearKind } from './types'
 import { euros } from './budget/logic'
 import { PLACE_KINDS } from './places'
@@ -17,6 +18,8 @@ export interface Found {
   sub?: string
   title: string
   detail?: string
+  /** Ligne de l'agenda : la toucher fait la même chose que là-bas (`opening`) */
+  kind?: ItemKind
   /** Date de la ligne (AAAA-MM-JJ…), pour l'affichage et le tri */
   date?: string
 }
@@ -45,11 +48,11 @@ export const LISTS = {
       ...e, title: e.title ?? '', start: isIso(e.start) ? e.start : new Date(`${today}T12:00`).toISOString(), end: only(isIso, e.end),
       ...(e.repeat ? { repeat: e.repeat in REPEATS ? e.repeat : undefined, repeatUntil: only(isDay, e.repeatUntil), skip: list(e.skip).filter(isDay), born: Number.isInteger(e.born) ? e.born : undefined } : {}),
     }),
-    find: (e) => ({ id: e.id, section: e.section, title: e.title, detail: join(e.repeat && `🔁 ${repeatLabel(e)}`, e.note), date: e.start }),
+    find: (e) => ({ id: e.id, kind: 'perso', section: e.section, title: e.title, detail: join(e.repeat && `🔁 ${repeatLabel(e)}`, e.note), date: e.start }),
   },
   tasks: {
     fix: (t, today) => ({ ...t, text: t.text ?? '', date: day(t.date, today), start: only(isTime, t.start), end: only(isTime, t.end) }),
-    find: (t) => ({ id: t.id, section: 'travail', title: `${t.done ? '✅' : '⬜'} ${t.text}`, detail: t.note, date: t.date }),
+    find: (t) => ({ id: t.id, kind: 'tache', section: 'travail', title: `${t.done ? '✅' : '⬜'} ${t.text}`, detail: t.note, date: t.date }),
   },
   transactions: {
     fix: (t, today) => ({ ...t, label: t.label ?? '', date: day(t.date, today), amount: Number(t.amount) || 0 }),
@@ -101,7 +104,7 @@ export const LISTS = {
   papers: {
     removed: 'Papier supprimé',
     fix: (p, today) => ({ ...p, name: p.name ?? '', due: day(p.due, today), before: positive(p.before) ? p.before : 30 }),
-    find: (p) => ({ id: `paper-${p.id}`, section: 'pense', sub: 'papiers', title: `📄 ${p.name}`, detail: p.note, date: p.due }),
+    find: (p) => ({ id: `paper-${p.id}`, kind: 'papier', section: 'pense', sub: 'papiers', title: `📄 ${p.name}`, detail: p.note, date: p.due }),
   },
   gifts: {
     removed: 'Idée supprimée',
@@ -129,7 +132,7 @@ export const LISTS = {
   tickets: {
     removed: 'Billet supprimé',
     fix: (t, today) => ({ ...t, name: t.name ?? '', kind: among(TICKETS, t.kind, 'autre'), day: day(t.day, today), time: only(isTime, t.time), end: only(isTime, t.end) }),
-    find: (t) => ({ id: `ticket-${t.id}`, section: 'pense', sub: 'billets', title: `🎟️ ${t.name}`, detail: ticketDetail(t), date: t.day }),
+    find: (t) => ({ id: `ticket-${t.id}`, kind: 'billet', section: 'pense', sub: 'billets', title: `🎟️ ${t.name}`, detail: ticketDetail(t), date: t.day }),
   },
   dishes: {
     removed: 'Plat supprimé',

@@ -111,24 +111,24 @@ export function workItems(w: WorkSettings, from: string, until: string): AgendaI
   for (let d = keyToDate(from); dayKey(d) <= until; d = addDays(d, 1)) {
     const k = dayKey(d)
     const h = holidayOf(k)
-    if (h) { out.push({ id: `ferie-${k}`, section: 'travail', title: `🎉 Férié · ${h}`, start: `${k}T00:00`, allDay: true, detail: 'Libre', presence: true }); continue }
+    if (h) { out.push({ id: `ferie-${k}`, section: 'travail', title: `🎉 Férié · ${h}`, start: `${k}T00:00`, allDay: true, bits: { info: 'Libre' }, kind: 'presence' }); continue }
     const s = statusOf(w, k)
     if (!s) continue
     if (s === 'conge' || s === 'rtt') {
-      out.push({ id: `work-${k}`, section: 'travail', title: STATUS_LABEL[s], start: `${k}T00:00`, allDay: true, detail: 'Libre', presence: true })
+      out.push({ id: `work-${k}`, section: 'travail', title: STATUS_LABEL[s], start: `${k}T00:00`, allDay: true, bits: { info: 'Libre' }, kind: 'presence' })
       continue
     }
     out.push({
-      id: `work-${k}`, section: 'travail', title: STATUS_LABEL[s], start: `${k}T${w.start}`, end: `${k}T${w.end}`, presence: true,
+      id: `work-${k}`, section: 'travail', title: STATUS_LABEL[s], start: `${k}T${w.start}`, end: `${k}T${w.end}`, kind: 'presence',
       dispo: s === 'tt' ? 'maybe' : 'busy',
-      detail: s === 'tt' ? `${w.start} → ${w.end} · possiblement libre` : `${w.start} → ${w.end}`,
+      bits: { when: `${w.start} → ${w.end}`, info: s === 'tt' ? 'possiblement libre' : undefined },
     })
     for (const m of w.meetings) {
       const o = occurrence(m, k)
       if (!o) continue
       out.push({
-        id: meetingItemId(m.id, k), section: 'travail', dispo: 'busy', title: `👥 ${o.title}`, start: `${k}T${o.start}`, end: o.end ? `${k}T${o.end}` : undefined,
-        detail: [o.end ? `${o.start} → ${o.end}` : o.start, o.changed && 'modifiée cette fois', s === 'tt' && 'en télétravail'].filter(Boolean).join(' · '),
+        id: meetingItemId(m.id, k), kind: 'reunion', section: 'travail', dispo: 'busy', title: `👥 ${o.title}`, start: `${k}T${o.start}`, end: o.end ? `${k}T${o.end}` : undefined,
+        bits: { when: o.end ? `${o.start} → ${o.end}` : o.start, info: [o.changed && 'modifiée cette fois', s === 'tt' && 'en télétravail'].filter(Boolean).join(' · ') },
       })
     }
   }

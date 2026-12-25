@@ -2,7 +2,7 @@
 // La semaine qui vient, sur une page : rendez-vous, matchs, dépenses qui tombent, ce qu'il reste à préparer.
 // Règles pures, testées ; l'affichage est dans src/forms/WeekSheet.tsx.
 // ---------------------------------------------------------------------------
-import type { Agenda, AgendaItem } from './agenda'
+import { isPlan, type Agenda, type AgendaItem } from './agenda'
 import { upcomingOccurrences } from './budget/logic'
 import { addDays, dayKey, daysBetween, keyToDate, until } from './dates'
 import { daysFrom, dishesOn } from './menu'
@@ -10,7 +10,6 @@ import { choreState, reminders } from './pense'
 import type { AppData, SectionId, TxKind } from './types'
 import { holidayOf, statusOf } from './work'
 
-const SPORT: SectionId[] = ['foot', 'esport', 'moto']
 /** Le dimanche : lundi → dimanche. Les autres jours : les 7 jours à partir d'aujourd'hui */
 export const weekStart = (day: string) => (keyToDate(day).getDay() ? day : dayKey(addDays(keyToDate(day), 1)))
 
@@ -22,7 +21,7 @@ export function weekAhead(d: AppData, agenda: Pick<Agenda, 'day'>, from: string)
   const days = keys.map((day): WeekDay => {
     const s = statusOf(d.work, day)
     return {
-      day, items: agenda.day(day).all.filter((i) => !i.presence && !i.cinema && i.section !== 'budget'), menu: dishesOn(d.menu, d.dishes, day).map((x) => x.name),
+      day, items: agenda.day(day).all.filter((i) => i.kind !== 'presence' && i.kind !== 'cine' && i.kind !== 'budget'), menu: dishesOn(d.menu, d.dishes, day).map((x) => x.name),
       tag: holidayOf(day) ? `🎉 ${holidayOf(day)}` : s === 'conge' || s === 'rtt' ? '🌴 Congé' : s === 'tt' ? '🏠 Télétravail' : undefined,
     }
   })
@@ -33,7 +32,7 @@ export function weekAhead(d: AppData, agenda: Pick<Agenda, 'day'>, from: string)
   const sum = (k: TxKind) => money.filter((m) => m.kind === k).reduce((n, m) => n + m.amount, 0)
   const now = reminders(d, from), known = new Set(now.map((r) => r.id))
   const prep: Prep[] = [
-    ...d.tasks.filter((t) => !t.done && t.date < from && daysBetween(t.date, from) <= 14).map((t) => ({ id: t.id, title: `⬜ ${t.text}`, detail: 'Pas encore fait', section: 'travail' as const })),
+    ...d.tasks.filter((t) => !t.done && t.date < from && daysBetween(t.date, from) <= 14).map((t) => ({ id: t.id, title: t.text, detail: 'Pas encore fait', section: 'travail' as const })),
     ...now.map((r) => ({ id: r.id, title: r.title, detail: r.detail, sub: r.kind, section: 'pense' as const })),
     ...d.trips.filter((t) => !known.has(t.id) && t.from >= from && t.from <= to).flatMap((t) => {
       const n = t.items.filter((x) => !x.done).length
@@ -45,8 +44,8 @@ export function weekAhead(d: AppData, agenda: Pick<Agenda, 'day'>, from: string)
   const unique = [...new Map(days.flatMap((x) => x.items).map((i) => [i.id, i])).values()]
   return {
     from, to, days, money, out: sum('depense'), in: sum('revenu'), prep,
-    matches: unique.filter((i) => SPORT.includes(i.section)).length,
-    plans: unique.filter((i) => !SPORT.includes(i.section)).length,
+    matches: unique.filter((i) => i.kind === 'match').length,
+    plans: unique.filter(isPlan).length,
   }
 }
 export type WeekAhead = ReturnType<typeof weekAhead>

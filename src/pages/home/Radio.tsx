@@ -4,7 +4,6 @@ import { useStore } from '../../store'
 import { useAgenda } from '../../useAgenda'
 import { useMinute } from '../../clock'
 import { addDays, dayKey, keyToDate } from '../../dates'
-import { bareTitle } from '../../components'
 import { holidayOf, statusOf } from '../../work'
 import { tally } from '../../tasks'
 import { findEvent } from '../../repeat'
@@ -13,7 +12,7 @@ import { useWeather } from '../../useWeather'
 import { rainToday } from '../../weather'
 import { nb } from '../../fun'
 import type { SpecialDay } from '../../special'
-import type { AgendaDay } from '../../agenda'
+import { isPlan, type AgendaDay } from '../../agenda'
 import { at, time } from './shared'
 
 export function Radio({ day, special }: { day: string; special: SpecialDay | null }) {
@@ -21,14 +20,14 @@ export function Radio({ day, special }: { day: string; special: SpecialDay | nul
   const agenda = useAgenda()
   useMinute()
   const [taps, setTaps] = useState(0)
-  const mine = (d: AgendaDay) => d.events.filter((i) => i.section === 'sorties' || i.section === 'travail')
+  const mine = (d: AgendaDay) => d.events.filter(isPlan)
   const today = agenda.day(day), all = mine(today), now = new Date()
-  const left = all.filter((i) => at(i) >= now && !data.tasks.find((t) => t.id === i.id)?.done)
+  const left = all.filter((i) => at(i) >= now && !i.done)
   const { todo, total } = tally(data.tasks, day)
   const status = statusOf(data.work, day)
   const { weather: w } = useWeather()
   const text = radioLine({
-    day, hour: now.getHours(), total: all.length, left: left.map((i) => ({ title: bareTitle(i.title), time: time(at(i)) })),
+    day, hour: now.getHours(), total: all.length, left: left.map((i) => ({ title: i.title, time: time(at(i)) })),
     tasks: { todo, done: total - todo }, special,
     work: status === 'bureau' || status === 'tt' ? status : status || holidayOf(day) ? 'conge' : 'repos',
     birthdays: today.allDay.filter((i) => findEvent(data.events, i.id)?.event.repeat === 'an').map((i) => i.title),

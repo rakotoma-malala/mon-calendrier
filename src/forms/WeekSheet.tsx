@@ -6,12 +6,10 @@ import { useWeather } from '../useWeather'
 import { useNav } from '../nav'
 import { useItemEditor } from '../ItemEditor'
 import { euros0 } from '../budget/logic'
-import { bareTitle } from '../components'
 import { keyToDate, timeLabel } from '../dates'
-import { sectionById } from '../sections'
+import { titled } from '../sections'
 import { sky } from '../weather'
 import { weekAhead, weekStart, type WeekDay } from '../week'
-import type { AgendaItem } from '../agenda'
 
 const s = (n: number) => (n > 1 ? 's' : '')
 const short = (k: string) => keyToDate(k).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -27,8 +25,6 @@ export function WeekSheet({ onDone }: { onDone: () => void }) {
   const { weather } = useWeather()
   const { openSection } = useNav()
   const editor = useItemEditor()
-  const go = (i: AgendaItem) => { if (editor.editable(i.id)) editor.open(i.id); else { onDone(); openSection(i.section) } }
-  const label = (i: AgendaItem) => { const t = bareTitle(i.title); return /^\p{Extended_Pictographic}/u.test(t) ? t : `${sectionById(i.section).emoji} ${t}` }
   const row = (d: WeekDay) => {
     const sun = weather?.days.find((x) => x.day === d.day), date = keyToDate(d.day)
     return (
@@ -36,7 +32,7 @@ export function WeekSheet({ onDone }: { onDone: () => void }) {
         <span className="wk-date">{date.toLocaleDateString('fr-FR', { weekday: 'short' })}<b>{date.getDate()}</b></span>
         <div className="grow">
           {(d.tag || sun) && <p className="wk-top"><span>{d.tag}</span>{sun && <span>{sky(sun.code).icon} {Math.round(sun.min)}° / {Math.round(sun.max)}°{sun.rain >= 50 ? ` ☔ ${sun.rain} %` : ''}</span>}</p>}
-          {d.items.map((i) => <button type="button" key={i.id} className="line" onClick={() => go(i)}><small>{i.allDay || new Date(i.start).toDateString() !== date.toDateString() ? 'Jour' : timeLabel(i.start)}</small><span>{label(i)}</span></button>)}
+          {d.items.map((i) => <button type="button" key={i.id} className="line" onClick={editor.tap(i)}><small>{i.allDay || new Date(i.start).toDateString() !== date.toDateString() ? 'Jour' : timeLabel(i.start)}</small><span>{titled(i)}</span></button>)}
           {d.menu.length > 0 && <p className="wk-menu">🍝 {d.menu.join(', ')}</p>}
           {!d.items.length && !d.menu.length && <p className="wk-menu">Rien de prévu</p>}
         </div>
@@ -54,7 +50,7 @@ export function WeekSheet({ onDone }: { onDone: () => void }) {
       </div>
       {w.prep.length > 0 && <>
         <h3>À préparer</h3>
-        <ul className="tasks">{w.prep.map((p) => <li key={p.section + p.id}><button type="button" className="line" onClick={() => { onDone(); openSection(p.section, p.sub) }}><span><b>{bareTitle(p.title)}</b>{p.detail && <small>{p.detail}</small>}</span></button></li>)}</ul>
+        <ul className="tasks">{w.prep.map((p) => <li key={p.section + p.id}><button type="button" className="line" onClick={() => { onDone(); openSection(p.section, p.sub) }}><span><b>{p.title}</b>{p.detail && <small>{p.detail}</small>}</span></button></li>)}</ul>
       </>}
       <h3>Jour par jour</h3>
       <ul className="tasks wk">{w.days.map(row)}</ul>

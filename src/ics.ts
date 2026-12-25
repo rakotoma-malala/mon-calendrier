@@ -2,11 +2,11 @@
 // Fichier calendrier (.ics) d'un élément de l'agenda, avec son alerte : c'est l'iPhone qui prévient, Paddock reste
 // sans notifications. Règles pures, testées (RFC 5545). Rien ne passe par un serveur.
 // ---------------------------------------------------------------------------
-import type { AgendaItem } from './agenda'
+import { detailOf, type AgendaItem } from './agenda'
 import type { AppData, UserEvent } from './types'
 import { addDays, dayKey, keyToDate } from './dates'
 import { findEvent } from './repeat'
-import { sectionById } from './sections'
+import { titled } from './sections'
 import { ticketDetail, ticketOf } from './tickets'
 
 export interface CalEntry {
@@ -80,17 +80,13 @@ export function calEntry(id: string, items: AgendaItem[], data: Pick<AppData, 'e
   const own = ticketOf(data.tickets, id), target = own?.eventId && items.some((i) => i.id === own.eventId) ? own.eventId : id
   const hit = findEvent(data.events, target), ticket = own ?? data.tickets.find((t) => t.eventId === target)
   const e = hit?.event, item = items.find((i) => i.id === target)
-  /** Le billet a sa propre ligne : son détail est déjà dans `seat` et `where` */
-  const alone = target.startsWith('ticket-'), sport = !e && !alone
+  const sport = item?.kind === 'match'
   const seat = ticket && ticketDetail({ ...ticket, where: undefined })
-  // Dans l'agenda, le détail d'un match commence par celui de son billet
-  const mark = ticket && `🎟️ ${ticketDetail(ticket) ?? 'Billet'} · `
-  const plain = mark && item?.detail?.startsWith(mark) ? item.detail.slice(mark.length) : item?.detail
-  const more = { where: ticket?.where, detail: [seat && `🎟️ ${seat}`, ticket?.note, e ? e.note : sport ? plain : undefined].filter(Boolean).join('\n') || undefined }
+  const more = { where: ticket?.where, detail: [seat && `🎟️ ${seat}`, ticket?.note, e ? e.note : sport ? detailOf(item.bits, ['ticket']) : undefined].filter(Boolean).join('\n') || undefined }
   if (e?.repeat && series) return { id: e.id, title: e.title, start: e.start, end: e.end, allDay: e.allDay, series: { repeat: e.repeat, repeatUntil: e.repeatUntil, skip: e.skip }, ...more }
   if (!item) return undefined
   return {
-    id: item.id, title: sport ? `${sectionById(item.section).emoji} ${item.title}` : item.title, start: item.start, allDay: item.allDay,
+    id: item.id, title: sport ? titled(item) : item.title, start: item.start, allDay: item.allDay,
     end: item.end ?? (sport && !item.allDay ? new Date(new Date(item.start).getTime() + 2 * HOUR).toISOString() : undefined), ...more,
   }
 }

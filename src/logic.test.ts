@@ -1,7 +1,7 @@
 import { countdown } from './pages/home/shared'
 import { describe, expect, it } from 'vitest'
 import { guessCategory, monthSummary, occurrences } from './budget/logic'
-import { buildAgenda } from './agenda'
+import { buildAgenda, detailOf, isPlan } from './agenda'
 import type { Recurring, Transaction } from './types'
 
 const rec = (p: Partial<Recurring>): Recurring => ({ id: 'r', kind: 'depense', label: 'x', amount: 10, category: 'c', frequency: 'mensuel', start: '2026-01-31', ...p })
@@ -119,6 +119,34 @@ describe('agenda : événement perso sur plusieurs jours', () => {
     expect(last.allDay).toEqual([])
     expect(last.events[0]).toMatchObject({ id: 'st', start: '2026-12-23T00:00', end: '2026-12-23T18:00', detail: 'jusqu\'à 18:00' })
     expect(ag.day('2026-12-22').events[0]).toMatchObject({ start: '2026-12-22T08:00' })
+  })
+})
+
+describe('agenda : ce qu’est une ligne, et son détail', () => {
+  const D = '2027-01-08', at = (t: string) => new Date(t).toISOString()
+  const festival = { id: 'f', section: 'sorties' as const, title: 'Festival', start: at('2027-01-08T18:00'), end: at('2027-01-10T17:00'), note: 'Apporter la tente' }
+  const ticket = { id: 't', kind: 'concert' as const, name: 'Festival', day: D, gate: 'K', seat: 'Fosse', where: 'Lyon', eventId: 'f' }
+  it('événement sur plusieurs jours avec un billet : le dernier jour, la fin une seule fois et le lieu gardé', () => {
+    const a = buildAgenda({ events: [festival], tickets: [ticket] })
+    expect(a.day('2027-01-08').all[0].detail).toBe('🎟️ Lyon · Porte K · Fosse · → 10 janv. 17:00 · Apporter la tente')
+    expect(a.day('2027-01-10').all[0].detail).toBe('jusqu\'à 17:00 · 🎟️ Lyon · Porte K · Fosse · Apporter la tente')
+    expect(buildAgenda({ events: [festival] }).day('2027-01-10').all[0].detail).toBe('jusqu\'à 17:00 · Apporter la tente')
+  })
+  it('« toute la journée » n’est finie qu’à minuit', () => {
+    const a = buildAgenda({ events: [{ ...festival, allDay: true, start: at('2027-01-08T00:00'), end: undefined }] }), i = a.items[0]
+    expect([a.isOver(i, new Date('2027-01-08T23:50')), a.isOver(i, new Date('2027-01-09T00:10')), a.upcoming(new Date('2027-01-08T15:00')).length]).toEqual([false, true, 1])
+  })
+  it('chaque source donne sa nature ; une tâche cochée se voit dans `done`, pas dans son titre', () => {
+    const a = buildAgenda({
+      events: [festival], tickets: [{ ...ticket, id: 'seul', eventId: undefined }], tasks: [{ id: 'k', text: 'Mail', date: D, done: true }],
+      sports: [{ id: 'm', section: 'foot', title: 'PSG – Lens', start: `${D}T21:00`, competition: 'Ligue 1', tag: 'PSG', result: '2–1' }, { id: 'c', section: 'medias', title: 'Film', tag: 'Cinéma', start: `${D}T00:00`, competition: '' }],
+      budget: { transactions: [{ id: 'b', label: 'Loyer', amount: 800, kind: 'depense', category: 'Logement', date: D }], recurrings: [], today: D, until: D },
+    })
+    expect(Object.fromEntries(a.items.map((i) => [i.id, i.kind]))).toEqual({ f: 'perso', 'ticket-seul': 'billet', k: 'tache', m: 'match', c: 'cine', b: 'budget' })
+    expect(a.items.find((i) => i.id === 'k')).toMatchObject({ title: 'Mail', done: true })
+    expect(a.items.filter(isPlan).map((i) => i.id).sort()).toEqual(['f', 'k', 'ticket-seul'])
+    const m = a.items.find((i) => i.id === 'm')!
+    expect([m.detail, detailOf(m.bits, ['result'])]).toEqual(['PSG · Ligue 1 · 2–1', 'PSG · Ligue 1'])
   })
 })
 

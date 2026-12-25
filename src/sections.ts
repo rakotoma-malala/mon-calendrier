@@ -1,4 +1,4 @@
-import type { Section, SectionId } from './types'
+import type { Layout, Section, SectionId } from './types'
 
 // Pour ajouter une section plus tard (ex. « Mes hobbies ») : l'ajouter ici et dans SectionId.
 export const SECTIONS: Section[] = [
@@ -17,5 +17,11 @@ export const SECTIONS: Section[] = [
   { id: 'pense', label: 'Pense-bête', emoji: '🗒️', color: '#46a2b8' },
   { id: 'lieux', label: 'Restos et lieux', emoji: '🍽️', color: '#ad7f58' },
 ]
+
+/** Celles que tu n'as pas masquées (accueil, calendrier, onglet Sections) */
+export const shownSections = (layout?: Layout) => SECTIONS.filter((s) => !layout?.sections.includes(s.id))
+
+/** Titre d'une ligne avec un emoji devant : le sien, sinon celui de sa section */
+export const titled = (i: { title: string; section: SectionId }) => (/^\p{Extended_Pictographic}/u.test(i.title) ? i.title : `${sectionById(i.section).emoji} ${i.title}`)
 
 export const sectionById = (id: SectionId) => SECTIONS.find((s) => s.id === id)!

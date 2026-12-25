@@ -5,22 +5,43 @@ import { addDays, dayKey, keyToDate } from './dates'
 import { repeatLabel } from './repeat'
 import { withTickets } from './tickets'
 
-/** Élément affiché dans le calendrier : événement perso ou match/course */
+/** Ce qu'est une ligne de l'agenda. `presence` = journée type, congé, férié : un fond, pas un « événement » */
+export type ItemKind = 'perso' | 'tache' | 'reunion' | 'billet' | 'match' | 'cine' | 'episode' | 'papier' | 'budget' | 'presence'
+
+/** Morceaux du détail d'une ligne. Une source les donne séparés, seul `detailOf` les assemble : aucun écran ne redécoupe le texte */
+export interface Bits {
+  /** « jusqu'à 18:00 », le dernier jour d'un événement sur plusieurs jours (remplace `when`) */
+  until?: string
+  ticket?: string
+  when?: string
+  repeat?: string
+  tag?: string
+  competition?: string
+  result?: string
+  info?: string
+}
+const ORDER: (keyof Bits)[] = ['until', 'ticket', 'when', 'repeat', 'tag', 'competition', 'result', 'info']
+export const detailOf = (b: Bits = {}, without: (keyof Bits)[] = []) => ORDER.filter((k) => !without.includes(k)).map((k) => b[k]).filter(Boolean).join(' · ') || undefined
+
 export interface AgendaItem {
   id: string
+  kind: ItemKind
   section: SectionId
   title: string
   start: string
+  bits?: Bits
+  /** `bits` assemblés par `buildAgenda` */
   detail?: string
   allDay?: boolean
   end?: string
-  /** Présence au travail (journée type, congé, férié) : pas un « événement » */
-  presence?: boolean
-  /** Sortie ciné : regroupée à part sur l'accueil */
-  cinema?: boolean
+  /** Tâche cochée */
+  done?: boolean
   /** Ce que voient les personnes du lien partagé (absent = libre, rien n'est publié) */
   dispo?: 'busy' | 'maybe'
 }
+
+/** Ce qui remplit ta journée. Un match à la télé, un épisode ou une échéance n'en font pas partie */
+export const isPlan = (i: Pick<AgendaItem, 'kind'>) => i.kind === 'perso' || i.kind === 'tache' || i.kind === 'reunion' || i.kind === 'billet'
 
 const fmtD = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 const fmtT = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
@@ -45,7 +66,7 @@ export interface AgendaSources {
   events?: UserEvent[]
   sports?: SportEvent[]
   tasks?: WorkTask[]
-  /** Éléments déjà calculés (travail) */
+  /** Éléments déjà calculés (travail, papiers, épisodes) */
   extra?: AgendaItem[]
   /** Billets : accrochés à leur événement, ou sur leur propre ligne */
   tickets?: Ticket[]
@@ -99,25 +120,24 @@ function indexByDay(items: AgendaItem[]) {
 
 export function buildAgenda({ events = [], sports = [], tasks = [], extra = [], tickets = [], budget }: AgendaSources): Agenda {
   const items: AgendaItem[] = withTickets([
-    ...events.map((e) => ({
-      id: e.id, section: e.section, title: e.title, start: e.start, end: e.end, allDay: e.allDay,
+    ...events.map((e): AgendaItem => ({
+      id: e.id, kind: 'perso', section: e.section, title: e.title, start: e.start, end: e.end, allDay: e.allDay,
       // Un anniversaire (toute la journée, chaque année) ne rend pas occupé
       dispo: e.section === 'sorties' && !(e.repeat === 'an' && e.allDay) ? persoDispo(e.title) : undefined,
-      detail: [rangeLabel(e), e.repeat && `🔁 ${repeatLabel(e)}`, e.note].filter(Boolean).join(' · ') || undefined,
+      bits: { when: rangeLabel(e), repeat: e.repeat && `🔁 ${repeatLabel(e)}`, info: e.note },
     })),
-    ...sports.map((s) => ({
-      id: s.id, section: s.section, title: s.title, start: s.start,
-      cinema: s.tag === CINEMA_TAG || undefined,
-      detail: [s.tag, s.competition, s.result].filter(Boolean).join(' · '),
+    ...sports.map((s): AgendaItem => ({
+      id: s.id, kind: s.tag === CINEMA_TAG ? 'cine' : 'match', section: s.section, title: s.title, start: s.start,
+      bits: { tag: s.tag, competition: s.competition, result: s.result },
     })),
-    ...tasks.map((t) => ({
-      id: t.id, section: 'travail' as const, title: `${t.done ? '✅' : '⬜'} ${t.text}`,
+    ...tasks.map((t): AgendaItem => ({
+      id: t.id, kind: 'tache', section: 'travail', title: t.text, done: t.done,
       start: `${t.date}T${t.start ?? '00:00'}`, end: t.start && t.end ? `${t.date}T${t.end}` : undefined, allDay: !t.start,
-      detail: [t.start && t.end ? `${t.start} → ${t.end}` : '', t.note].filter(Boolean).join(' · ') || undefined,
+      bits: { when: t.start && t.end ? `${t.start} → ${t.end}` : undefined, info: t.note },
     })),
     ...extra,
     ...(budget ? budgetItems(budget.transactions, budget.recurrings, budget.today, budget.until) : []),
-  ], tickets).sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())
+  ], tickets).map((i) => ({ ...i, detail: detailOf(i.bits) })).sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())
 
   const index = indexByDay(items)
   const known = new Map<string, AgendaDay>()
@@ -128,21 +148,22 @@ export function buildAgenda({ events = [], sports = [], tasks = [], extra = [], 
   }
   const compute = (key: string): AgendaDay => {
     const all = index.get(key) ?? []
-    const rest = all.filter((i) => !i.cinema)
+    const rest = all.filter((i) => i.kind !== 'cine'), cinema = all.filter((i) => i.kind === 'cine')
     // Événement sur plusieurs jours avec heures : le dernier jour, il occupe la frise de minuit à sa fin
     // (ex. « Journée Strasbourg » jusqu'au 23 à 18:00) ; les jours entiers du milieu restent « toute la journée ».
     const endsHere = (i: AgendaItem) => !i.allDay && !!i.end && dayOfIso(i.start) < key && dayOfIso(i.end) === key && new Date(i.end).getHours() + new Date(i.end).getMinutes() > 0
-    const clipped = rest.map((i) => (endsHere(i) ? { ...i, start: `${key}T00:00`, detail: [`jusqu'à ${new Date(i.end!).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`, i.detail?.split(' · ').slice(1).join(' · ')].filter(Boolean).join(' · ') } : i))
+    const clipped = rest.map((i) => (endsHere(i) ? { ...i, start: `${key}T00:00`, detail: detailOf({ ...i.bits, until: `jusqu'à ${fmtT(i.end!)}` }, ['when']) } : i))
     const allDay = clipped.filter((i) => i.allDay || dayOfIso(i.start) !== key)
     const timed = clipped.filter((i) => !allDay.includes(i))
-    return { allDay, timed, presence: timed.filter((i) => i.presence), events: timed.filter((i) => !i.presence), cinema: all.filter((i) => i.cinema), all: [...allDay, ...timed, ...all.filter((i) => i.cinema)] }
+    return { allDay, timed, presence: timed.filter((i) => i.kind === 'presence'), events: timed.filter((i) => i.kind !== 'presence'), cinema, all: [...allDay, ...timed, ...cinema] }
   }
-  const isOver = (i: AgendaItem, now = new Date()) => new Date(i.end ?? i.start) < now
+  /** « Toute la journée » dure jusqu'à minuit : pas finie le jour même */
+  const isOver = (i: AgendaItem, now = new Date()) => (i.allDay ? lastDay(i) < dayKey(now) : new Date(i.end ?? i.start) < now)
   return {
     items,
     day,
     isOver,
-    upcoming: (now = new Date()) => items.filter((i) => !i.presence && !isOver(i, now)),
+    upcoming: (now = new Date()) => items.filter((i) => i.kind !== 'presence' && !isOver(i, now)),
     days: (from, n) => Array.from({ length: n }, (_, k) => dayKey(addDays(keyToDate(from), k)))
       .map((key) => ({ key, day: day(key) }))
       .filter((d) => d.day.all.length),
@@ -155,13 +176,13 @@ function budgetItems(txs: Transaction[], recs: Recurring[], todayKey: string, un
   const sign = (k: string) => (k === 'revenu' ? '+' : '−')
   return [
     ...txs.filter((t) => !t.ignored).map((t) => ({
-      id: t.id, section: 'budget' as const, start: at(t.date), allDay: true,
+      id: t.id, kind: 'budget' as const, section: 'budget' as const, start: at(t.date), allDay: true,
       title: `${sign(t.kind)}${euros(t.amount)} · ${t.label}`,
-      detail: [t.category, t.recurringId && '🔁 récurrent', t.date > todayKey && 'prévu'].filter(Boolean).join(' · '),
+      bits: { info: [t.category, t.recurringId && '🔁 récurrent', t.date > todayKey && 'prévu'].filter(Boolean).join(' · ') },
     })),
     ...upcomingOccurrences(recs, txs, todayKey, until).map(({ r, date }) => ({
-      id: `${r.id}|${date}`, section: 'budget' as const, start: at(date), allDay: true,
-      title: `${sign(r.kind)}${euros(r.amount)} · ${r.label}`, detail: `${r.category} · 🔁 prévu`,
+      id: `${r.id}|${date}`, kind: 'budget' as const, section: 'budget' as const, start: at(date), allDay: true,
+      title: `${sign(r.kind)}${euros(r.amount)} · ${r.label}`, bits: { info: `${r.category} · 🔁 prévu` },
     })),
   ]
 }

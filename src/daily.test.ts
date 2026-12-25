@@ -94,7 +94,7 @@ describe('courses', () => {
 
 describe('ce soir', () => {
   const ev = (title: string, start: string, end?: string) => ({ id: title, section: 'sorties' as const, title, start: iso(`${D}T${start}`), end: end && iso(`${D}T${end}`) })
-  const day = (events: ReturnType<typeof ev>[], work?: string) => ({ ...buildAgenda({ events }).day(D), presence: work ? [{ id: 'w', section: 'travail' as const, title: '', start: `${D}T09:00`, end: `${D}T${work}` }] : [] })
+  const day = (events: ReturnType<typeof ev>[], work?: string) => ({ ...buildAgenda({ events }).day(D), presence: work ? [{ id: 'w', kind: 'presence' as const, section: 'travail' as const, title: '', start: `${D}T09:00`, end: `${D}T${work}` }] : [] })
   const free = (events: ReturnType<typeof ev>[], now: string, work?: string) => { const f = freeTonight(D, day(events, work), new Date(`${D}T${now}`)); return [f.from.getHours(), f.minutes] }
   it('temps libre : fin du travail, événements, fin inconnue = 2 h, plus rien', () => {
     expect(free([], '14:00')).toEqual([18, 360])
@@ -107,7 +107,7 @@ describe('ce soir', () => {
   const data = { ...emptyData(), medias: [{ id: 's', kind: 'serie' as const, title: 'Severance', status: 'en-cours' as const, progress: 'S2E5' }, ...['f1', 'f2', 'f3'].map((id) => ({ id, kind: 'film' as const, title: id, status: 'a-voir' as const }))],
     places: [{ id: 'p', name: 'Chez Sam', kind: 'resto' as const, status: 'a-tester' as const, addedAt: D }] }
   it('idées : ce qui tient dans la soirée, match compris, pas de resto à 22 h', () => {
-    const match = { id: 'm', section: 'foot' as const, title: 'PSG – OM', start: iso(`${D}T21:00`) }
+    const match = { id: 'm', kind: 'match' as const, section: 'foot' as const, title: 'PSG – OM', start: iso(`${D}T21:00`) }
     const at = (now: string) => eveningIdeas(data, [match], freeTonight(D, day([]), new Date(`${D}T${now}`))).map((i) => i.id)
     expect(at('18:00')).toEqual(['m', 's', 'f1', 'f2', 'f3', 'p'])
     expect(at('22:30')).toEqual(['s'])

@@ -2,85 +2,55 @@
 // Sortie : public/data/medias.json = [[titre FR, titre original|"", année|0, "f"|"s", popularité], …]
 import { writeFile } from 'node:fs/promises'
 import { loadPreviousText } from './lib/previous.mjs'
+import { collect, headOf, names, sparql } from './lib/wikidata.mjs'
 
 const out = new URL('../public/data/medias.json', import.meta.url)
-const ENDPOINT = 'https://query.wikidata.org/sparql'
-const UA = 'mon-calendrier/1.0 (catalogue perso, 1 lecture par jour)'
 
-const TYPES = {
-  f: ['wd:Q11424', 'wd:Q202866', 'wd:Q24869', 'wd:Q506240'], // film, film d'animation, long métrage d'animation, téléfilm
-  s: ['wd:Q5398426', 'wd:Q581714', 'wd:Q1259759', 'wd:Q63952888', 'wd:Q117467246'], // série, animée, mini-série, anime, série d'animation
-}
+const FILMS = { kind: 'f', label: 'films', min: 12, date: 'P577', types: ['wd:Q11424', 'wd:Q202866', 'wd:Q24869', 'wd:Q506240'] } // film, film d'animation, long métrage d'animation, téléfilm
+const SERIES = { kind: 's', label: 'séries', min: 8, date: 'P580', types: ['wd:Q5398426', 'wd:Q581714', 'wd:Q1259759', 'wd:Q63952888', 'wd:Q117467246'] } // série, animée, mini-série, anime, série d'animation
 
 // Une requête par type et par tranche de popularité : plus légère, pour rester sous la limite de 60 s de Wikidata.
-const query = (type, min, max, dateProp) => `
-SELECT ?item ?l ?fr ?orig ?d WHERE {
+const BANDS = [[8, 12], [12, 20], [20, 40], [40, 1000]]
+const query = (type, min, max, date) => `
+SELECT ?item ?l ?fr ?en ?d WHERE {
   ?item wdt:P31 ${type}; wikibase:sitelinks ?l.
-  FILTER(?l >= ${min} && ?l < ${max})
-  OPTIONAL { ?item rdfs:label ?fr FILTER(LANG(?fr) = "fr") }
-  OPTIONAL { ?item rdfs:label ?orig FILTER(LANG(?orig) = "en") }
-  OPTIONAL { ?item wdt:${dateProp} ?d }
+  FILTER(?l >= ${min} && ?l < ${max})${names(date)}
 }`
 
-async function sparql(q) {
-  const t0 = Date.now()
-  const r = await fetch(ENDPOINT, {
-    method: 'POST',
-    headers: { 'user-agent': UA, accept: 'application/sparql-results+json', 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ query: q }),
-  })
-  if (!r.ok) throw new Error(`HTTP ${r.status} après ${Math.round((Date.now() - t0) / 1000)} s`)
-  return (await r.json()).results.bindings
-}
-
-const BANDS = [[8, 12], [12, 20], [20, 40], [40, 1000]]
-
-async function run(kind, min, dateProp) {
+async function read({ label, min, date, types }) {
   const items = new Map()
-  for (const type of TYPES[kind]) {
-    for (const [lo, hi] of BANDS.filter(([, hi]) => hi > min).map(([lo, hi]) => [Math.max(lo, min), hi])) {
-      let rows
-      for (let i = 0; i < 3 && !rows; i++) {
-        try { rows = await sparql(query(type, lo, hi, dateProp)) } catch (e) { console.warn(`  ${type} [${lo},${hi}[ essai ${i + 1} : ${e.message}`); await new Promise((r) => setTimeout(r, 5000)) }
-      }
-      if (!rows) continue // une tranche ratée n'empêche pas le reste
-      for (const b of rows) {
-        const id = b.item.value
-        const it = items.get(id) ?? { kind, links: +b.l.value, year: 0 }
-        if (b.fr) it.fr = b.fr.value
-        if (b.orig) it.en = b.orig.value
-        const y = b.d ? +b.d.value.slice(0, 4) : 0
-        if (y > 1800 && (!it.year || y < it.year)) it.year = y
-        items.set(id, it)
-      }
-      console.log(`  ${type} [${lo},${hi}[ : ${rows.length} lignes`)
+  for (const type of types) {
+    for (const [lo, hi] of BANDS.filter(([, hi]) => hi > min)) {
+      try {
+        const rows = await sparql(query(type, Math.max(lo, min), hi, date))
+        collect(rows, items)
+        console.log(`  ${type} [${lo},${hi}[ : ${rows.length} lignes`)
+      } catch (e) { console.warn(`  ${type} [${lo},${hi}[ ignorée : ${e.message}`) } // une tranche ratée n'empêche pas le reste
     }
   }
+  console.log(`  ${label} : ${items.size}`)
   return [...items.values()]
 }
 
-export function buildCatalog(rows) {
+/** Fiches → lignes du catalogue, les plus connues d'abord, sans doublon (même nature, même titre, même année) */
+export function buildCatalog({ films = [], series = [] }) {
   const seen = new Set()
-  return rows
-    .filter((r) => r.fr || r.en)
-    .sort((a, b) => b.links - a.links)
-    .map((r) => [r.fr || r.en, r.fr && r.en && r.en !== r.fr ? r.en : '', r.year || 0, r.kind, r.links])
+  return [...films.map((it) => [it, FILMS.kind]), ...series.map((it) => [it, SERIES.kind])]
+    .sort(([a], [b]) => b.links - a.links)
+    .flatMap(([it, kind]) => { const h = headOf(it); return h ? [[...h, kind, it.links]] : [] })
     .filter((r) => { const k = `${r[3]}|${r[0].toLowerCase()}|${r[2]}`; return !seen.has(k) && seen.add(k) })
 }
 
-try {
-  const rows = []
-  for (const [kind, min, prop] of [['f', 12, 'P577'], ['s', 8, 'P580']]) {
-    const got = await run(kind, min, prop)
-    console.log(`  ${kind === 'f' ? 'films' : 'séries'} : ${got.length}`)
-    rows.push(...got)
+async function main() {
+  try {
+    const cat = buildCatalog({ films: await read(FILMS), series: await read(SERIES) })
+    if (cat.length < 1000) throw new Error(`catalogue trop petit (${cat.length})`)
+    await writeFile(out, JSON.stringify(cat))
+    console.log(`medias.json : ${cat.length} titres`)
+  } catch (e) {
+    console.warn(`Catalogue films/séries non mis à jour : ${e.message}`)
+    // On garde la version déjà en ligne (ou un fichier vide) pour ne pas casser la recherche.
+    await writeFile(out, (await loadPreviousText('medias.json')) ?? '[]')
   }
-  const cat = buildCatalog(rows)
-  if (cat.length < 1000) throw new Error(`catalogue trop petit (${cat.length})`)
-  await writeFile(out, JSON.stringify(cat))
-  console.log(`medias.json : ${cat.length} titres`)
-} catch (e) {
-  console.warn(`Catalogue films/séries non mis à jour : ${e.message}`)
-  // On garde la version déjà en ligne (ou un fichier vide) pour ne pas casser la recherche.
-  await writeFile(out, (await loadPreviousText('medias.json')) ?? '[]')
 }
+if (process.argv[1]?.endsWith('fetch-medias.mjs')) await main()

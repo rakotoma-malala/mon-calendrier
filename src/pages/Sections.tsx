@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { exportData, readImport, storage, useStore } from '../store'
-import { SECTIONS, sectionById } from '../sections'
+import { SECTIONS, sectionById, shownSections } from '../sections'
 import { Empty, Header } from '../components'
 import type { SectionId } from '../types'
 import { dayLabel, keyToDate, today } from '../dates'
@@ -43,7 +43,6 @@ const shortDate = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00` :
 
 function Results({ text }: { text: string }) {
   const { data, sports } = useStore()
-  const { openSection } = useNav()
   const editor = useItemEditor()
   const found = searchAll(data, sports, text)
   if (!found.length) return <Empty>Rien trouvé pour « {text.trim()} ».</Empty>
@@ -53,7 +52,7 @@ function Results({ text }: { text: string }) {
         const s = sectionById(f.section)
         return (
           <li key={f.section + f.id}>
-            <button className="found" style={{ '--c': s.color } as React.CSSProperties} onClick={() => (editor.editable(f.id) ? editor.open(f.id) : openSection(f.section, f.sub))}>
+            <button className="found" style={{ '--c': s.color } as React.CSSProperties} onClick={editor.tap({ ...f, start: f.date })}>
               <span>{f.title}</span>
               <small className="muted">{[`${s.emoji} ${s.label}`, f.date && shortDate(f.date), f.detail].filter(Boolean).join(' · ')}</small>
             </button>
@@ -119,7 +118,7 @@ export default function Sections() {
   const { section, openSection, back } = useNav()
   const [text, setText] = useState('')
   const [edit, setEdit] = useState(false)
-  const { layout: { sections: hidden }, set } = useLayout()
+  const { layout, set } = useLayout(), hidden = layout.sections
 
   if (section) return (
     <div className="section-page" style={{ '--c': sectionById(section).color } as React.CSSProperties}>
@@ -134,7 +133,7 @@ export default function Sections() {
       {text.trim().length > 1 ? <Results text={text} /> : (
         <>
           <ul className="sections">
-            {SECTIONS.filter((s) => edit || !hidden.includes(s.id)).map((s) => (
+            {(edit ? SECTIONS : shownSections(layout)).map((s) => (
               <li key={s.id}>
                 <button style={{ '--c': s.color } as React.CSSProperties} className={edit && hidden.includes(s.id) ? 'off' : undefined} aria-pressed={edit ? !hidden.includes(s.id) : undefined}
                   onClick={() => (edit ? set({ sections: flip(hidden, s.id) }) : openSection(s.id))}>

@@ -1,6 +1,8 @@
 // Ponts, billets, menu, semaine à venir, trophées, souvenirs, profil parfum, défi pronos, sondage.
 import { describe, expect, it } from 'vitest'
 import { buildAgenda } from './agenda'
+import { episodeItems } from './episodes'
+import { paperItems } from './pense'
 import { bestBridge, bridges, restLabel, takeLabel } from './bridges'
 import { emptyData, normalizeData } from './data'
 import { duelMatches, duelRanking, type DuelView } from './duel'
@@ -126,9 +128,15 @@ describe('la semaine qui vient', () => {
     const a = buildAgenda({ events: d.events, sports: [psg('m', new Date('2027-01-03T20:45').toISOString())] })
     const w = weekAhead(d, a, '2026-12-28')
     expect([w.to, w.plans, w.matches, w.out]).toEqual(['2027-01-03', 1, 1, 800])
-    expect(w.prep.map((p) => p.title)).toEqual(['⬜ Mail', '🧳 Lisbonne dans 5 jours', 'Draps'])
+    expect(w.prep.map((p) => p.title)).toEqual(['Mail', '🧳 Lisbonne dans 5 jours', 'Draps'])
     expect(w.days.map((x) => x.tag)).toEqual([undefined, undefined, undefined, '🌴 Congé', '🎉 Jour de l’an', undefined, undefined])
     expect(w.days[2].menu).toEqual(['Bolo'])
+  })
+  it('un épisode ou un papier s’affiche dans son jour, sans compter comme un rendez-vous', () => {
+    const papers = [{ id: 'p', name: 'Passeport', due: '2026-12-30', before: 30 }], medias = [{ id: 'm', kind: 'serie' as const, title: 'Lupin', status: 'en-cours' as const }]
+    const extra = [...paperItems(papers), ...episodeItems(medias, [['Lupin', '', 2021, [['2026-12-29', 4, 2], ['2026-12-30', 4, 3]]]], '2026-12-28')]
+    const w = weekAhead(data({ papers, medias }), buildAgenda({ extra }), '2026-12-28')
+    expect([w.plans, w.matches, w.days.map((d) => d.items.length)]).toEqual([0, 0, [0, 1, 2, 0, 0, 0, 0]])
   })
 })
 

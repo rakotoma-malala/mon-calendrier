@@ -52,7 +52,7 @@ export const paperOf = (papers: Paper[], itemId: string) => papers.find((p) => `
 
 /** Dans l'agenda : le jour de l'échéance, toute la journée, jamais publié */
 export const paperItems = (papers: Paper[]): AgendaItem[] =>
-  papers.map((p) => ({ id: `paper-${p.id}`, section: 'pense', title: `📄 ${p.name}`, start: new Date(`${p.due}T00:00`).toISOString(), allDay: true, detail: ['Échéance', p.note].filter(Boolean).join(' · ') }))
+  papers.map((p) => ({ id: `paper-${p.id}`, kind: 'papier', section: 'pense', title: `📄 ${p.name}`, start: new Date(`${p.due}T00:00`).toISOString(), allDay: true, bits: { when: 'Échéance', info: p.note } }))
 
 // --- Cadeaux ---------------------------------------------------------------
 

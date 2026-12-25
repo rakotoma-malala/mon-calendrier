@@ -1,15 +1,18 @@
 import { useState, type ReactNode } from 'react'
 import type { AgendaItem } from './agenda'
-import { sectionById } from './sections'
+import { sectionById, titled } from './sections'
 import { timeLabel } from './dates'
 import { parseAmount } from './budget/logic'
 import { Icon } from './icons'
 
-/** Ligne touchable : aussi utilisable au clavier et par VoiceOver */
+/** Carte touchable : aussi utilisable au clavier et par VoiceOver */
 export const pressable = (act: () => void) => ({
   role: 'button', tabIndex: 0,
   onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' && e.target === e.currentTarget) act() },
 })
+
+/** Titre d'une ligne : un vrai bouton qui couvre toute la ligne (classe `.taps`, une case à cocher reste devant), ou du simple texte s'il n'y a rien à ouvrir */
+export const Tap = ({ act, children }: { act?: () => void; children: ReactNode }) => (act ? <button type="button" className="tap" onClick={act}>{children}</button> : <>{children}</>)
 
 /** Case à cocher ronde (tâches, corvées Genshin) */
 export const Check = ({ done, toggle, label }: { done: boolean; toggle: () => void; label?: string }) => (
@@ -17,19 +20,15 @@ export const Check = ({ done, toggle, label }: { done: boolean; toggle: () => vo
     <span>{done && <Icon name="check" size={16} />}</span>
   </button>
 )
-/** Le titre d'une tâche dans l'agenda commence par ⬜/✅ : la vraie case le remplace */
-export const bareTitle = (title: string) => title.replace(/^[✅⬜] /u, '')
 
 /** `dated` : liste qui mélange plusieurs jours (la date s'ajoute à l'heure) ; `score` : résultat, en grand à droite */
 export function ItemRow({ item, onClick, check, dated, score }: { item: AgendaItem; dated?: boolean; score?: string; onClick?: () => void; check?: { done: boolean; toggle: () => void } }) {
   const s = sectionById(item.section)
   return (
-    <li className={`item${check?.done ? ' done' : ''}`} onClick={onClick} {...(onClick ? pressable(onClick) : {})} style={{ '--c': s.color } as React.CSSProperties}>
-      <span className={`item-time${dated ? ' dated' : ''}`}>{dated && <b>{new Date(item.start).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</b>}{item.allDay ? (item.section === 'budget' ? '€' : 'Jour') : timeLabel(item.start)}</span>
+    <li className={`item${check?.done ? ' done' : ''}`} style={{ '--c': s.color } as React.CSSProperties}>
+      <span className={`item-time${dated ? ' dated' : ''}`}>{dated && <b>{new Date(item.start).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</b>}{item.allDay ? (item.kind === 'budget' ? '€' : 'Jour') : timeLabel(item.start)}</span>
       <span className="item-body">
-        <span className="item-title">
-          {check ? bareTitle(item.title) : /^\p{Extended_Pictographic}/u.test(item.title) ? item.title : `${s.emoji} ${item.title}`}
-        </span>
+        <span className="item-title"><Tap act={onClick}>{check ? item.title : titled(item)}</Tap></span>
         {item.detail && <span className="item-detail">{item.detail}</span>}
       </span>
       {score && <b className="score">{score}</b>}

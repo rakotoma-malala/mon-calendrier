@@ -2,7 +2,7 @@
 // « Je fais quoi ce soir ? » : le temps libre de la soirée, et ce qui tient dedans parmi ce que tu as déjà
 // (séries, films, livres, jeux, Lego, lieux à tester, matchs du soir). Règles pures, testées.
 // ---------------------------------------------------------------------------
-import type { AgendaDay, AgendaItem } from './agenda'
+import { isPlan, type AgendaDay, type AgendaItem } from './agenda'
 import type { AppData, SectionId } from './types'
 import { PLACE_KINDS } from './places'
 
@@ -26,7 +26,7 @@ const at = (day: string, h: number) => { const d = new Date(`${day}T00:00`); d.s
 export function freeTonight(day: string, d: Pick<AgendaDay, 'events' | 'presence'>, now: Date): Evening {
   const end = at(day, 24)
   const start = new Date(Math.max(now.getTime(), at(day, 18).getTime(), ...d.presence.map((p) => new Date(p.end ?? p.start).getTime())))
-  const busy = d.events.filter((i) => i.section === 'sorties' || i.section === 'travail')
+  const busy = d.events.filter(isPlan)
     .map((i): [number, number] => { const s = new Date(i.start).getTime(); return [s, i.end ? new Date(i.end).getTime() : s + 2 * HOUR] }) // sans fin notée : 2 h
     .filter(([, e]) => e > start.getTime()).sort((a, b) => a[0] - b[0])
   let best: [number, number] = [start.getTime(), start.getTime()], from = start.getTime()
@@ -42,7 +42,7 @@ const hm = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute:
 export function eveningIdeas(data: Pick<AppData, 'medias' | 'games' | 'legos' | 'places'>, matches: AgendaItem[], e: Evening): Idea[] {
   const serie = data.medias.filter((m) => m.kind === 'serie' && m.status !== 'termine')
   const all: Idea[] = [
-    ...matches.filter((m) => (m.section === 'foot' || m.section === 'esport' || m.section === 'moto') && !m.allDay && new Date(m.start) >= e.from && new Date(m.start) < e.to)
+    ...matches.filter((m) => m.kind === 'match' && !m.allDay && new Date(m.start) >= e.from && new Date(m.start) < e.to)
       .map((m) => ({ id: m.id, section: m.section, family: 'match', icon: { foot: '⚽', esport: '🎮', moto: '🏎️' }[m.section as 'foot'], title: m.title, why: `En direct à ${hm(new Date(m.start))}`, need: 0 })),
     ...serie.map((m) => ({ id: m.id, section: 'medias' as const, family: 'serie', icon: '📺', title: m.title, why: m.status === 'en-cours' ? (m.progress?.trim() ? `Tu en es à ${m.progress.trim()}` : 'Série en cours') : 'Série à commencer', need: 50 })),
     ...data.medias.filter((m) => m.kind === 'film' && m.status === 'a-voir').map((m) => ({ id: m.id, section: 'medias' as const, family: 'film', icon: '🎬', title: m.title, why: 'Dans tes films à voir', need: 120 })),

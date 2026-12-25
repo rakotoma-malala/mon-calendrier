@@ -1,6 +1,6 @@
 // Vue « Fil » : le prochain événement, le travail du jour, puis un flux chronologique jour par jour.
 import { useStore } from '../../store'
-import { TaskTitle } from '../../TaskTitle'
+import { ItemTitle } from '../../ItemTitle'
 import { useAgenda } from '../../useAgenda'
 import { sectionById } from '../../sections'
 import { keyToDate, today } from '../../dates'
@@ -20,10 +20,10 @@ export default function Fil() {
   const tasks = data.tasks.filter((t) => t.date === today())
   const done = tasks.filter((t) => t.done).length
   const row = (it: AgendaItem, label: string) => (
-    <div key={it.id} className={`fil-row${agenda.isOver(it) ? ' past' : ''}`} style={{ '--c': sectionById(it.section).color } as React.CSSProperties}>
+    <div key={it.id} className={`fil-row taps${agenda.isOver(it) ? ' past' : ''}`} style={{ '--c': sectionById(it.section).color } as React.CSSProperties}>
       <span className="fil-time">{label}</span>
       <span className="fil-body">
-        <span className="fil-title"><TaskTitle id={it.id} title={it.title} /></span>
+        <span className="fil-title"><ItemTitle item={it} /></span>
         {it.detail && <span className="fil-detail">{it.detail}</span>}
       </span>
     </div>
@@ -51,7 +51,7 @@ export default function Fil() {
           </h2>
           {day.all.length > day.presence.length && (
             <div className="group-card">
-              {day.allDay.map((it) => row(it, it.section === 'budget' ? '€' : 'Jour'))}
+              {day.allDay.map((it) => row(it, it.kind === 'budget' ? '€' : 'Jour'))}
               {day.events.map((it) => row(it, time(at(it))))}
               <CineGroup items={day.cinema} render={(it) => row(it, it.allDay ? 'Jour' : time(at(it)))} />
             </div>

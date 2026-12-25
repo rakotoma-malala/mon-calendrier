@@ -12,6 +12,6 @@ export function useDayPlan(): DayPlan & { rain?: boolean } {
   const agenda = useAgenda()
   const day = today()
   const w = useWeather().weather?.days.find((x) => x.day === day)
-  const out = agenda.day(day).events.find((i) => i.section === 'sorties' && new Date(i.start).getHours() >= 17 && !agenda.isOver(i))
+  const out = agenda.day(day).events.find((i) => (i.kind === 'perso' || i.kind === 'billet') && new Date(i.start).getHours() >= 17 && !agenda.isOver(i))
   return { office: statusOf(data.work, day) === 'bureau', evening: out?.title, date: !!out && !!findEvent(data.events, out.id)?.event.rdv, temp: w?.max, rain: !!w && w.rain >= 50 }
 }

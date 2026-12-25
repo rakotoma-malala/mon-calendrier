@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store'
-import { buildAgenda } from '../agenda'
+import { buildAgenda, detailOf } from '../agenda'
 import { Empty, ItemRow } from '../components'
 import { dayLabel } from '../dates'
 import Lineup from './Lineup'
@@ -26,7 +26,7 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
     // Autant de maps que la somme du score (les vieilles données Valorant contenaient aussi les stats des joueurs)
     const sc = ev?.result?.match(/^(\d+)–(\d+)$/)
     // Un score s'affiche en grand à part ; « P1 Russell » reste dans le détail
-    const detail = sc ? (i.detail ?? '').replace(` · ${ev?.result}`, '') : i.detail
+    const detail = detailOf(i.bits, sc ? ['result'] : [])
     const maps = sc ? ev?.maps?.slice(0, +sc[1] + +sc[2]) : ev?.maps
     if (section === 'esport' && maps?.length) return (
       <div key={i.id}>

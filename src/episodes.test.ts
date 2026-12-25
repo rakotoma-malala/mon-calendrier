@@ -24,5 +24,5 @@ it('à voir ou terminée : seulement un début de saison', () => {
 })
 it('un film ou un livre du même titre : rien ; dans l’agenda, une ligne « toute la journée » jamais publiée', () => {
   expect(said([m('Lupin', 'en-cours', undefined, 'livre')])).toEqual([])
-  expect(episodeItems([m('Lupin')], shows, D)).toEqual([{ id: 'ep-Lupin-2027-01-20', section: 'medias', title: '📺 Lupin', detail: 'S4 · E2', start: '2027-01-20T00:00', allDay: true }])
+  expect(episodeItems([m('Lupin')], shows, D)).toEqual([{ id: 'ep-Lupin-2027-01-20', kind: 'episode', section: 'medias', title: '📺 Lupin', bits: { info: 'S4 · E2' }, start: '2027-01-20T00:00', allDay: true }])
 })

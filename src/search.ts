@@ -2,6 +2,7 @@
 // Recherche dans tout Paddock (sur le téléphone, rien n'est envoyé). Chaque mot tapé doit
 // apparaître dans la ligne ; accents et majuscules ignorés.
 // ---------------------------------------------------------------------------
+import { buildAgenda } from './agenda'
 import type { AppData, SportEvent } from './types'
 import { findable, type Found } from './lists'
 
@@ -10,7 +11,7 @@ const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
 const rows = (d: AppData, sports: SportEvent[]): (Found & { more?: string })[] => [
   ...findable(d),
   ...d.work.meetings.map((m) => ({ id: m.id, section: 'travail' as const, title: `👥 ${m.title}`, detail: 'Réunion récurrente' })),
-  ...sports.map((s) => ({ id: s.id, section: s.section, title: s.title, detail: [s.tag, s.competition, s.result].filter(Boolean).join(' · '), date: s.start })),
+  ...buildAgenda({ sports }).items.map((i) => ({ id: i.id, kind: i.kind, section: i.section, title: i.title, detail: i.detail, date: i.start })),
 ]
 
 /** Résultats, les plus proches d'abord : titre qui commence par la recherche, puis date la plus proche de `now` */

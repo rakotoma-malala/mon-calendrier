@@ -2,6 +2,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react'
 import { Sheet } from './Sheet'
 import { ErrorBoundary } from './ErrorBoundary'
 import { useStore } from './store'
+import { useNav } from './nav'
 import { today } from './dates'
 import { TaskForm } from './forms/TaskForm'
 import { EventForm } from './forms/EventForm'
@@ -10,12 +11,13 @@ import { parseMeetingItemId } from './work'
 import { findEvent } from './repeat'
 import { paperOf } from './pense'
 import { ticketOf } from './tickets'
+import { opening, type Touched } from './opening'
 import { TicketForm } from './forms/TicketForm'
 import { PaperForm } from './forms/PenseForms'
 
 // ---------------------------------------------------------------------------
-// Éditeur d'élément : seul endroit qui sait quel formulaire ouvrir pour un id
-// d'agenda (tâche Travail, événement perso, réunion, papier, billet) et qui affiche la feuille.
+// Éditeur d'élément : affiche la feuille du bas, et sait quelle fiche va avec un id
+// d'agenda (tâche Travail, événement perso, réunion, papier, billet).
 // ---------------------------------------------------------------------------
 
 import { ADD_ACTIONS, type NewKind, type Preset } from './addActions'
@@ -23,8 +25,9 @@ export type { NewKind }
 type Open = { id: string } | { kind: NewKind; date: string; preset?: Preset } | null
 
 interface ItemEditor {
-  /** L'élément peut-il être modifié (tâche, événement perso, réunion, papier, billet) ? */
-  editable: (id: string) => boolean
+  /** Toucher une ligne : ce que ça fait (règle dans `opening`), ou undefined = rien à ouvrir, la ligne n'est pas un bouton */
+  tap: (i: Touched) => (() => void) | undefined
+  /** Ouvrir la fiche d'un élément connu par son id d'agenda */
   open: (id: string) => void
   create: (kind: NewKind, date?: string, preset?: Preset) => void
 }
@@ -33,32 +36,38 @@ const Ctx = createContext<ItemEditor | null>(null)
 
 export function ItemEditorProvider({ children }: { children: ReactNode }) {
   const { data } = useStore()
+  const { openSection } = useNav()
   const [cur, setCur] = useState<Open>(null)
   const [date, setDate] = useState(today())
-  const task = cur && 'id' in cur ? data.tasks.find((t) => t.id === cur.id) : undefined
-  const isEvent = (id: string) => !!findEvent(data.events, id)
-  const meeting = (id: string) => {
-    const p = parseMeetingItemId(id)
-    return p && data.work.meetings.some((m) => m.id === p.id) ? p : null
-  }
+  const close = () => setCur(null)
   const api: ItemEditor = {
-    editable: (id) => isEvent(id) || !!paperOf(data.papers, id) || !!ticketOf(data.tickets, id) || !!meeting(id) || data.tasks.some((t) => t.id === id),
     open: (id) => {
       const t = data.tasks.find((x) => x.id === id)
       if (t) setDate(t.date)
-      if (t || isEvent(id) || meeting(id) || paperOf(data.papers, id) || ticketOf(data.tickets, id)) setCur({ id })
+      setCur({ id })
     },
     create: (kind, d = today(), preset) => { setDate(d); setCur({ kind, date: d, preset }) },
+    tap: (i) => {
+      const o = opening(i)
+      return o && (() => {
+        if (o.to === 'fiche') api.open(o.id)
+        else if (o.to === 'match') api.create('match', undefined, { event: o.id })
+        else { close(); openSection(o.section, o.sub) }
+      })
+    },
   }
-  const close = () => setCur(null)
-  const form = !cur ? null
-    : 'kind' in cur ? ADD_ACTIONS[cur.kind].form({ date, setDate, close, preset: cur.preset })
-    : task ? <TaskForm key={task.id} compact date={date} setDate={setDate} editing={task} onDone={close} />
-    : isEvent(cur.id) ? <EventForm editing={cur.id} onDone={close} />
-    : meeting(cur.id) ? <MeetingForm key={cur.id} meetingId={meeting(cur.id)!.id} date={meeting(cur.id)!.date} onDone={close} />
-    : paperOf(data.papers, cur.id) ? <PaperForm key={cur.id} editing={paperOf(data.papers, cur.id)} onDone={close} />
-    : ticketOf(data.tickets, cur.id) ? <TicketForm key={cur.id} editing={ticketOf(data.tickets, cur.id)} onDone={close} />
-    : null
+  const fiche = (id: string): ReactNode => {
+    const task = data.tasks.find((t) => t.id === id)
+    if (task) return <TaskForm key={id} compact date={date} setDate={setDate} editing={task} onDone={close} />
+    if (findEvent(data.events, id)) return <EventForm editing={id} onDone={close} />
+    const m = parseMeetingItemId(id)
+    if (m && data.work.meetings.some((x) => x.id === m.id)) return <MeetingForm key={id} meetingId={m.id} date={m.date} onDone={close} />
+    const paper = paperOf(data.papers, id)
+    if (paper) return <PaperForm key={id} editing={paper} onDone={close} />
+    const ticket = ticketOf(data.tickets, id)
+    return ticket ? <TicketForm key={id} editing={ticket} onDone={close} /> : null
+  }
+  const form = cur && ('kind' in cur ? ADD_ACTIONS[cur.kind].form({ date, setDate, close, preset: cur.preset }) : fiche(cur.id))
 
   return (
     <Ctx.Provider value={api}>

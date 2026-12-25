@@ -105,6 +105,15 @@ textarea { width: 100%; min-height: 72px; resize: vertical; }
 label.grow { display: flex; align-items: center; gap: 8px; }
 label.grow input { flex: 1; }
 .check { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+/* Ligne touchable partout : le bouton du titre couvre la ligne, la case à cocher reste devant */
+.taps, .item { position: relative; }
+.tap { min-height: 0; padding: 0; background: none; box-shadow: none; border-radius: 0; color: inherit; font: inherit; font-weight: inherit; text-align: inherit; white-space: normal; overflow-wrap: anywhere; }
+.tap::after { content: ''; position: absolute; inset: 0; border-radius: 12px; }
+.tap:active:not(:disabled) { transform: none; }
+.taps:has(.tap:active) { opacity: .6; }
+.tap:focus-visible { outline: none; }
+.tap:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; }
+.item .tick, .taps .tick { position: relative; z-index: 1; }
 /* Lien qui a la même place et le même poids qu'un bouton de la feuille */
 .as-button { display: grid; place-items: center; min-height: 48px; padding: 0 16px; border-radius: 14px; font-weight: 600; text-decoration: none; color: var(--fg); background: var(--well); }
 .as-button.primary { color: var(--bg); background: var(--fg); }
@@ -365,7 +374,7 @@ label.grow input { flex: 1; }
 .fil-title { display: flex; align-items: center; gap: 10px; font-weight: 500; overflow-wrap: anywhere; min-width: 0; }
 .fil-detail { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cine-toggle { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; box-shadow: none; border-radius: 0; padding: 8px 0; color: var(--muted); font-size: 14px; }
-.cine-item { padding: 4px 0; font-size: 14px; }
+.cine-item { padding: 12px 0; font-size: 14px; }
 
 /* ---------- Cartes ---------- */
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -394,7 +403,8 @@ label.grow input { flex: 1; }
 .jr-tasks { width: 100%; display: flex; justify-content: space-between; margin-bottom: 8px; }
 .jr-caret { transition: transform 200ms var(--ease-out); color: var(--muted); }
 .jr-caret.open { transform: rotate(90deg); }
-.jr-list { margin: 0 0 12px; padding: 4px; font-size: 15px; display: flex; flex-direction: column; gap: 10px; }
+.jr-list { margin: 0 0 12px; padding: 4px; font-size: 15px; display: flex; flex-direction: column; }
+.jr-list li { padding: 12px 0; }
 .jr-list strong, .jr-list li { font-weight: 500; }
 .jr-list .tick { display: inline-grid; vertical-align: middle; margin-right: 2px; }
 .jr-rail { position: relative; margin: 18px 0 0 46px; border-left: 1px solid var(--line); }

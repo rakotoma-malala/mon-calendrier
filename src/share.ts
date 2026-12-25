@@ -57,9 +57,10 @@ export const shareUrl = (id: string, page: PublicPage = 'dispo') => `${location.
 
 /**
  * Créneaux à publier : ce qui est « occupé » ou « peut-être » sur les `days` prochains jours.
- * Ne lit que `dispo`, décidé là où l'élément est créé (agenda.ts, work.ts) : aucun titre n'est gardé.
+ * Ne lit que `dispo`, décidé là où l'élément est créé (agenda.ts, work.ts). Le type ne laisse passer que des heures :
+ * un titre ou une note publié par erreur ne compile pas.
  */
-export function busySlots(items: AgendaItem[], now: Date, days = SHARE_DAYS): Slot[] {
+export function busySlots(items: Pick<AgendaItem, 'start' | 'end' | 'allDay' | 'dispo'>[], now: Date, days = SHARE_DAYS): Slot[] {
   const from = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const until = addDays(from, days + 1)
   const out: Slot[] = []

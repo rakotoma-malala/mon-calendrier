@@ -3,26 +3,23 @@
 // Sortie : public/data/episodes.json = [[titre FR, titre original|"", année|0, [[AAAA-MM-JJ, saison, épisode], …]], …]
 import { writeFile } from 'node:fs/promises'
 import { loadPreviousText } from './lib/previous.mjs'
+import { collect, headOf, names, sparql } from './lib/wikidata.mjs'
 
 const out = new URL('../public/data/episodes.json', import.meta.url)
 const UA = 'mon-calendrier/1.0 (calendrier perso, 1 lecture par jour)'
 /** Au-delà, les dates bougent trop */
 const DAYS = 180
 
-const QUERY = `SELECT ?m ?l ?fr ?en (MIN(YEAR(?d)) AS ?y) WHERE {
-  ?item wdt:P8600 ?m; wikibase:sitelinks ?l. FILTER(?l >= 5)
-  OPTIONAL { ?item rdfs:label ?fr FILTER(LANG(?fr) = "fr") }
-  OPTIONAL { ?item rdfs:label ?en FILTER(LANG(?en) = "en") }
-  OPTIONAL { ?item wdt:P580 ?d }
-} GROUP BY ?item ?m ?l ?fr ?en`
+const QUERY = `SELECT ?item ?m ?l ?fr ?en ?d WHERE {
+  ?item wdt:P8600 ?m; wikibase:sitelinks ?l. FILTER(?l >= 5)${names('P580')}
+}`
 
-/** Réponse Wikidata → numéro TVmaze → [titre FR, titre original|"", année|0, popularité] */
+/** Réponse Wikidata → numéro TVmaze → sa fiche (la plus connue si plusieurs) */
 export function parseTitles(rows) {
-  const by = new Map()
+  const items = collect(rows), by = new Map()
   for (const b of rows) {
-    const id = Number(b.m.value), fr = b.fr?.value, en = b.en?.value, pop = Number(b.l.value)
-    if (!(fr || en) || (by.get(id)?.[3] ?? -1) >= pop) continue
-    by.set(id, [fr || en, fr && en && en !== fr ? en : '', Number(b.y?.value) || 0, pop])
+    const id = Number(b.m.value), it = items.get(b.item.value)
+    if (headOf(it) && (by.get(id)?.links ?? -1) < it.links) by.set(id, it)
   }
   return by
 }
@@ -37,8 +34,8 @@ export function parseSchedule(list, titles, now = new Date()) {
     if (!s?.name || !e.season || !e.number || Number.isNaN(Date.parse(e.airstamp))) continue
     const day = paris.format(new Date(e.airstamp)) // une soirée américaine tombe le lendemain ici
     if (day < from || day > to) continue
-    const started = Number(s.premiered?.slice(0, 4)) || 0, [fr, en, year, pop] = titles.get(s.id) ?? [s.name, '', started, 0]
-    const show = shows.get(s.id) ?? { head: [fr, en, year || started], pop, weight: s.weight ?? 0, eps: new Map() }
+    const started = Number(s.premiered?.slice(0, 4)) || 0, known = titles.get(s.id), [fr, en, year] = known ? headOf(known) : [s.name, '', 0]
+    const show = shows.get(s.id) ?? { head: [fr, en, year || started], pop: known?.links ?? 0, weight: s.weight ?? 0, eps: new Map() }
     show.eps.set(`${e.season}-${e.number}`, [day, e.season, e.number])
     shows.set(s.id, show)
   }
@@ -46,20 +43,17 @@ export function parseSchedule(list, titles, now = new Date()) {
     .map(({ head, eps }) => [...head, [...eps.values()].sort((a, b) => a[0].localeCompare(b[0]) || a[1] - b[1] || a[2] - b[2])])
 }
 
-async function json(url, init) {
-  const r = await fetch(url, { signal: AbortSignal.timeout(120e3), ...init, headers: { 'user-agent': UA, ...init?.headers } })
-  if (!r.ok) throw new Error(`HTTP ${r.status} (${new URL(url).host})`)
+async function schedule() {
+  const r = await fetch('https://api.tvmaze.com/schedule/full', { signal: AbortSignal.timeout(120e3), headers: { 'user-agent': UA } })
+  if (!r.ok) throw new Error(`HTTP ${r.status} (TVmaze)`)
   return r.json()
 }
 
 async function main() {
   try {
-    const [names, schedule] = await Promise.all([
-      json('https://query.wikidata.org/sparql', { method: 'POST', headers: { accept: 'application/sparql-results+json', 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ query: QUERY }) }),
-      json('https://api.tvmaze.com/schedule/full'),
-    ])
-    const titles = parseTitles(names.results.bindings), shows = parseSchedule(schedule, titles)
-    console.log(`  ${titles.size} séries reliées, ${schedule.length} épisodes annoncés`)
+    const [rows, list] = await Promise.all([sparql(QUERY), schedule()])
+    const titles = parseTitles(rows), shows = parseSchedule(list, titles)
+    console.log(`  ${titles.size} séries reliées, ${list.length} épisodes annoncés`)
     if (shows.length < 200) throw new Error(`trop peu de séries (${shows.length})`)
     await writeFile(out, JSON.stringify(shows))
     console.log(`✓ episodes.json : ${shows.length} séries, ${shows.reduce((n, s) => n + s[3].length, 0)} épisodes`)
@@ -68,4 +62,4 @@ async function main() {
     await writeFile(out, (await loadPreviousText('episodes.json')) ?? '[]')
   }
 }
-if (process.argv[1] === new URL(import.meta.url).pathname) await main()
+if (process.argv[1]?.endsWith('fetch-episodes.mjs')) await main()

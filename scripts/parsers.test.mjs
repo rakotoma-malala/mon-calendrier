@@ -4,6 +4,9 @@ import { addMissing, parseEspnSchedule, parseF1, parsePopups, playedMaps } from 
 import { bracket, mapEvents, roundLabel } from './fetch-stats.mjs'
 import { psgYears } from './lib/espnPsg.mjs'
 import { parseSchedule, parseTitles } from './fetch-episodes.mjs'
+import { buildCatalog } from './fetch-medias.mjs'
+import { collect, headOf } from './lib/wikidata.mjs'
+import { showOf } from '../src/episodes.ts'
 
 const fixture = (f) => readFileSync(new URL(`./__fixtures__/${f}`, import.meta.url), 'utf8')
 
@@ -153,14 +156,25 @@ describe('PSG : bilan par année', () => {
 
 describe('Prochains épisodes (TVmaze + Wikidata)', () => {
   const v = (value) => ({ value })
-  const titles = parseTitles([
-    { m: v('1'), l: v('90'), fr: v('La Casa de papel'), en: v('Money Heist'), y: v('2017') }, { m: v('1'), l: v('6'), en: v('Doublon'), y: v('2020') },
-    { m: v('2'), l: v('95'), fr: v('Severance'), en: v('Severance'), y: v('2022') }, { m: v('3'), l: v('9') },
-  ])
+  const row = (item, l, fr, en, d, m) => ({ item: v(item), l: v(String(l)), ...(fr && { fr: v(fr) }), ...(en && { en: v(en) }), ...(d && { d: v(`${d}-05-02T00:00:00Z`) }), ...(m && { m: v(m) }) })
+  const rows = [
+    row('Q1', 90, 'La Casa de papel', 'Money Heist', 2019, '1'), row('Q1', 90, 'La Casa de papel', 'Money Heist', 2017, '1'), row('Q9', 6, undefined, 'Doublon', 2020, '1'),
+    row('Q2', 95, 'Severance', 'Severance', 2022, '2'), row('Q3', 9, undefined, undefined, undefined, '3'),
+  ]
+  const titles = parseTitles(rows)
   const ep = (id, season, number, airstamp, show) => ({ season, number, airstamp, _embedded: { show: { id, name: `TVmaze ${id}`, premiered: '2019-05-01', weight: 50, ...show } } })
 
-  it('titres : la fiche la plus connue, original seulement s’il diffère, rien sans titre', () => {
-    expect([...titles]).toEqual([[1, ['La Casa de papel', 'Money Heist', 2017, 90]], [2, ['Severance', '', 2022, 95]]])
+  it('titres : la fiche la plus connue, la première année, original seulement s’il diffère, rien sans titre', () => {
+    expect([...titles].map(([id, it]) => [id, headOf(it), it.links])).toEqual([[1, ['La Casa de papel', 'Money Heist', 2017], 90], [2, ['Severance', '', 2022], 95]])
+  })
+  it('catalogue : les plus connus d’abord, sans doublon ni fiche sans titre', () => {
+    const it2 = (fr, year, links) => ({ fr, en: fr, year, links })
+    expect(buildCatalog({ films: [it2('Dune', 2021, 80), it2('dune', 2021, 12), it2('Dune', 1984, 40), { links: 99 }], series: [it2('Dune', 2021, 50)] }))
+      .toEqual([['Dune', '', 2021, 'f', 80], ['Dune', '', 2021, 's', 50], ['Dune', '', 1984, 'f', 40]])
+  })
+  it('contrat : une série ajoutée depuis le catalogue retrouve ses épisodes sur le téléphone', () => {
+    const shows = parseSchedule([ep(1, 6, 1, '2027-01-08T12:00:00+00:00'), ep(2, 3, 4, '2027-01-08T12:00:00+00:00')], titles, new Date('2026-12-25T06:00:00Z'))
+    for (const [title, , year] of buildCatalog({ series: [...collect(rows).values()] }).filter((r) => r[0] !== 'Doublon')) expect(showOf({ title, year }, shows)?.[0]).toBe(title)
   })
   it('jour de Paris, dans l’ordre, sans doublon ; sans fiche Wikidata : après, au nom de TVmaze ; épisodes spéciaux, passé et trop loin ignorés', () => {
     const list = [
