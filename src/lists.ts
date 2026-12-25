@@ -6,6 +6,7 @@ import type { ItemKind } from './agenda'
 import type { AppData, GameStatus, LegoStatus, MediaKind, MediaStatus, PackItem, Perfume, SectionId, TicketKind, WearKind } from './types'
 import { euros } from './budget/logic'
 import { PLACE_KINDS } from './places'
+import { shelfOf } from './progress'
 import { repeatLabel, REPEATS } from './repeat'
 import { ticketDetail } from './tickets'
 import { among, isDay, isIso, isText, isTime, list, only, positive, rows } from './valid'
@@ -75,8 +76,8 @@ export const LISTS = {
   },
   medias: {
     removed: 'Titre supprimé',
-    fix: (m) => ({ ...m, title: m.title ?? '', kind: among(MEDIA, m.kind, 'film'), status: among(SEEN, m.status, 'a-voir'), finishedAt: only(isDay, m.finishedAt) }),
-    find: (m) => ({ id: m.id, section: 'medias', title: m.title, detail: join(m.year ? String(m.year) : undefined, m.progress, m.review) }),
+    fix: (m) => ({ ...m, title: m.title ?? '', kind: among(MEDIA, m.kind, 'film'), status: among(SEEN, m.status, 'a-voir'), finishedAt: only(isDay, m.finishedAt), sequel: m.sequel ? { season: only(positive, m.sequel.season), day: only(isDay, m.sequel.day), running: m.sequel.running === true || undefined } : m.sequel === false ? false : undefined }),
+    find: (m) => ({ id: m.id, section: 'medias', sub: shelfOf(m), title: m.title, detail: join(m.year ? String(m.year) : undefined, m.progress, m.review) }),
   },
   games: {
     removed: 'Jeu supprimé',

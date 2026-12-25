@@ -17,7 +17,7 @@ it('un match à venir : sa feuille ; commencé ou fini : sa section', () => {
 })
 it('le reste : sa section, au bon onglet ; la journée de travail n’ouvre rien', () => {
   expect([what('episode', 'medias'), what('cine', 'medias'), what('budget', 'budget'), what(undefined, 'pense', { sub: 'cadeaux' }), what('presence', 'travail')])
-    .toEqual(['section medias', 'section medias', 'section budget', 'section pense cadeaux', undefined])
+    .toEqual(['section medias', 'section medias cine', 'section budget', 'section pense cadeaux', undefined])
 })
 it('la recherche et l’agenda disent la même chose du même élément', () => {
   const start = '2027-01-09T21:00', D = '2027-01-09'

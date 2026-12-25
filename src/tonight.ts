@@ -5,6 +5,8 @@
 import { isPlan, type AgendaDay, type AgendaItem } from './agenda'
 import type { AppData, SectionId } from './types'
 import { PLACE_KINDS } from './places'
+import { dayKey } from './dates'
+import { isBack } from './progress'
 
 export interface Evening { from: Date; to: Date; minutes: number }
 export interface Idea {
@@ -40,11 +42,11 @@ export function freeTonight(day: string, d: Pick<AgendaDay, 'events' | 'presence
 const hm = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
 export function eveningIdeas(data: Pick<AppData, 'medias' | 'games' | 'legos' | 'places'>, matches: AgendaItem[], e: Evening): Idea[] {
-  const serie = data.medias.filter((m) => m.kind === 'serie' && m.status !== 'termine')
+  const serie = data.medias.filter((m) => m.kind === 'serie' && (m.status !== 'termine' || isBack(m, dayKey(e.from))))
   const all: Idea[] = [
     ...matches.filter((m) => m.kind === 'match' && !m.allDay && new Date(m.start) >= e.from && new Date(m.start) < e.to)
       .map((m) => ({ id: m.id, section: m.section, family: 'match', icon: { foot: '⚽', esport: '🎮', moto: '🏎️' }[m.section as 'foot'], title: m.title, why: `En direct à ${hm(new Date(m.start))}`, need: 0 })),
-    ...serie.map((m) => ({ id: m.id, section: 'medias' as const, family: 'serie', icon: '📺', title: m.title, why: m.status === 'en-cours' ? (m.progress?.trim() ? `Tu en es à ${m.progress.trim()}` : 'Série en cours') : 'Série à commencer', need: 50 })),
+    ...serie.map((m) => ({ id: m.id, section: 'medias' as const, family: 'serie', icon: '📺', title: m.title, why: m.status === 'en-cours' ? (m.progress?.trim() ? `Tu en es à ${m.progress.trim()}` : 'Série en cours') : m.status === 'termine' ? 'La suite est sortie' : 'Série à commencer', need: 50 })),
     ...data.medias.filter((m) => m.kind === 'film' && m.status === 'a-voir').map((m) => ({ id: m.id, section: 'medias' as const, family: 'film', icon: '🎬', title: m.title, why: 'Dans tes films à voir', need: 120 })),
     ...data.medias.filter((m) => m.kind === 'livre' && m.status === 'en-cours').map((m) => ({ id: m.id, section: 'medias' as const, family: 'livre', icon: '📖', title: m.title, why: m.progress?.trim() ? `Tu en es à ${m.progress.trim()}` : 'Livre en cours', need: 20 })),
     ...data.games.filter((g) => g.status === 'en-cours').map((g) => ({ id: g.id, section: 'jeux' as const, family: 'jeu', icon: '🕹️', title: g.title, why: ['Partie en cours', g.platform].filter(Boolean).join(' · '), need: 45 })),

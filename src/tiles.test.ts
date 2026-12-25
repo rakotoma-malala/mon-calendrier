@@ -41,6 +41,8 @@ describe('tuiles des sections', () => {
   it('listes : courses, Lego, séries', () => {
     expect(tile('courses', { shopping: [{ id: '1', name: 'Pain' }, { id: '2', name: 'Lait', done: true }, { id: '3', name: 'Sel' }] as AppData['shopping'] })).toEqual({ main: '2 à acheter', small: 'Pain, Sel' })
     expect(tile('medias', { medias: [{ id: 'm', kind: 'serie', title: 'Severance', status: 'en-cours', progress: 'S2E5' }, { id: 'n', kind: 'film', title: 'Dune', status: 'en-cours' }] })).toEqual({ main: 'Severance', small: 'S2E5 · +1' })
+    const wait = (day: string) => tile('medias', { medias: [{ id: 'm', kind: 'serie', title: 'Severance', status: 'termine', sequel: { season: 3, day } }] })
+    expect([wait('2027-02-01'), wait('2027-01-05')]).toEqual([{ main: 'Severance', small: 'En attente de la suite' }, { main: 'Severance', small: 'La suite est sortie' }])
     expect(tile('lego', { legos: [{ id: 'l', name: 'Porsche', status: 'construit', addedAt: D }] as AppData['legos'] })).toEqual({ main: 'Tout est construit', empty: true })
   })
   it('sections masquées : une seule liste pour tous les écrans', () => {

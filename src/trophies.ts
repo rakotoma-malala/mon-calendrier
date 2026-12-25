@@ -76,7 +76,7 @@ export const TROPHIES: Trophy[] = [
   { id: 'dressing', icon: '🧥', name: 'Le dressing déborde', what: '40 pièces dans ta garde-robe', goal: 40, value: (d) => d.wears.length },
   { id: 'lego5', icon: '🧱', name: 'Chef de chantier', what: '5 Lego construits', goal: 5, value: (d) => built(d).length },
   { id: 'briques', icon: '🏗️', name: 'Dix mille briques', what: '10 000 pièces de Lego posées', goal: 10_000, value: (d) => built(d).reduce((n, l) => n + (l.pieces ?? 0), 0) },
-  { id: 'ecrans', icon: '🍿', name: 'Pop-corn à vie', what: '25 films ou séries terminés', goal: 25, value: (d) => d.medias.filter((m) => m.status === 'termine' && m.kind !== 'livre').length },
+  { id: 'ecrans', icon: '🍿', name: 'Pop-corn à vie', what: '25 films ou séries terminés', goal: 25, value: (d) => d.medias.filter((m) => (m.status === 'termine' || m.finishedAt) && m.kind !== 'livre').length },
   { id: 'livres', icon: '📚', name: 'Rat de bibliothèque', what: '5 livres terminés', goal: 5, value: (d) => d.medias.filter((m) => m.status === 'termine' && m.kind === 'livre').length },
   { id: 'jeux', icon: '🕹️', name: 'Générique de fin', what: '5 jeux terminés', goal: 5, value: (d) => d.games.filter((g) => g.status === 'termine').length },
   { id: 'restos', icon: '🍽️', name: 'Guide Michelin', what: '10 adresses notées', goal: 10, value: (d) => d.places.filter((p) => p.status === 'fait' && p.rating).length },

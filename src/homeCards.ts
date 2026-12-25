@@ -4,11 +4,12 @@
 // demandes de RDV, qui attendent une réponse. Tout le reste est une ligne fine de « À voir » (`Nudge`), sous la journée,
 // dans l'ordre choisi (`data.layout`). Nouvelle ligne = une entrée dans `BELOW`.
 // ---------------------------------------------------------------------------
-import type { AppData, Poll, Prediction, SportEvent, Ticket, UserEvent } from './types'
+import type { AppData, Media, Poll, Prediction, SportEvent, Ticket, UserEvent } from './types'
 import { dayKey, daysBetween } from './dates'
 import { yearSeason, yearToTell } from './monthRecap'
 import { reminders, type Reminder } from './pense'
 import { openPolls } from './poll'
+import { isBack, sequelOf } from './progress'
 import { nextToPredict } from './predictions'
 import { verdict } from './scoring'
 import { diaryTime } from './diary'
@@ -33,6 +34,8 @@ export type HomeCard =
   /** `left` : jours restants, 0 = aujourd'hui */
   | { id: 'rebours'; event: UserEvent; left: number }
   | { id: 'rappels'; list: Reminder[] }
+  /** Une suite qui vient de sortir (`back`), ou les séries en cours (`watching`) */
+  | { id: 'serie'; back?: Media; watching?: Media[] }
   | { id: 'courses'; names: string[] }
   | { id: 'souvenir'; memory: Souvenir }
 
@@ -73,6 +76,15 @@ const BELOW: { [K in BelowId]: { label: string; make: (s: Seen) => (Extract<Home
   // Affichée une fois qu'il y a une réponse (les votes sont lus sur le serveur par la carte)
   sondage: { label: '🗳️ Sondages en cours', make: ({ data, now }) => openPolls(data.polls, now).slice(0, 2).map((poll) => ({ id: 'sondage', poll })) },
   rappels: { label: '🗒️ Pense-bête', make: ({ data, day }) => { const list = reminders(data, day); return [list.length > 0 && { id: 'rappels', list }] } },
+  serie: {
+    label: '📺 Séries en cours et suites sorties',
+    make: ({ data, day }) => {
+      const watching = data.medias.filter((m) => m.kind === 'serie' && m.status === 'en-cours')
+      // Une suite est une nouveauté pendant deux semaines ; après, elle attend dans sa section
+      const fresh = data.medias.filter((m) => { const out = sequelOf(m)?.day; return isBack(m, day) && !!out && daysBetween(out, day) <= 14 })
+      return [...fresh.map((back) => ({ id: 'serie' as const, back })), watching.length > 0 && { id: 'serie', watching }]
+    },
+  },
   rebours: {
     label: '⏱️ Comptes à rebours',
     make: ({ data, day }) => data.events.filter((e) => e.countdown && !e.repeat).map((event) => ({ id: 'rebours' as const, event, left: daysBetween(day, dayKey(new Date(event.start))) }))

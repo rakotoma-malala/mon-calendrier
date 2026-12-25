@@ -8,6 +8,7 @@ import { NextUp } from './home/NextUp'
 import { AddButton, PhraseField } from './home/PhraseField'
 import { DiaryCard } from '../forms/DiaryForm'
 import { Reminders } from './home/Reminders'
+import { SeriesCard } from './home/SeriesCard'
 import { Countdown } from './home/Countdown'
 import { homeCards, type HomeCard } from '../homeCards'
 import { PronoCard } from './Pronos'
@@ -56,6 +57,7 @@ export default function Home() {
       case 'bilan': return <YearCard key={c.id} year={c.year} />
       case 'sauvegarde': return <BackupReminder key={c.id} onDone={() => saved((n) => n + 1)} />
       case 'rebours': return <Countdown key={c.event.id} event={c.event} left={c.left} />
+      case 'serie': return <SeriesCard key={c.back?.id ?? c.id} back={c.back} watching={c.watching} />
       case 'courses': return <Nudge key={c.id} icon="🛒" title={`${c.names.length} chose${c.names.length > 1 ? 's' : ''} à acheter`} detail={c.names.join(', ')} onClick={() => openSection('courses')} />
       case 'rappels': return <Reminders key={c.id} list={c.list} />
       case 'souvenir': return <Souvenir key={c.id} memory={c.memory} />

@@ -9,12 +9,14 @@ interface Props {
   late?: boolean
   /** À droite, à la place de la flèche (points gagnés, J-12) */
   end?: ReactNode
+  /** Bouton à droite, à la place de la flèche (« Reprendre ») */
+  action?: ReactNode
   onClick?: () => void
   children?: ReactNode
   ref?: Ref<HTMLLIElement>
 }
 
-export function Nudge({ icon, title, detail, late, end, onClick, children, ref }: Props) {
+export function Nudge({ icon, title, detail, late, end, action, onClick, children, ref }: Props) {
   const [open, setOpen] = useState(false)
   const line = <>
     <span className="nudge-icon" aria-hidden="true">{icon}</span>
@@ -24,9 +26,10 @@ export function Nudge({ icon, title, detail, late, end, onClick, children, ref }
     <li className="nudge" ref={ref}>
       {onClick || children ? (
         <button type="button" className="line" onClick={onClick ?? (() => setOpen(!open))} aria-expanded={onClick ? undefined : open}>
-          {line}{end ?? <span className={`jr-caret${open ? ' open' : ''}`} aria-hidden="true">›</span>}
+          {line}{end ?? (!action && <span className={`jr-caret${open ? ' open' : ''}`} aria-hidden="true">›</span>)}
         </button>
       ) : <div className="line">{line}</div>}
+      {action}
       {open && <div className="nudge-more">{children}</div>}
     </li>
   )

@@ -15,5 +15,5 @@ export function opening(i: Touched, now = new Date()): Opening | undefined {
   if (i.kind === 'presence') return undefined // journée type, congé, férié : un fond, rien à ouvrir
   if (i.kind && FICHE.includes(i.kind)) return { to: 'fiche', id: i.id }
   if (i.kind === 'match' && (i.veiled || (i.start && new Date(i.start) > now))) return { to: 'match', id: i.id }
-  return { to: 'section', section: i.section, sub: i.sub }
+  return { to: 'section', section: i.section, sub: i.kind === 'cine' ? 'cine' : i.sub }
 }

@@ -25,7 +25,7 @@ export function factsOf(d: AppData, day: string): Memory[] {
     ...expandRepeats(d.events, day, day).filter((e) => e.section === 'sorties' && !(e.repeat === 'an' && e.allDay) && on(e.start)).map((e) => ({ icon: '📍', text: e.title })),
     ...d.places.filter((p) => p.status === 'fait' && p.doneAt === day).map((p) => ({ icon: '🍽️', text: `Tu testais ${p.name}${p.rating ? ` ${'★'.repeat(p.rating)}` : ''}` })),
     ...d.predictions.filter((p) => on(p.start) && p.result).map((p) => ({ icon: p.kind === 'psg' ? '⚽' : '🏎️', text: p.result!.score ? `${p.title.replace(/\s[–-]\s/, ` ${p.result!.score.join('–')} `)}` : `${p.title} : ${p.result!.podium?.[0]}` })),
-    ...d.medias.filter((m) => m.status === 'termine' && m.finishedAt === day).map((m) => ({ icon: { film: '🎬', serie: '📺', livre: '📖' }[m.kind], text: `Tu finissais ${m.title}${m.rating ? ` ${'★'.repeat(m.rating)}` : ''}` })),
+    ...d.medias.filter((m) => m.finishedAt === day).map((m) => ({ icon: { film: '🎬', serie: '📺', livre: '📖' }[m.kind], text: `Tu finissais ${m.title}${m.rating ? ` ${'★'.repeat(m.rating)}` : ''}` })),
     ...d.games.filter((g) => g.status === 'termine' && g.finishedAt === day).map((g) => ({ icon: '🕹️', text: `Tu finissais ${g.title}` })),
     ...(perfumes.length ? [{ icon: '🌸', text: `Tu portais ${names(perfumes)}${compliments ? ` (${compliments} compliment${compliments > 1 ? 's' : ''})` : ''}` }] : []),
     ...(wears.length ? [{ icon: '👟', text: names(wears) }] : []),

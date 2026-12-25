@@ -22,7 +22,7 @@ export function psgResult(e: Pick<SportEvent, 'title' | 'result'>) {
 function recapOf(d: AppData, sports: SportEvent[], period: string, from: string, end: string, today: string) {
   const during = (day?: string) => !!day?.startsWith(period)
   const worn = frequency(d.perfumeLog, during)
-  const finished = d.medias.filter((x) => x.status === 'termine' && during(x.finishedAt))
+  const finished = d.medias.filter((x) => during(x.finishedAt)) // une série reprise depuis a bien été finie
   const best = [...finished].filter((x) => x.rating).sort((a, b) => b.rating! - a.rating!)[0]
   const psg = sports.filter((e) => e.section === 'foot' && during(dayKey(new Date(e.start)))).map(psgResult).filter((x) => !!x)
   const outings = expandRepeats(d.events, from, end < today ? end : today)

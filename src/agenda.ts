@@ -46,6 +46,8 @@ export interface AgendaItem {
   veiled?: true
   /** Qualifs ou sprint : l'id de la course du week-end */
   of?: string
+  /** Onglet de la section à ouvrir au toucher */
+  sub?: string
   /** Ce que voient les personnes du lien partagé (absent = libre, rien n'est publié) */
   dispo?: 'busy' | 'maybe'
 }

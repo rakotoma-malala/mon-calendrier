@@ -1,8 +1,10 @@
 // ---------------------------------------------------------------------------
 // Prochains épisodes : le programme de toutes les séries (`episodes.json`, préparé chaque nuit) croisé ici, sur le
-// téléphone, avec les séries de la liste. En cours : chaque épisode ; à voir ou terminée : seulement un début de saison.
+// téléphone, avec les séries de la liste. En cours : chaque épisode ; à voir ou terminée : seulement un début de saison
+// (rien si on n'attend plus la suite).
 // ---------------------------------------------------------------------------
 import type { AgendaItem } from './agenda'
+import { shelfOf } from './progress'
 import type { Media } from './types'
 
 /** [titre FR, titre original ou "", année ou 0, [jour, saison, épisode][]] */
@@ -32,7 +34,7 @@ export function showOf(m: Pick<Media, 'title' | 'year'>, shows: Show[]): Show | 
 const range = (l: number[]) => (l.length === 1 ? `E${l[0]}` : l.at(-1)! - l[0] === l.length - 1 ? `E${l[0]} à E${l.at(-1)}` : `${l.length} épisodes`)
 
 export function airings(medias: Media[], shows: Show[], from: string): Airing[] {
-  return medias.filter((m) => m.kind === 'serie').flatMap((media) => {
+  return medias.filter((m) => m.kind === 'serie' && (m.status !== 'termine' || m.sequel !== false)).flatMap((media) => {
     const eps = showOf(media, shows)?.[3].filter(([day]) => day >= from) ?? []
     return [...new Set(eps.map(([day]) => day))].flatMap((day): Airing[] => {
       const today = eps.filter((e) => e[0] === day), first = today.find((e) => e[2] === 1)
@@ -44,4 +46,4 @@ export function airings(medias: Media[], shows: Show[], from: string): Airing[] 
 }
 
 export const episodeItems = (medias: Media[], shows: Show[], from: string): AgendaItem[] =>
-  airings(medias, shows, from).map(({ media, day, label }) => ({ id: `ep-${media.id}-${day}`, kind: 'episode', section: 'medias', title: `📺 ${media.title}`, bits: { info: label }, start: `${day}T00:00`, allDay: true }))
+  airings(medias, shows, from).map(({ media, day, label }) => ({ id: `ep-${media.id}-${day}`, kind: 'episode', section: 'medias', sub: shelfOf(media), title: `📺 ${media.title}`, bits: { info: label }, start: `${day}T00:00`, allDay: true }))

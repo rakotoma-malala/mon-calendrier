@@ -6,6 +6,8 @@ import type { Agenda, AgendaItem } from './agenda'
 import { dailyLeft, euros0, monthSummary } from './budget/logic'
 import { dayKey } from './dates'
 import { reminders } from './pense'
+import { isBack, shelfOf } from './progress'
+import { bySequel } from './sequels'
 import { wornOn } from './perfumes/log'
 import { tally } from './tasks'
 import type { AppData, SectionId } from './types'
@@ -62,9 +64,11 @@ const TILES: Partial<Record<SectionId, (s: State) => Tile>> = {
     const l = data.legos.filter((x) => x.status === 'a-construire' || x.status === 'en-cours')
     return l.length ? { main: `${l.length} à construire`, small: (l.find((x) => x.status === 'en-cours') ?? l[0]).name } : none(data.legos.length ? 'Tout est construit' : 'Aucun set')
   },
-  medias: ({ data }) => {
+  medias: ({ data, day }) => {
     const [m, ...more] = data.medias.filter((x) => x.status === 'en-cours')
-    return m ? { main: m.title, small: [m.progress, more.length > 0 && `+${more.length}`].filter(Boolean).join(' · ') } : none('Rien en cours')
+    if (m) return { main: m.title, small: [m.progress, more.length > 0 && `+${more.length}`].filter(Boolean).join(' · ') }
+    const [s] = data.medias.filter((x) => shelfOf(x) === 'attente').sort(bySequel(day))
+    return s ? { main: s.title, small: isBack(s, day) ? 'La suite est sortie' : 'En attente de la suite' } : none('Rien en cours')
   },
 }
 

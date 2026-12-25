@@ -73,6 +73,8 @@ export interface WorkTask {
 
 export type MediaKind = 'serie' | 'film' | 'livre'
 export type MediaStatus = 'a-voir' | 'en-cours' | 'termine'
+/** La suite attendue d'une série finie : saison et date quand elles sont annoncées ; `running` : déjà en cours de diffusion */
+export interface Sequel { season?: number; day?: string; running?: true }
 
 export interface Media {
   id: string
@@ -83,7 +85,9 @@ export interface Media {
   progress?: string // "S2E5", "p. 120"
   rating?: number // 1–5
   review?: string
-  finishedAt?: string // AAAA-MM-JJ
+  finishedAt?: string // AAAA-MM-JJ, gardé si on reprend une saison plus tard
+  /** Série finie : en attente de la suite ; false = « je n'attends plus » (ne jamais la remettre tout seul) */
+  sequel?: Sequel | false
 }
 
 export type GameStatus = 'a-jouer' | 'en-cours' | 'termine'
