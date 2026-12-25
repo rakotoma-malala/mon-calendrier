@@ -19,9 +19,10 @@ export function colorsOf(w: Pick<Wear, 'name' | 'color'>): [string, string] {
   return known ? [known[1], known[2]] : NEUTRAL
 }
 
-type Form = 'basse' | 'haute' | 'running' | 'tee' | 'chemise' | 'pull' | 'hoodie' | 'veste' | 'pantalon' | 'short' | 'casquette' | 'sac' | 'lunettes' | 'montre'
+type Form = 'basse' | 'haute' | 'running' | 'tee' | 'chemise' | 'pull' | 'hoodie' | 'veste' | 'pantalon' | 'short' | 'casquette' | 'bonnet' | 'sac' | 'lunettes' | 'montre' | 'cravate' | 'papillon' | 'ceinture' | 'echarpe' | 'chaussettes' | 'etiquette'
 const FORMS: [RegExp, Form][] = [
-  [/casquette|\bcap\b|bonnet|bob\b|chapeau/, 'casquette'], [/lunette/, 'lunettes'], [/montre|watch|bracelet/, 'montre'], [/\bsac|sacoche|\bbag\b|tote|pochette|\bkeepall|speedy|neverfull/, 'sac'],
+  [/\bn(œ|oe)uds?\b|papillon/, 'papillon'], [/cravate/, 'cravate'], [/ceinture/, 'ceinture'], [/echarpe|foulard|\bcheche|\bchale/, 'echarpe'], [/chaussette|socquette/, 'chaussettes'],
+  [/bonnet|beanie/, 'bonnet'], [/casquette|\bcap\b|bob\b|chapeau/, 'casquette'], [/lunette/, 'lunettes'], [/montre|watch|bracelet/, 'montre'], [/\bsac|sacoche|\bbag\b|tote|pochette|\bkeepall|speedy|neverfull/, 'sac'],
 ]
 const SHOES: [RegExp, Form][] = [[/high|\bmid\b|haute|montante|jordan (1|4|3|5|11)(?!.*low)|boots|bottine|converse|chuck|timberland/, 'haute'], [/new balance|\bnb\b|asics|gel|salomon|runn|air max|\btn\b|vomero|pegasus|ultra|yeezy|balenciaga|triple s|990|2002|9060|1906|530|kayano|xt-?6|hoka|\bon\b/, 'running']]
 const TOPS: [RegExp, Form][] = [[/hoodie|capuche|zip/, 'hoodie'], [/chemise|surchemise|polo/, 'chemise'], [/pull|sweat|crew|col roule|maille|cardigan|gilet|manches longues/, 'pull']]
@@ -32,7 +33,7 @@ export function formOf(w: Pick<Wear, 'name' | 'kind'>): Form {
     case 'veste': return 'veste'
     case 'haut': return pick(TOPS) ?? 'tee'
     case 'bas': return /short|bermuda|maillot/.test(n) ? 'short' : 'pantalon'
-    default: return pick(FORMS) ?? 'sac'
+    default: return pick(FORMS) ?? 'etiquette' // pas reconnu : une étiquette, jamais un objet qui n'est pas le bon
   }
 }
 
@@ -63,6 +64,8 @@ function shoe(form: 'basse' | 'haute' | 'running', a: string, b: string): Drawin
 }
 
 const TORSO = 'M33 15L43 11C45 17 55 17 57 11L67 15C78 18 83 26 85 40L92 82L79 86L73 54V92H27V54L21 86L8 82L15 40C17 26 22 18 33 15Z'
+const SOCK = 'M29 10H49V54C49 60 46 64 42 67L25 81C18 86 8 83 7 75C6 70 8 67 12 64L25 53C28 51 29 49 29 45Z', SOCK2 = 'M66 10H86V54C86 60 83 64 79 67L62 81C55 86 45 83 44 75C43 70 45 67 49 64L62 53C65 51 66 49 66 45Z'
+const LOOP = 'M26 22C26 8 74 8 74 22C74 34 64 40 50 40S26 34 26 22Z'
 const SHAPES: Record<Exclude<Form, 'basse' | 'haute' | 'running'>, { d: string; more: (a: string, b: string, dark: string) => Shape[] }> = {
   tee: { d: 'M31 14L42 10C44 18 56 18 58 10L69 14L93 33L81 48L74 42V91H26V42L19 48L7 33Z', more: (_, b, k) => [line('M42 10C44 19 56 19 58 10', b, 1, 3), line('M26 42L28 34M74 42L72 34', k)] },
   chemise: { d: TORSO, more: (_, b, k) => [{ d: 'M43 11L50 22L40 27L36 14ZM57 11L50 22L60 27L64 14Z', fill: b }, line('M50 22V92', k), ...[34, 48, 62, 76].map((y) => ({ d: circle(50, y, 1.5), fill: k, o: 0.6 }))] },
@@ -72,6 +75,13 @@ const SHAPES: Record<Exclude<Form, 'basse' | 'haute' | 'running'>, { d: string; 
   pantalon: { d: 'M31 8H69L77 92H57L50 38L43 92H23Z', more: (_, b, k) => [{ d: 'M31 8H69L70 15H30Z', fill: b }, line('M50 15V38M34 18L30 28M66 18L70 28', k)] },
   short: { d: 'M28 24H72L82 74H55L50 52L45 74H18Z', more: (_, b, k) => [{ d: 'M28 24H72L73 32H27Z', fill: b }, line('M50 32V52', k), line('M46 30V40M54 30V40', '#ffffff', 0.8, 1.6)] },
   casquette: { d: 'M12 66C10 42 28 28 48 28C68 28 80 42 80 60L95 66C98 69 95 73 90 72C66 66 38 66 12 70Z', more: (_, b, k) => [{ d: 'M80 60L95 66C98 69 95 73 90 72C78 69 64 67.500 50 67L56 60Z', fill: b }, line('M48 28C40 40 38 52 38 66', k), { d: circle(48, 28, 2.6), fill: b }] },
+  bonnet: { d: `M20 64C18 36 32 24 50 24S82 36 80 64Z${box(15, 60, 70, 20, 6)}${circle(50, 18, 9)}`, more: (_, b, k) => [{ d: `${box(15, 60, 70, 20, 6)}${circle(50, 18, 9)}`, fill: b }, ...[27, 38.5, 50, 61.5, 73].map((x) => line(`M${x} 64V76`, k)), line('M38 58C38 44 41 34 45 28M62 58C62 44 59 34 55 28', k)] },
+  cravate: { d: 'M40 6H60L55 21H45ZM45 21H55L64 76L50 94L36 76Z', more: (_, b, k) => [{ d: 'M40 6H60L55 21H45Z', fill: b }, { d: 'M50 21H55L64 76L50 94Z', fill: b, o: 0.35 }, { d: 'M45 21H55L57 30L44 26Z', fill: k, o: 0.22 }, line('M45 21H55', k, 0.5, 2)] },
+  papillon: { d: 'M50 44L20 27C14 24 10 27 10 33V67C10 73 14 76 20 73L50 56L80 73C86 76 90 73 90 67V33C90 27 86 24 80 27Z', more: (_, b, k) => [line('M42 47L24 40M42 53L24 60M58 47L76 40M58 53L76 60', k), { d: box(42, 40, 16, 20, 4), fill: b }, ...rim(box(42, 40, 16, 20, 4))] },
+  ceinture: { d: box(4, 41, 92, 18, 5), more: (_, _b, k) => [line('M10 45H92M10 55H92', k, 0.22, 1.2), ...[62, 71, 80].map((x) => ({ d: circle(x, 50, 1.8), fill: k, o: 0.7 })), line(box(12, 35, 24, 30, 4), '#cfd2da', 1, 4.5), line('M14 50H38', '#cfd2da', 1, 3.5), ...rim(box(9.5, 32.5, 29, 35, 6))] },
+  echarpe: { d: 'M39 26H55L50 86H30ZM52 26H66L76 74H58Z', more: (a, b, k) => [{ d: 'M32 74H51L50 86H30ZM56.300 63H73.700L76 74H58Z', fill: b }, line('M35 87V92M40 87V92M45 87V92M63 75V80M67 75V80M71 75V80', b, 1, 2.2), ...rim('M39 26H55L50 86H30ZM52 26H66L76 74H58Z'), { d: LOOP, fill: a }, line('M30 28C36 35 64 35 70 28M36 18C42 22 58 22 64 18', k), ...rim(LOOP)] },
+  chaussettes: { d: SOCK + SOCK2, more: (_, b, k) => [{ d: `${box(29, 10, 20, 10)}${box(66, 10, 20, 10)}`, fill: b }, { d: 'M4 60H20L26 90H4Z', fill: b, clip: SOCK }, { d: 'M41 60H57L63 90H41Z', fill: b, clip: SOCK2 }, line('M49 52C44 50 40 47 38 43M86 52C81 50 77 47 75 43', k)] },
+  etiquette: { d: 'M50 14L78 36V88C78 91 76 93 73 93H27C24 93 22 91 22 88V36Z', more: (_, b, k) => [{ d: 'M22 78H78V93H22Z', fill: b, clip: 'M50 14L78 36V88C78 91 76 93 73 93H27C24 93 22 91 22 88V36Z' }, { d: circle(50, 33, 5), fill: k, o: 0.55 }, line('M50 33C46 20 56 12 66 5', '#cfd2da', 1, 2.2), line('M34 54H66M34 63H56', k)] },
   sac: { d: 'M18 40H82L88 84C89 89 86 92 82 92H18C14 92 11 89 12 84Z', more: (_, b, k) => [line('M34 46V34C34 14 66 14 66 34V46', b, 1, 4), line('M15 58H85', k), { d: box(44, 54, 12, 9, 2), fill: b }] },
   lunettes: { d: `${circle(29, 54, 18)}${circle(71, 54, 18)}`, more: (_, b) => [line('M47 50C48 46 52 46 53 50M11 50L4 40M89 50L96 40', b, 1, 4), line('M20 48L28 42M62 48L70 42', '#ffffff', 0.7, 2.6)] },
   montre: { d: `${box(36, 8, 28, 84, 6)}`, more: (_, b, k) => [{ d: circle(50, 50, 22), fill: b }, { d: circle(50, 50, 17), fill: '#f6f5f0' }, line('M50 50V38M50 50L59 55', k, 1, 2.6), ...rim(circle(50, 50, 22))] },
@@ -81,5 +91,5 @@ export function piece(w: Pick<Wear, 'name' | 'color' | 'kind'>): Drawing {
   const form = formOf(w), [a, b] = colorsOf(w)
   if (form === 'basse' || form === 'haute' || form === 'running') return shoe(form, a, b)
   const s = SHAPES[form], dark = luminance(a) < 0.08 ? '#aab0c0' : '#141722'
-  return { w: 100, h: 100, shapes: [{ d: s.d, fill: a }, ...s.more(a, b, dark), ...rim(s.d)] }
+  return { w: 100, h: 100, shapes: [{ d: s.d, fill: a }, ...s.more(a, b, dark), ...(form === 'echarpe' ? [] : rim(s.d))] }
 }

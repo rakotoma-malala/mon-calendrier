@@ -71,8 +71,13 @@ describe('dessins', () => {
   })
   it('le jus prend la couleur des notes', () => { expect(juice(perfume({ notes: { top: 'cèdre, santal', heart: 'rose', base: 'vétiver' } }))).toEqual(['#b98555', '#ec5f92']) })
   it('la silhouette suit le nom', () => {
-    expect([wear('Samba'), wear('Jordan 1 High'), wear('Jordan 1 Low'), wear('New Balance 2002R'), wear('Hoodie', 'haut'), wear('Débardeur', 'haut'), wear('Jean', 'bas'), wear('Short', 'bas'), wear('Bomber', 'veste'), wear('Casquette', 'accessoire'), wear('Ceinture', 'accessoire')].map(formOf))
+    expect([wear('Samba'), wear('Jordan 1 High'), wear('Jordan 1 Low'), wear('New Balance 2002R'), wear('Hoodie', 'haut'), wear('Débardeur', 'haut'), wear('Jean', 'bas'), wear('Short', 'bas'), wear('Bomber', 'veste'), wear('Casquette', 'accessoire'), wear('Sacoche', 'accessoire')].map(formOf))
       .toEqual(['basse', 'haute', 'basse', 'running', 'hoodie', 'tee', 'pantalon', 'short', 'veste', 'casquette', 'sac'])
+  })
+  it('un accessoire a son dessin, et l’inconnu une étiquette plutôt qu’un sac', () => {
+    const l = ['Cravate noir', 'Nœud papillon', 'Ceinture', 'Écharpe grise', 'Foulard', 'Chaussettes', 'Bonnet', 'Lunettes', 'Montre', 'Gants', 'Bague'].map((n) => wear(n, 'accessoire'))
+    expect(l.map(formOf)).toEqual(['cravate', 'papillon', 'ceinture', 'echarpe', 'echarpe', 'chaussettes', 'bonnet', 'lunettes', 'montre', 'etiquette', 'etiquette'])
+    expect(l.every((w) => !/NaN|undefined/.test(JSON.stringify(piece(w))))).toBe(true)
   })
   it('les couleurs notées, un coloris connu, sinon gris', () => {
     expect([colorsOf(wear('Samba', 'sneakers', 'noir/blanc')), colorsOf(wear('Jordan 1 Chicago')), colorsOf(wear('Jordan 4', 'sneakers', 'bred'))].map((x) => x[0])).toEqual(['#17181c', '#d42a32', '#1b1c20'])
