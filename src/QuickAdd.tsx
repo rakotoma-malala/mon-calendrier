@@ -1,4 +1,4 @@
-// Rangée de boutons d'ajout sur un jour (accueil ou calendrier) : la liste vient de `ADD_ACTIONS`.
+// Boutons d'ajout sur un jour (feuille « Ajouter » ou calendrier) : la liste vient de `ADD_ACTIONS`.
 import { actionsFor } from './addActions'
 import { useItemEditor } from './ItemEditor'
 

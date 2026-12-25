@@ -1,4 +1,4 @@
-// Choisir le(s) parfum(s) du jour : depuis la page Parfums et depuis l'accueil (bouton 🌸).
+// Choisir le(s) parfum(s) du jour : depuis la page Parfums et depuis le bouton « + » de l'accueil.
 // Plusieurs parfums = layering. Journal lu et écrit via `src/perfumes/log.ts`.
 import { useState } from 'react'
 import { today } from '../dates'

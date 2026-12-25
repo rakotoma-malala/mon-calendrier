@@ -30,7 +30,7 @@ export function useCollection<K extends CollectionKey>(key: K) {
   }
 }
 
-/** « C'est fait » sur une chose à refaire (accueil, pense-bête, bouton Plus), avec « Annuler » */
+/** « C'est fait » sur une chose à refaire (accueil, pense-bête, bouton « + »), avec « Annuler » */
 export function useChoreDone() {
   const { update } = useStore()
   return (c: Chore, day: string) => update((d) => ({ ...d, chores: collectionOps.patch(d.chores, c.id, { done: doneOn(c, day) }) }), `${c.name} : fait`)

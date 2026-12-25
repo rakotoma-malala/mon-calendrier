@@ -9,6 +9,9 @@ export const JOURNEE: LayoutOpts = { start: 0, end: 24, hour: 56, block: 48, gap
 interface Timed { start: Date; end?: Date }
 const hourOf = (d: Date) => d.getHours() + d.getMinutes() / 60
 
+/** Première heure affichée : la nuit vide est repliée, mais un GP à 5 h (ou `now`, s'il est plus tôt) reste visible */
+export const firstHour = (items: Timed[], now?: Date) => Math.min(7, ...items.map((i) => i.start.getHours()), ...(now ? [now.getHours()] : []))
+
 export function layoutDay<T extends Timed>(presence: T[], events: T[], o: LayoutOpts = JOURNEE) {
   const y = (h: number) => (Math.min(Math.max(h, o.start), o.end) - o.start) * o.hour
   const bands = presence.map((item) => {

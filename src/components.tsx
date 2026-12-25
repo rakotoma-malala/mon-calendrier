@@ -48,17 +48,6 @@ export function Header({ title, icon, back, action }: { title: string; icon?: st
   )
 }
 
-/** Anneau de progression (tâches du jour) */
-export function Ring({ done, total }: { done: number; total: number }) {
-  const len = 2 * Math.PI * 18
-  return (
-    <span className="ring" aria-hidden="true">
-      <svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" /><circle className="ring-on" cx="22" cy="22" r="18" strokeDasharray={len} strokeDashoffset={len * (1 - (total ? done / total : 0))} /></svg>
-      <b>{total ? `${done}/${total}` : '–'}</b>
-    </span>
-  )
-}
-
 export const Empty = ({ children }: { children: ReactNode }) => <p className="empty">{children}</p>
 
 /** Note sur 5 ; toucher la note actuelle l'enlève */

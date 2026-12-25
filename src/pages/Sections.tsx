@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react'
 import { exportData, readImport, storage, useStore } from '../store'
-import { SECTIONS, sectionById, shownSections } from '../sections'
+import { GROUPS, SECTIONS, sectionById, shownSections } from '../sections'
+import { tileOf, type Tile } from '../tiles'
+import { useAgenda } from '../useAgenda'
 import { Empty, Header } from '../components'
-import type { SectionId } from '../types'
+import type { Section, SectionId } from '../types'
 import { dayLabel, keyToDate, today } from '../dates'
 import { useNav } from '../nav'
 import { useItemEditor } from '../ItemEditor'
@@ -119,6 +121,7 @@ export default function Sections() {
   const [text, setText] = useState('')
   const [edit, setEdit] = useState(false)
   const { layout, set } = useLayout(), hidden = layout.sections
+  const { data } = useStore(), agenda = useAgenda()
 
   if (section) return (
     <div className="section-page" style={{ '--c': sectionById(section).color } as React.CSSProperties}>
@@ -126,23 +129,29 @@ export default function Sections() {
       <Page id={section} />
     </div>
   )
+  const now = new Date()
+  /** Ce qui s'y passe en ce moment (`tileOf`), ou affichée / masquée pendant le choix */
+  const tile = (s: Section) => {
+    const off = hidden.includes(s.id), t: Tile = edit ? { main: off ? 'Masquée' : 'Affichée', empty: off } : tileOf(s.id, { data, agenda, now })
+    return (
+      <button type="button" key={s.id} className={`tile${edit && off ? ' off' : ''}`} aria-pressed={edit ? !off : undefined} style={{ '--c': s.color } as React.CSSProperties}
+        onClick={() => (edit ? set({ sections: flip(hidden, s.id) }) : openSection(s.id))}>
+        <span className="tile-head"><i aria-hidden="true">{s.emoji}</i>{s.label}</span>
+        <span className={`tile-main${t.empty ? ' muted' : ''}`}>{t.main}{t.small !== undefined && <small>{t.small}</small>}</span>
+        {t.progress !== undefined && <span className="bar"><i style={{ width: `${t.progress * 100}%` }} /></span>}
+      </button>
+    )
+  }
   return (
     <>
       <Header title="Sections" />
       <input className="search" type="search" value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="search" aria-label="Chercher partout" placeholder="🔎 Chercher partout" />
       {text.trim().length > 1 ? <Results text={text} /> : (
         <>
-          <ul className="sections">
-            {(edit ? SECTIONS : shownSections(layout)).map((s) => (
-              <li key={s.id}>
-                <button style={{ '--c': s.color } as React.CSSProperties} className={edit && hidden.includes(s.id) ? 'off' : undefined} aria-pressed={edit ? !hidden.includes(s.id) : undefined}
-                  onClick={() => (edit ? set({ sections: flip(hidden, s.id) }) : openSection(s.id))}>
-                  <span aria-hidden="true">{s.emoji}</span>{s.label}
-                  {edit && <i>{hidden.includes(s.id) ? 'Masquée' : 'Affichée'}</i>}
-                </button>
-              </li>
-            ))}
-          </ul>
+          {GROUPS.map(([group, label]) => {
+            const list = (edit ? SECTIONS : shownSections(layout)).filter((s) => s.group === group)
+            return list.length > 0 && <section key={group}><h2 className="day">{label}</h2><div className="tiles">{list.map((s) => tile(s))}</div></section>
+          })}
           {edit && <p className="muted">Touche une section pour la masquer ou la remettre. Rien n’est effacé : ce qu’elle contient reste dans le calendrier et la recherche.</p>}
           {!edit && hidden.length > 0 && (
             <details className="card"><summary className="muted">Sections masquées ({hidden.length})</summary>

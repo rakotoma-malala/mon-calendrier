@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
-// Vue « Cartes » : ce que dit la tuile de chaque section, à partir des données. Règles pures, testées ;
-// l'affichage est dans src/pages/home/Cartes.tsx. Section absente de `TILES` = son prochain événement.
+// Onglet Sections : ce que dit la tuile de chacune, à partir des données. Règles pures, testées ;
+// l'affichage est dans src/pages/Sections.tsx. Section absente de `TILES` = son prochain événement.
 // ---------------------------------------------------------------------------
 import type { Agenda, AgendaItem } from './agenda'
 import { dailyLeft, euros0, monthSummary } from './budget/logic'

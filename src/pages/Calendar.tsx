@@ -1,27 +1,34 @@
 import { QuickAdd } from '../QuickAdd'
 import { useState } from 'react'
-import { useStore } from '../store'
 import { useAgenda } from '../useAgenda'
-import { SECTIONS, sectionById, shownSections } from '../sections'
+import { sectionById } from '../sections'
 import { dayKey, dayLabel, keyToDate, monthLabel, mondayOf, addDays, today } from '../dates'
 import { Icon } from '../icons'
 import { Empty, Header, ItemRow } from '../components'
-import type { SectionId } from '../types'
+import type { Section } from '../types'
 import { useItemEditor } from '../ItemEditor'
 import { RequestsBanner } from '../RequestsBanner'
 import { useTasks } from '../tasks'
 
+/** Ce que montrent les points et la liste du jour */
+const FILTERS: [string, string, (s: Section) => boolean][] = [
+  ['moi', 'Perso + Travail', (s) => s.id === 'sorties' || s.id === 'travail'],
+  ['sport', 'Sport', (s) => s.group === 'sport'],
+  ['budget', 'Budget', (s) => s.id === 'budget'],
+  ['tout', 'Tout', () => true],
+]
+
 export default function Calendar() {
-  const { data } = useStore()
   const agenda = useAgenda()
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1))
   const [selected, setSelected] = useState(today())
   const editor = useItemEditor()
   const tasks = useTasks()
-  const [filter, setFilter] = useState<SectionId | 'all' | 'vie'>('vie')
+  const [filter, setFilter] = useState('moi')
 
-  const on = (k: string) => agenda.day(k).all.filter((i) => filter === 'all' || i.section === filter || (filter === 'vie' && (i.section === 'sorties' || i.section === 'travail')))
-  const start = mondayOf(month), visible = shownSections(data.layout)
+  const keep = FILTERS.find(([k]) => k === filter)![2]
+  const on = (k: string) => agenda.day(k).all.filter((i) => keep(sectionById(i.section)))
+  const start = mondayOf(month)
   const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i))
   /** Choisir un jour (d'un mois voisin : on y va) */
   const choose = (k: string) => {
@@ -41,15 +48,8 @@ export default function Calendar() {
         <button className="round" aria-label="Mois suivant" onClick={() => shift(1)}><Icon name="right" /></button>
       </>} />
       <RequestsBanner />
-      <div className="row">
-        <select className="filter" aria-label="Filtrer" value={filter} onChange={(e) => setFilter(e.target.value as SectionId | 'all' | 'vie')}>
-          <option value="all">Toutes les sections</option>
-          <option value="vie">🙋💼 Perso + Travail</option>
-          {SECTIONS.filter((s) => s.id === filter || visible.includes(s)).map((s) => (
-            <option key={s.id} value={s.id}>{s.emoji} {s.label}</option>
-          ))}
-        </select>
-        <button className="round" aria-label="Mon lien de partage" onClick={() => editor.create('partage')}><Icon name="link" size={20} /></button>
+      <div className="seg" role="group" aria-label="Afficher">
+        {FILTERS.map(([k, label]) => <button type="button" key={k} className={k === filter ? 'on' : ''} aria-pressed={k === filter} onClick={() => setFilter(k)}>{label}</button>)}
       </div>
       <div className="card grid">
         {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => <span key={i} className="dow">{d}</span>)}
@@ -78,6 +78,7 @@ export default function Calendar() {
       ) : (
         <Empty>Rien ce jour‑là.</Empty>
       )}
+      <button type="button" className="link customize" onClick={() => editor.create('partage')}><Icon name="link" size={18} /> Mon lien de partage</button>
     </>
   )
 }

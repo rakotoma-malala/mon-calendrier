@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // Actions d'ajout : la seule liste qui dit quels boutons « ajouter » existent,
-// où ils s'affichent (accueil, calendrier) et quel formulaire chacun ouvre.
+// où ils s'affichent (feuille « Ajouter », calendrier) et quel formulaire chacun ouvre.
 // Un nouveau bouton = une ligne ici.
 // ---------------------------------------------------------------------------
 import type { ReactNode } from 'react'
@@ -28,6 +28,7 @@ import { ToCalendar } from './forms/ToCalendar'
 import { MatchSheet } from './forms/MatchSheet'
 import { DiaryForm } from './forms/DiaryForm'
 import { FreeSheet } from './forms/FreeSheet'
+import { OutfitPick } from './forms/OutfitPick'
 
 /** Valeurs proposées à l'ouverture (« On y va » d'un resto) */
 export interface Preset { title?: string; time?: string; end?: string; allDay?: boolean; lastDay?: string; repeat?: Repeat; amount?: number; income?: boolean; /** Compte à rebours coché */ countdown?: boolean; /** Match à pronostiquer ou à montrer, ou élément d'agenda à envoyer à l'iPhone */ event?: string }
@@ -36,7 +37,7 @@ interface AddAction {
   icon: string
   label: string
   color: string
-  /** Rangées de boutons où l'action apparaît (absent = ouverte seulement par le code, ex. 🔗 du calendrier) */
+  /** `home` : en grand dans la feuille « Ajouter » ; `calendar` : sous le jour choisi ; vide = ouverte autrement */
   on: ('home' | 'calendar')[]
   form: (p: FormProps) => ReactNode
 }
@@ -47,7 +48,8 @@ export const ADD_ACTIONS = {
   conges: { icon: '🌴', label: 'Congé', color: '#f5a524', on: ['home', 'calendar'], form: ({ date, close }) => <><h2>🌴 Poser des congés</h2><LeaveRange date={date} onDone={close} /><Bridges short /></> },
   depense: { icon: '💸', label: 'Dépense', color: '#0090ff', on: ['home'], form: ({ date, close, preset }) => <QuickTx date={date} preset={preset} onDone={close} /> },
   parfum: { icon: '🌸', label: 'Parfum', color: '#d6409f', on: ['home'], form: ({ close }) => <><h2>🌸 Parfum du jour</h2><PerfumeOfDay onDone={close} /></> },
-  plus: { icon: '＋', label: 'Plus', color: '#46a2b8', on: ['home'], form: () => <More /> },
+  plus: { icon: '＋', label: 'Ajouter', color: '#46a2b8', on: [], form: ({ date }) => <More date={date} /> },
+  tenue: { icon: '👟', label: 'Tenue du jour', color: '#6a5cf0', on: [], form: ({ close }) => <OutfitPick onDone={close} /> },
   achat: { icon: '🛒', label: 'Courses', color: '#7cb518', on: [], form: () => <QuickShop /> },
   fait: { icon: '⏳', label: 'C’est fait', color: '#46a2b8', on: [], form: () => <QuickDone /> },
   refaire: { icon: '⏳', label: 'À refaire', color: '#46a2b8', on: [], form: ({ close }) => <ChoreForm onDone={close} /> },

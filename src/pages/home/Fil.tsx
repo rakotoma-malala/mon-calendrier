@@ -1,63 +1,42 @@
-// Vue « Fil » : le prochain événement, le travail du jour, puis un flux chronologique jour par jour.
-import { useStore } from '../../store'
-import { ItemTitle } from '../../ItemTitle'
+// Le fil de l'accueil : aujourd'hui, ce qu'il y a à voir (`children`), le prochain jour rempli, et le reste de la semaine au toucher.
+import { useState, type ReactNode } from 'react'
 import { useAgenda } from '../../useAgenda'
-import { sectionById } from '../../sections'
-import { keyToDate, today } from '../../dates'
-import type { AgendaItem } from '../../agenda'
-import { Ring } from '../../components'
-import { at, dayName, time } from './shared'
+import { addDays, dayKey, keyToDate } from '../../dates'
+import type { AgendaDay } from '../../agenda'
+import { dayName } from './shared'
 import { CineGroup } from './CineGroup'
+import { Row } from './Row'
 import { TTToggle } from './TTToggle'
-import { NextUp } from './NextUp'
-import { useMinute } from '../../clock'
+import { useMinute, useToday } from '../../clock'
 
-export default function Fil() {
-  const { data } = useStore()
-  const agenda = useAgenda()
+export default function Fil({ children }: { children?: ReactNode }) {
+  const agenda = useAgenda(), today = useToday()
+  const [week, setWeek] = useState(false)
   useMinute()
-  const days = agenda.days(today(), 7)
-  const tasks = data.tasks.filter((t) => t.date === today())
-  const done = tasks.filter((t) => t.done).length
-  const row = (it: AgendaItem, label: string) => (
-    <div key={it.id} className={`fil-row taps${agenda.isOver(it) ? ' past' : ''}`} style={{ '--c': sectionById(it.section).color } as React.CSSProperties}>
-      <span className="fil-time">{label}</span>
-      <span className="fil-body">
-        <span className="fil-title"><ItemTitle item={it} /></span>
-        {it.detail && <span className="fil-detail">{it.detail}</span>}
-      </span>
+  const rows = (d: AgendaDay) => d.all.length > d.presence.length && (
+    <div className="group-card">
+      {d.allDay.map((it) => <Row key={it.id} item={it} day past={agenda.isOver(it)} />)}
+      {d.events.map((it) => <Row key={it.id} item={it} past={agenda.isOver(it)} />)}
+      <CineGroup items={d.cinema} render={(it) => <Row key={it.id} item={it} />} />
     </div>
   )
-
+  const tomorrow = dayKey(addDays(keyToDate(today), 1))
+  // Un jour de travail sans rien d'autre n'apprend rien : il n'apparaît pas
+  const next = agenda.days(tomorrow, 6).filter(({ day }) => day.all.length > day.presence.length)
   return (
     <div className="fil">
-      <NextUp />
-      <section className="card fil-work">
-        <div className="fil-work-top">
-          <Ring done={done} total={tasks.length} />
-          <span className="fil-body">
-            <strong>{tasks.length ? (done === tasks.length ? 'Tout est fait' : `${tasks.length - done} tâche${tasks.length - done > 1 ? 's' : ''} à faire`) : 'Travail'}</strong>
-            <span className="fil-detail">{tasks.find((t) => !t.done)?.text ?? (tasks.length ? 'Bien joué, drapeau à damier.' : 'Aucune tâche aujourd’hui')}</span>
-          </span>
-        </div>
-        <TTToggle dayKey={today()} />
+      <section>
+        <div className="fil-head"><h2><span className="fil-date">Aujourd’hui</span></h2><TTToggle dayKey={today} /></div>
+        {rows(agenda.day(today)) || <p className="fil-none">Rien de prévu.</p>}
       </section>
-      {!days.length && <p className="empty">Rien de prévu cette semaine.</p>}
-      {days.map(({ key, day }) => (
+      {children}
+      {next.slice(0, week ? undefined : 1).map(({ key, day }) => (
         <section key={key}>
-          <h2 className="fil-day">
-            <span className="fil-date">{key === today() ? 'Aujourd’hui' : dayName(keyToDate(key))}</span>
-            {day.presence.map((p) => <span key={p.id} className="fil-presence">{p.title}{p.end ? ` · ${time(at(p))}–${time(new Date(p.end))}` : ''}</span>)}
-          </h2>
-          {day.all.length > day.presence.length && (
-            <div className="group-card">
-              {day.allDay.map((it) => row(it, it.kind === 'budget' ? '€' : 'Jour'))}
-              {day.events.map((it) => row(it, time(at(it))))}
-              <CineGroup items={day.cinema} render={(it) => row(it, it.allDay ? 'Jour' : time(at(it)))} />
-            </div>
-          )}
+          <div className="fil-head"><h2><span className="fil-date">{key === tomorrow ? 'Demain' : dayName(keyToDate(key))}</span></h2>{day.presence.map((p) => <span key={p.id} className="fil-presence">{p.title}</span>)}</div>
+          {rows(day)}
         </section>
       ))}
+      {next.length > 1 && !week && <button type="button" className="fil-week" onClick={() => setWeek(true)}>Voir la suite de la semaine</button>}
     </div>
   )
 }

@@ -4,6 +4,7 @@ import { useStore } from '../store'
 import { Icon } from '../icons'
 import { Empty, pressable } from '../components'
 import { useToday } from '../clock'
+import { Nudge } from './home/Nudge'
 import { yearToTell } from '../monthRecap'
 import { useSharePoster, useYearPosters, YearStory } from './YearStory'
 
@@ -40,9 +41,7 @@ export function YearCard({ year }: { year: number }) {
   if (posters.length < 3) return null
   return (
     <>
-      <button type="button" className="board year-card" onClick={() => setOpen(true)}>
-        <span className="board-in"><span className="board-text"><span className="board-kicker">🏁 Ton bilan est prêt</span><strong>Ton année {year} en {posters.length} affiches</strong></span><b className="board-time">▶</b></span>
-      </button>
+      <Nudge icon="🏁" title={`Ton bilan ${year} est prêt`} detail={`Ton année en ${posters.length} affiches`} onClick={() => setOpen(true)} />
       {open && <YearStory year={year} posters={posters} onClose={() => { setOpen(false); update((d) => ({ ...d, yearSeen: year })) }} />}
     </>
   )

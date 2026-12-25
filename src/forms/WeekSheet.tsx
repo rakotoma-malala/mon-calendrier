@@ -1,4 +1,4 @@
-// « Ta semaine » : tout ce qui arrive sur une page. Proposée sur l'accueil le dimanche soir, ouverte aussi depuis Plus et Récap.
+// « Ta semaine » : tout ce qui arrive sur une page. Proposée sur l'accueil le dimanche soir, ouverte aussi depuis « + » et Récap.
 import { useStore } from '../store'
 import { useAgenda } from '../useAgenda'
 import { useToday } from '../clock'
@@ -10,6 +10,7 @@ import { keyToDate, timeLabel } from '../dates'
 import { titled } from '../sections'
 import { sky } from '../weather'
 import { weekAhead, weekStart, type WeekDay } from '../week'
+import { Nudge } from '../pages/home/Nudge'
 
 const s = (n: number) => (n > 1 ? 's' : '')
 const short = (k: string) => keyToDate(k).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -67,9 +68,5 @@ export function WeekCard() {
   const w = useWeek()
   const { create } = useItemEditor()
   const parts = [w.plans && `${w.plans} rendez-vous ou tâche${s(w.plans)}`, w.matches && `${w.matches} match${s(w.matches)}`, w.out && `${euros0(w.out)} qui tombent`, w.prep.length && `${w.prep.length} chose${s(w.prep.length)} à préparer`].filter(Boolean)
-  return (
-    <button type="button" className="card week-card" onClick={() => create('semaine')}>
-      <span aria-hidden="true">🗓️</span><span className="grow"><b>Ta semaine sur une page</b><small className="muted block">{parts.length ? parts.join(', ') : 'Elle est vide, profite'}</small></span>
-    </button>
-  )
+  return <Nudge icon="🗓️" title="Ta semaine sur une page" detail={parts.length ? parts.join(', ') : 'Elle est vide, profite'} onClick={() => create('semaine')} />
 }

@@ -10,6 +10,7 @@ import { backend } from '../shareClient'
 import { sendLink } from '../sendLink'
 import { useRemote, useSend } from '../useRemote'
 import type { Poll, PollSlot, UserEvent } from '../types'
+import { Nudge } from '../pages/home/Nudge'
 
 interface Row { id: string; day: string; from: string; to: string }
 const s = (n: number) => (n > 1 ? 's' : '')
@@ -139,9 +140,5 @@ export function PollWaiting({ p }: { p: Poll }) {
   const n = view?.votes.length ?? 0
   if (!n) return null
   const best = pollCount(p.slots, view!.votes).filter((r) => r.best)
-  return (
-    <button type="button" className="card week-card" onClick={() => create('sondage')}>
-      <span aria-hidden="true">🗳️</span><span className="grow"><b>{p.title}</b><small className="muted block">{n} réponse{s(n)}{best.length === 1 ? `, ${slotLabel(best[0].slot).day} en tête` : ''}</small></span>
-    </button>
-  )
+  return <Nudge icon="🗳️" title={p.title} detail={`${n} réponse${s(n)}${best.length === 1 ? `, ${slotLabel(best[0].slot).day} en tête` : ''}`} onClick={() => create('sondage')} />
 }

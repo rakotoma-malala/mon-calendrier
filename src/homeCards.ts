@@ -1,8 +1,8 @@
 // ---------------------------------------------------------------------------
 // Quelles cartes sur l'accueil, et dans quel ordre : seul endroit qui le décide (les cartes ne font qu'afficher).
-// Au-dessus des boutons d'ajout : une seule grande carte (billet qui approche, direct du PSG ou d'un GP) et les demandes de
-// RDV, qui attendent une réponse. Tout le reste vient en dessous,
-// dans l'ordre choisi (`data.layout`). Nouvelle carte = une entrée dans `BELOW`.
+// En haut : une seule grande carte (billet qui approche, direct du PSG ou d'un GP, sinon la prochaine chose : `NextUp`) et les
+// demandes de RDV, qui attendent une réponse. Tout le reste est une ligne fine de « À voir » (`Nudge`), sous la journée,
+// dans l'ordre choisi (`data.layout`). Nouvelle ligne = une entrée dans `BELOW`.
 // ---------------------------------------------------------------------------
 import type { AppData, Poll, Prediction, SportEvent, Ticket, UserEvent } from './types'
 import { dayKey, daysBetween } from './dates'
@@ -21,7 +21,6 @@ import { yearAgo, type Souvenir } from './yearAgo'
 import { outfit } from './wardrobe'
 import { wornOn } from './perfumes/log'
 
-export interface Countdown { event: UserEvent; left: number }
 export type HomeCard =
   | { id: 'demandes' } | { id: 'semaine' } | { id: 'sauvegarde' } | { id: 'tenue' } | { id: 'mot' }
   | { id: 'direct'; event: SportEvent }
@@ -31,8 +30,10 @@ export type HomeCard =
   | { id: 'sondage'; poll: Poll }
   | { id: 'trophees'; won: Trophy[] }
   | { id: 'bilan'; year: number }
-  | { id: 'rebours'; list: Countdown[] }
+  /** `left` : jours restants, 0 = aujourd'hui */
+  | { id: 'rebours'; event: UserEvent; left: number }
   | { id: 'rappels'; list: Reminder[] }
+  | { id: 'courses'; names: string[] }
   | { id: 'souvenir'; memory: Souvenir }
 
 export interface HomeState {
@@ -47,12 +48,12 @@ type Seen = HomeState & { day: string }
 
 const HOUR = 3600e3
 
-/** Au-dessus des boutons (les demandes de RDV aussi, mais elles ne se masquent pas : quelqu'un attend une réponse) */
+/** En haut (les demandes de RDV aussi, mais elles ne se masquent pas : quelqu'un attend une réponse) */
 export const TOP = { billet: '🎟️ Billet du jour', direct: '🔴 PSG et F1 en direct', phrase: '✍️ Une phrase et c’est noté' } as const
 type TopId = Exclude<keyof typeof TOP, 'phrase'> | 'demandes'
 type BelowId = Exclude<HomeCard['id'], TopId>
 
-/** Au-dessous, dans l'ordre d'origine. `label` : son nom dans « Personnaliser l'accueil » */
+/** « À voir », dans l'ordre d'origine (ce qui presse d'abord : seules les premières lignes sont dépliées). `label` : son nom dans « Personnaliser l'accueil » */
 const BELOW: { [K in BelowId]: { label: string; make: (s: Seen) => (Extract<HomeCard, { id: K }> | false | undefined)[] } } = {
   tenue: {
     label: '👟 Tenue proposée le matin',
@@ -71,6 +72,13 @@ const BELOW: { [K in BelowId]: { label: string; make: (s: Seen) => (Extract<Home
   semaine: { label: '🗓️ Semaine à venir', make: ({ now }) => [weekMoment(now) && { id: 'semaine' }] },
   // Affichée une fois qu'il y a une réponse (les votes sont lus sur le serveur par la carte)
   sondage: { label: '🗳️ Sondages en cours', make: ({ data, now }) => openPolls(data.polls, now).slice(0, 2).map((poll) => ({ id: 'sondage', poll })) },
+  rappels: { label: '🗒️ Pense-bête', make: ({ data, day }) => { const list = reminders(data, day); return [list.length > 0 && { id: 'rappels', list }] } },
+  rebours: {
+    label: '⏱️ Comptes à rebours',
+    make: ({ data, day }) => data.events.filter((e) => e.countdown && !e.repeat).map((event) => ({ id: 'rebours' as const, event, left: daysBetween(day, dayKey(new Date(event.start))) }))
+      .filter((x) => x.left >= 0).sort((a, b) => a.left - b.left || a.event.start.localeCompare(b.event.start)),
+  },
+  courses: { label: '🛒 Courses à faire', make: ({ data }) => { const names = data.shopping.filter((x) => !x.done).map((x) => x.name); return [names.length > 0 && { id: 'courses', names }] } },
   trophees: { label: '🏆 Trophées débloqués', make: ({ data }) => { const won = toCelebrate(data); return [won.length > 0 && { id: 'trophees', won }] } },
   bilan: { label: '🏁 Bilan de l’année', make: ({ data, day }) => [yearSeason(day) && data.yearSeen !== yearToTell(day) && { id: 'bilan', year: yearToTell(day) }] },
   sauvegarde: {
@@ -80,15 +88,6 @@ const BELOW: { [K in BelowId]: { label: string; make: (s: Seen) => (Extract<Home
       return [used && backupDue(backup.last, backup.snoozed, day) && { id: 'sauvegarde' }]
     },
   },
-  rebours: {
-    label: '⏱️ Comptes à rebours',
-    make: ({ data, day }) => {
-      const list = data.events.filter((e) => e.countdown && !e.repeat).map((event) => ({ event, left: daysBetween(day, dayKey(new Date(event.start))) }))
-        .filter((x) => x.left >= 0).sort((a, b) => a.left - b.left || a.event.start.localeCompare(b.event.start))
-      return [list.length > 0 && { id: 'rebours', list }]
-    },
-  },
-  rappels: { label: '🗒️ Pense-bête', make: ({ data, day }) => { const list = reminders(data, day); return [list.length > 0 && { id: 'rappels', list }] } },
   souvenir: { label: '📸 Souvenir', make: ({ data, day }) => { const memory = yearAgo(data, day); return [memory && { id: 'souvenir', memory }] } },
 }
 const ALL = Object.keys(BELOW) as BelowId[]
@@ -105,8 +104,8 @@ export function cardOrder(chosen: string[] = []): BelowId[] {
   return out
 }
 
-/** Les cartes à montrer au-dessus (`top`) et au-dessous (`below`) des boutons d'ajout */
-export function homeCards(state: HomeState): { top: HomeCard[]; /** Le champ « une phrase » */ phrase: boolean; below: HomeCard[] } {
+/** Ce qui se montre en haut (`top`), en grand sous la journée (`wide` : un deuxième billet ou direct) et en lignes dans « À voir » (`below`) */
+export function homeCards(state: HomeState): { top: HomeCard[]; /** Le champ « une phrase » */ phrase: boolean; wide: HomeCard[]; below: HomeCard[] } {
   const s: Seen = { ...state, day: dayKey(state.now) }, { data, sports, now } = s
   const shown = (id: string) => !data.layout?.hide.includes(id)
   const tickets = shown('billet') ? ticketsNow(data.tickets, [...sports, ...data.events], now) : []
@@ -117,6 +116,7 @@ export function homeCards(state: HomeState): { top: HomeCard[]; /** Le champ « 
   return {
     phrase: shown('phrase'),
     top: [...big.slice(0, 1), ...(s.asked ? [{ id: 'demandes' } as const] : [])],
-    below: [...big.slice(1), ...cardOrder(data.layout?.order).filter(shown).flatMap((k) => BELOW[k].make(s) as (HomeCard | false | undefined)[]).filter((c) => !!c)],
+    wide: big.slice(1),
+    below: cardOrder(data.layout?.order).filter(shown).flatMap((k) => BELOW[k].make(s) as (HomeCard | false | undefined)[]).filter((c) => !!c),
   }
 }

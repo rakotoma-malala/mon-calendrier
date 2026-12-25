@@ -1,10 +1,11 @@
-// Vitrine des trophées (Récap › Trophées) et carte de l'accueil quand un nouveau tombe.
+// Vitrine des trophées (Récap › Trophées) et ligne de l'accueil quand un nouveau tombe.
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { useNav } from '../nav'
 import { useToday } from '../clock'
 import { keyToDate } from '../dates'
 import { Rain } from '../Rain'
+import { Nudge } from './home/Nudge'
 import { trophyStates, type Trophy, type TrophyState } from '../trophies'
 
 const n = (x: number) => x.toLocaleString('fr-FR')
@@ -43,9 +44,9 @@ export function TrophyCard({ won: l }: { won: Trophy[] }) {
   const { update } = useStore()
   const { go } = useNav()
   const ids = l.map((t) => t.id).join()
-  const card = useRef<HTMLButtonElement>(null)
+  const card = useRef<HTMLLIElement>(null)
   const [rain, setRain] = useState(false)
-  // La pluie attend que la carte soit à l'écran : plus haut, on ne saurait pas ce qu'elle fête
+  // La pluie attend que la ligne soit à l'écran : plus haut, on ne saurait pas ce qu'elle fête
   useEffect(() => {
     const fresh = ids.split(',').filter((x) => !rained.has(x))
     if (!fresh.length || !card.current) return
@@ -61,12 +62,8 @@ export function TrophyCard({ won: l }: { won: Trophy[] }) {
   const see = () => { update((d) => ({ ...d, trophies: Object.fromEntries(Object.entries(d.trophies).map(([k, x]) => [k, { ...x, seen: true }])) })); go('recap', 'trophees') }
   return (
     <>
-      <button ref={card} type="button" className="board year-card" style={{ '--c': '#c98a12' } as React.CSSProperties} onClick={see}>
-        <span className="board-in">
-          <span className="board-text"><span className="board-kicker">🏆 {l.length > 1 ? `${l.length} trophées débloqués` : 'Trophée débloqué'}</span><strong>{l.length > 1 ? l.slice(0, 3).map((t) => t.name).join(', ') + (l.length > 3 ? '…' : '') : l[0].name}</strong>{l.length === 1 && <small>{l[0].what}</small>}</span>
-          <b className="board-time" aria-hidden="true">{l[0].icon}</b>
-        </span>
-      </button>
+      <Nudge ref={card} icon={l[0].icon} title={l.length > 1 ? `${l.length} trophées débloqués` : l[0].name} onClick={see}
+        detail={l.length > 1 ? l.slice(0, 3).map((t) => t.name).join(', ') + (l.length > 3 ? '…' : '') : `Trophée débloqué · ${l[0].what}`} />
       {rain && <Rain emoji="🏆" />}
     </>
   )

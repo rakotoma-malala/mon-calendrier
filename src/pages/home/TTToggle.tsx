@@ -9,8 +9,8 @@ export function TTToggle({ dayKey }: { dayKey: string }) {
   const pick = (v: 'bureau' | 'tt') => set((w) => withStatus(w, { [dayKey]: v }))
   return (
     <div className="seg tt-toggle" role="group" aria-label="Lieu de travail">
-      <button className={s === 'bureau' ? 'on' : ''} onClick={() => pick('bureau')}>🏢 Bureau</button>
-      <button className={s === 'tt' ? 'on' : ''} onClick={() => pick('tt')}>🏠 Télétravail</button>
+      <button type="button" aria-pressed={s === 'bureau'} className={s === 'bureau' ? 'on' : ''} onClick={() => pick('bureau')}>Bureau</button>
+      <button type="button" aria-pressed={s === 'tt'} className={s === 'tt' ? 'on' : ''} onClick={() => pick('tt')}>Télétravail</button>
     </div>
   )
 }

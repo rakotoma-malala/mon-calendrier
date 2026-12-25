@@ -1,23 +1,20 @@
-import { QuickAdd } from '../QuickAdd'
+// Accueil : la date, une seule grande carte, de quoi noter, la journée, et ce qu'il y a à voir. Règles : `src/homeCards.ts`.
 import { useMemo, useState } from 'react'
 import Fil from './home/Fil'
-import Cartes from './home/Cartes'
-import Journee from './home/Journee'
 import { LiveBoard } from './home/LiveBoard'
 import { Radio } from './home/Radio'
 import { WeatherChip } from './home/WeatherChip'
-import { Shortcuts } from './home/Shortcuts'
 import { NextUp } from './home/NextUp'
-import { PhraseField } from './home/PhraseField'
+import { AddButton, PhraseField } from './home/PhraseField'
 import { DiaryCard } from '../forms/DiaryForm'
 import { Reminders } from './home/Reminders'
-import { Countdowns } from './home/Countdowns'
+import { Countdown } from './home/Countdown'
 import { homeCards, type HomeCard } from '../homeCards'
 import { PronoCard } from './Pronos'
 import { YearCard } from './YearRecap'
 import { TicketStub } from './Tickets'
 import { TrophyCard } from './Trophies'
-import { OutfitPick } from '../forms/OutfitPick'
+import { Nudge } from './home/Nudge'
 import { useItemEditor } from '../ItemEditor'
 import { Icon } from '../icons'
 import { WeekCard } from '../forms/WeekSheet'
@@ -25,27 +22,21 @@ import { PollWaiting } from '../forms/PollForm'
 import { Souvenir } from './home/Souvenir'
 import { BackupReminder } from '../BackupReminder'
 import { RequestsBanner } from '../RequestsBanner'
+import { useNav } from '../nav'
 import { storage, useStore } from '../store'
 import { useShare } from '../ShareProvider'
 import { specialDay } from '../special'
 import { useMinute, useToday } from '../clock'
 import { keyToDate } from '../dates'
 
-const VIEWS = [
-  { id: 'fil', label: 'Fil', el: <Fil /> },
-  { id: 'cartes', label: 'Cartes', el: <Cartes /> },
-  { id: 'journee', label: 'Journée', el: <Journee /> },
-] as const
-type ViewId = (typeof VIEWS)[number]['id']
-const KEY = 'mon-calendrier:vue-accueil'
+/** Lignes de « À voir » montrées d'emblée ; le reste au toucher */
+const FIRST = 3
 
 export default function Home() {
-  const [view, setView] = useState<ViewId>(() => {
-    const v = localStorage.getItem(KEY)
-    return VIEWS.some((x) => x.id === v) ? (v as ViewId) : 'fil'
-  })
+  const [rest, setRest] = useState(false)
   const { data, sports } = useStore()
   const { create } = useItemEditor()
+  const { openSection } = useNav()
   const asked = useShare().pending.length
   const minute = useMinute()
   const [, saved] = useState(0)
@@ -57,14 +48,15 @@ export default function Home() {
       case 'billet': return <TicketStub key={c.ticket.id} t={c.ticket} />
       case 'demandes': return <RequestsBanner key={c.id} />
       case 'prono': return <PronoCard key={c.id} next={c.next} done={c.done} />
-      case 'tenue': return <OutfitPick key={c.id} />
+      case 'tenue': return <Nudge key={c.id} icon="👟" title="Tu mets quoi aujourd’hui ?" detail="Voir la tenue proposée" onClick={() => create('tenue')} />
       case 'mot': return <DiaryCard key={c.id} />
       case 'semaine': return <WeekCard key={c.id} />
       case 'sondage': return <PollWaiting key={c.poll.id} p={c.poll} />
       case 'trophees': return <TrophyCard key={c.id} won={c.won} />
       case 'bilan': return <YearCard key={c.id} year={c.year} />
       case 'sauvegarde': return <BackupReminder key={c.id} onDone={() => saved((n) => n + 1)} />
-      case 'rebours': return <Countdowns key={c.id} list={c.list} />
+      case 'rebours': return <Countdown key={c.event.id} event={c.event} left={c.left} />
+      case 'courses': return <Nudge key={c.id} icon="🛒" title={`${c.names.length} chose${c.names.length > 1 ? 's' : ''} à acheter`} detail={c.names.join(', ')} onClick={() => openSection('courses')} />
       case 'rappels': return <Reminders key={c.id} list={c.list} />
       case 'souvenir': return <Souvenir key={c.id} memory={c.memory} />
     }
@@ -72,10 +64,6 @@ export default function Home() {
   const day = useToday()
   const d = keyToDate(day)
   const special = specialDay(day, sports)
-  const choose = (v: ViewId) => {
-    setView(v)
-    localStorage.setItem(KEY, v)
-  }
 
   return (
     <>
@@ -85,21 +73,20 @@ export default function Home() {
           <div className="home-sub"><p className="home-date">{d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</p><WeatherChip day={day} /></div>
         </div>
         <Radio day={day} special={special} />
-        <div className="seg" role="tablist" aria-label="Vue de l’accueil">
-          {VIEWS.map((v) => (
-            <button key={v.id} role="tab" aria-selected={v.id === view} className={v.id === view ? 'on' : ''} onClick={() => choose(v.id)}>
-              {v.label}
-            </button>
-          ))}
-        </div>
       </header>
-      <NextUp top />
+      <NextUp second={cards.top.some((c) => c.id !== 'demandes')} />
       {cards.top.map(show)}
-      {cards.phrase && <PhraseField />}
-      <QuickAdd where="home" />
-      <Shortcuts />
-      {cards.below.map(show)}
-      {VIEWS.find((v) => v.id === view)!.el}
+      {cards.phrase ? <PhraseField /> : <AddButton wide />}
+      <Fil>
+        {cards.wide.map(show)}
+        {cards.below.length > 0 && (
+          <section className="nudges">
+            <h2>À voir</h2>
+            <ul className="group-card">{cards.below.slice(0, rest ? undefined : FIRST).map(show)}</ul>
+            {cards.below.length > FIRST && !rest && <button type="button" className="fil-week" onClick={() => setRest(true)}>Voir le reste</button>}
+          </section>
+        )}
+      </Fil>
       <button type="button" className="link customize" onClick={() => create('accueil')}><Icon name="gear" size={18} /> Personnaliser l’accueil</button>
     </>
   )

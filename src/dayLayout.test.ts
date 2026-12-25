@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { JOURNEE, layoutDay } from './dayLayout'
+import { firstHour, JOURNEE, layoutDay } from './dayLayout'
 
 const d = (hm: string) => new Date(`2026-12-16T${hm}`)
 
@@ -21,5 +21,11 @@ describe('mise en page de la Journée', () => {
     const { blocks, bands, height } = layoutDay([{ start: d('20:00'), end: new Date('2026-12-17T00:00') }], [{ start: d('05:00') }])
     expect(blocks[0].top).toBe(5 * JOURNEE.hour)
     expect(bands[0].top + bands[0].height).toBe(height)
+  })
+  it('nuit vide repliée : 7 h, ou plus tôt s’il s’y passe quelque chose', () => {
+    const gp = [{ start: d('05:30') }]
+    expect([firstHour([]), firstHour([{ start: d('09:00') }]), firstHour(gp), firstHour([], d('02:10'))]).toEqual([7, 7, 5, 2])
+    const { blocks, height } = layoutDay([], gp, { ...JOURNEE, start: firstHour(gp) })
+    expect([blocks[0].top, height]).toEqual([.5 * JOURNEE.hour, 19 * JOURNEE.hour])
   })
 })

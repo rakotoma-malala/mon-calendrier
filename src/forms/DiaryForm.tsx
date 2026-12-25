@@ -3,23 +3,13 @@ import { useState, type ReactNode } from 'react'
 import { useDiary, diaryDay, WORD_MAX, wordsOf } from '../diary'
 import { Empty, FormButtons } from '../components'
 import { keyToDate, monthLabel } from '../dates'
-import { useMinute } from '../clock'
+import { useItemEditor } from '../ItemEditor'
+import { Nudge } from '../pages/home/Nudge'
 
 /** Accueil, le soir (`homeCards`) : une ligne, et la carte s'en va */
 export function DiaryCard() {
-  const { save } = useDiary()
-  useMinute()
-  const [text, setText] = useState('')
-  const day = diaryDay(new Date())
-  return (
-    <form className="card word" onSubmit={(e) => { e.preventDefault(); if (text.trim()) save(day, text) }}>
-      <label htmlFor="mot">📝 Ta journée en un mot<small className="muted">Tu le retrouveras dans un an.</small></label>
-      <div className="row">
-        <input id="mot" className="grow" value={text} maxLength={WORD_MAX} onChange={(e) => setText(e.target.value)} placeholder="Ex. fou rire au resto" enterKeyHint="done" autoComplete="off" />
-        <button disabled={!text.trim()}>Noter</button>
-      </div>
-    </form>
-  )
+  const { create } = useItemEditor()
+  return <Nudge icon="📝" title="Ta journée en un mot" detail="Tu le retrouveras dans un an" onClick={() => create('mot')} />
 }
 
 export function DiaryForm({ day: given, onDone }: { day?: string; onDone: () => void }) {

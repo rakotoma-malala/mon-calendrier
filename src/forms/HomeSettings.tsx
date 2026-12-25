@@ -23,13 +23,14 @@ export function HomeSettings({ close }: { close: () => void }) {
   return (
     <div className="form arrange">
       <h2>Personnaliser l’accueil</h2>
-      <p className="muted">Décoche ce que tu ne veux plus voir. Une carte cochée n’apparaît que quand elle a quelque chose à dire.</p>
-      <h3>Au-dessus des boutons</h3>
+      <p className="muted">Décoche ce que tu ne veux plus voir. Ce qui est coché n’apparaît que quand il y a quelque chose à dire.</p>
+      <h3>En haut</h3>
       <ul className="tasks">
         {Object.entries(TOP).map(([id, label]) => <li key={id}>{show(id, label)}</li>)}
       </ul>
       <p className="muted">Les demandes de RDV restent toujours en haut : quelqu’un attend ta réponse.</p>
-      <h3>En dessous, dans cet ordre</h3>
+      <h3>« À voir », dans cet ordre</h3>
+      <p className="muted">Les trois premières lignes sont affichées, le reste au toucher.</p>
       <ul className="tasks">
         {order.map((id, i) => {
           const label = cardLabel(id), name = label.replace(/^\S+ /, '')

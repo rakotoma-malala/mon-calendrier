@@ -5,7 +5,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { SectionId } from './types'
 
-export type TabId = 'home' | 'cal' | 'sec' | 'recap'
+export type TabId = 'home' | 'jour' | 'cal' | 'sec' | 'recap'
 interface Place { tab: TabId; section?: SectionId; /** Onglet à ouvrir dans la section (ou dans Récap) */ sub?: string; pushed?: boolean }
 interface Nav extends Place {
   go: (tab: TabId, sub?: string) => void

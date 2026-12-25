@@ -2,6 +2,8 @@ export type SectionId = 'foot' | 'esport' | 'moto' | 'medias' | 'jeux' | 'parfum
 
 export interface Section {
   id: SectionId
+  /** Rayon de l'onglet Sections ; « sport » sert aussi de filtre au calendrier */
+  group: 'quotidien' | 'sport' | 'loisirs'
   label: string
   emoji: string
   color: string

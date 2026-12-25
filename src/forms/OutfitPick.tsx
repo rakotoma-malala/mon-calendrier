@@ -9,8 +9,8 @@ import { rankPerfumes } from '../perfumes/suggest'
 import { useDayPlan } from '../perfumes/useDayPlan'
 import { WEAR_KINDS } from './WearForm'
 
-/** `instead` : à montrer s'il n'y a pas assez de pièces pour une tenue */
-export function OutfitPick({ instead }: { instead?: ReactNode }) {
+/** `instead` : à montrer s'il n'y a pas assez de pièces pour une tenue ; `onDone` : tenue notée */
+export function OutfitPick({ instead, onDone }: { instead?: ReactNode; onDone?: () => void }) {
   const { data, update } = useStore()
   const day = useToday()
   const [turn, setTurn] = useState(0)
@@ -19,10 +19,10 @@ export function OutfitPick({ instead }: { instead?: ReactNode }) {
   if (look.length < 2) return instead
   const scents = wornOn(data.perfumeLog, day) ? [] : rankPerfumes(data.perfumes.filter((p) => p.list === 'collection' && !p.finished), data.perfumeLog, day, plan)
   const scent = scents[turn % Math.min(scents.length, 5)]
-  const wear = () => update((d) => ({
+  const wear = () => { onDone?.(); update((d) => ({
     ...d, wearLog: look.reduce((log, x) => toggleWorn(log, day, x.w.id), d.wearLog),
     perfumeLog: scent ? toggleWorn(d.perfumeLog, day, scent.p.id) : d.perfumeLog,
-  }), scent ? 'Tenue et parfum notés' : 'Tenue notée')
+  }), scent ? 'Tenue et parfum notés' : 'Tenue notée') }
   return (
     <section className="card pick" key={turn}>
       <small>Aujourd’hui, je mettrais{plan.temp !== undefined && ` (${Math.round(plan.temp)}°${plan.rain ? ', pluie' : ''})`}</small>
