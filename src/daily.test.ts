@@ -162,7 +162,7 @@ describe('météo', () => {
     expect(parseCities({})).toEqual([])
   })
   it('la radio annonce la pluie en premier', () => {
-    expect(radioLine({ day: D, hour: 9, left: [], total: 0, tasks: { todo: 0, done: 0 }, work: 'repos', birthdays: [], tomorrow: 0, weather: { rain: { at: 18, snow: false }, max: 7 } })).toMatch(/Pluie annoncée vers 18 h/)
+    expect(radioLine({ day: D, hour: 9, left: 0, total: 0, tasks: { todo: 0, done: 0 }, work: 'repos', birthdays: [], tomorrow: 0, weather: { rain: { at: 18, snow: false }, max: 7 } })).toMatch(/Pluie annoncée vers 18 h/)
   })
 })
 

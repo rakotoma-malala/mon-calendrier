@@ -125,10 +125,10 @@ export default function Budget() {
           <div className="card budget-hero">
             <span className="muted">Solde</span>
             <strong className={`big${revenus - depenses < 0 ? ' neg' : ''}`}>{euros(revenus - depenses)}</strong>
-            <span className="split" aria-hidden="true"><i style={{ width: `${revenus ? Math.min(100, (depenses / revenus) * 100) : depenses ? 100 : 0}%` }} /></span>
+            {(revenus > 0 || depenses > 0) && <span className="split" aria-hidden="true"><i style={{ width: `${revenus ? Math.min(100, (depenses / revenus) * 100) : depenses ? 100 : 0}%` }} /></span>}
             <div className="budget-sum">
-              <div><span className="muted">Revenus</span><b className="pos">{euros(revenus)}</b>{revPrevu > 0 && <small className="muted">+ {euros(revPrevu)} prévu</small>}</div>
-              <div><span className="muted">Dépenses</span><b className="neg">{euros(depenses)}</b>{depPrevu > 0 && <small className="muted">+ {euros(depPrevu)} prévu</small>}</div>
+              <div><span className="muted">Revenus</span><b className={revenus > 0 ? 'pos' : ''}>{euros(revenus)}</b>{revPrevu > 0 && <small className="muted">+ {euros(revPrevu)} prévu</small>}</div>
+              <div><span className="muted">Dépenses</span><b className={depenses > 0 ? 'neg' : ''}>{euros(depenses)}</b>{depPrevu > 0 && <small className="muted">+ {euros(depPrevu)} prévu</small>}</div>
               {(revPrevu > 0 || depPrevu > 0) && <div><span className="muted">Fin de mois</span><b className={soldeFin >= 0 ? '' : 'neg'}>{euros(soldeFin)}</b></div>}
             </div>
           </div>

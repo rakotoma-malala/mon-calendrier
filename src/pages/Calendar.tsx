@@ -13,6 +13,7 @@ import type { Section } from '../types'
 import { useItemEditor } from '../ItemEditor'
 import { RequestsBanner } from '../RequestsBanner'
 import { useTasks } from '../tasks'
+import { SportsDown } from '../SportsDown'
 
 /** Ce que montrent les dessins et la liste du jour */
 const FILTERS: [string, string, (s: Section) => boolean][] = [
@@ -81,6 +82,7 @@ export default function Calendar() {
       </div>
       <div className="day-head"><h2 className="day">{dayLabel(keyToDate(selected))}</h2>{away && <button className="link" onClick={() => choose(today())}>Aujourd’hui</button>}</div>
       {trip2 && <button type="button" className="trip-line" style={{ '--c': trip2.color } as React.CSSProperties} onClick={() => openSection('pense')}>🧳 <b>{trip2.trip.name}</b> <span>jour {trip2.n} sur {tripDays(trip2.trip)}</span></button>}
+      {(filter === 'sport' || filter === 'tout') && <SportsDown />}
       <QuickAdd where="calendar" date={selected} />
       {shown.length ? (
         <ul className="list">{shown.map((it) => <ItemRow key={it.id} item={it} check={it.kind === 'tache' ? { done: !!it.done, toggle: () => tasks.toggle(it.id) } : undefined} onClick={editor.tap(it)} />)}</ul>

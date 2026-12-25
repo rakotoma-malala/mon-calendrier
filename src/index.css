@@ -429,11 +429,16 @@ main.from-left { animation-name: page-left; }
 .tt-toggle button { padding: 6px clamp(6px, 2.4vw, 10px); font-size: clamp(12.5px, 3.6vw, 13.5px); }
 .fil-none { margin: 0 2px; color: var(--muted); font-size: 15px; }
 .fil-week { width: 100%; min-height: 44px; margin-top: 8px; color: var(--muted); font-size: 15px; font-weight: 500; background: none; box-shadow: none; }
+.fil-behind { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 2px; color: var(--muted); font-size: 15px; font-weight: 500; background: none; box-shadow: none; }
+.fil-behind svg { transition: rotate 180ms var(--ease-out); }
+.fil-behind[aria-expanded='true'] svg { rotate: 90deg; }
+.down { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; padding: 10px 10px 10px 16px; border-radius: 16px; background: var(--warn-bg); color: var(--fg); font-size: 15px; line-height: 1.35; }
+.down button { flex: none; min-height: 44px; }
 .fil-date { display: inline-block; }
 .fil-presence { font-weight: 400; font-size: 13px; color: var(--muted); letter-spacing: 0; }
 .fil-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; }
 .fil-row + .fil-row, .fil-row + div .cine-toggle, .cine-toggle ~ .fil-row { border-top: 1px solid var(--line); }
-.fil-row.past { opacity: .5; }
+.late { color: var(--warn); font-weight: 600; }
 .fil-time { width: 44px; flex: none; color: var(--muted); font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .fil-body { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
 .fil-row .fil-body { border-left: 4px solid var(--c); border-radius: 2px; padding-left: 12px; }

@@ -10,6 +10,8 @@ import { radioLine, radioLines, type RadioContext } from './radio'
 import { liveEvents, specialDay } from './special'
 import { backupDue } from './storage'
 import { finishLine, tally } from './tasks'
+import { behindLabel, isLate, splitToday } from './todayList'
+import type { AgendaItem } from './agenda'
 import type { Perfume, SportEvent } from './types'
 
 const espn = (status: unknown, extra: object = {}) => ({ header: { competitions: [{ status, competitors: [
@@ -46,20 +48,38 @@ describe('direct du PSG', () => {
 
 describe('accueil', () => {
   const sports = [{ section: 'foot', title: 'Lens – Paris Saint-Germain', start: new Date('2026-12-24T21:00').toISOString() }, { section: 'moto', title: 'GP de Monaco', start: new Date('2026-12-27T14:00').toISOString() }] as SportEvent[]
-  const ctx = (p: Partial<RadioContext> = {}): RadioContext => ({ day: '2026-12-16', hour: 9, left: [], total: 0, tasks: { todo: 0, done: 0 }, work: 'bureau', birthdays: [], tomorrow: 0, ...p })
+  const ctx = (p: Partial<RadioContext> = {}): RadioContext => ({ day: '2026-12-16', hour: 9, left: 0, total: 0, tasks: { todo: 0, done: 0 }, work: 'bureau', birthdays: [], tomorrow: 0, ...p })
   it('jours spéciaux', () => {
     expect(['2026-12-24', '2026-12-27', '2027-04-26', '2026-12-25'].map((d) => specialDay(d, sports)?.kind)).toEqual(['psg', 'gp', 'fete', undefined])
   })
   it('radio : le match d’abord, puis selon la journée ; toucher fait le tour', () => {
     const match = { special: specialDay('2026-12-24', sports), day: '2026-12-24' }
-    expect(radioLine(ctx(match))).toMatch(/Lens – Paris Saint-Germain à 21:00/)
+    expect(radioLine(ctx(match))).toMatch(/^Jour de match/)
+    // Le nom et l'heure sont juste en dessous : la radio ne les répète pas
+    expect(radioLines(ctx({ ...match, left: 1, total: 1 })).join(' ')).not.toMatch(/Lens|21:00/)
     expect(radioLine(ctx({ ...match, hour: 22 }))).toMatch(/coup de sifflet/)
     expect(radioLine(ctx({ ...match, birthdays: ['Anniversaire Léa'] }))).toMatch(/Anniversaire Léa/)
-    const four = Array(4).fill({ title: 'x', time: '10:00' })
-    expect(radioLines(ctx({ left: four, total: 4 }))[0]).toBe('Box, box. 4 trucs aujourd\'hui, on gère les pneus.')
-    expect(radioLines(ctx({ left: four, total: 5 }))[0]).toMatch(/Encore 4/)
+    expect(radioLines(ctx({ left: 4, total: 4 }))[0]).toBe('Box, box. 4 trucs aujourd\'hui, on gère les pneus.')
+    expect(radioLines(ctx({ left: 4, total: 5 }))[0]).toMatch(/Encore 4/)
     const all = radioLines(ctx({ tasks: { todo: 3, done: 0 } }))
     expect(new Set(all.map((_, i) => radioLine(ctx({ tasks: { todo: 3, done: 0 } }), i))).size).toBe(all.length)
+  })
+  it('aujourd’hui : le passé se replie, une tâche en retard se montre', () => {
+    const at = (h: string) => new Date(`2026-12-24T${h}`), now = at('14:20')
+    const i = (id: string, kind: AgendaItem['kind'], h?: string, more: Partial<AgendaItem> = {}): AgendaItem => ({ id, kind, section: kind === 'tache' ? 'travail' : 'sorties', title: id, start: at(h ?? '00:00').toISOString(), ...(h ? {} : { allDay: true }), ...more })
+    const mails = i('mails', 'tache', undefined, { done: true }), demo = i('demo', 'tache', '10:00', { end: at('11:30').toISOString() }), appel = i('appel', 'tache', '14:00')
+    const cafe = i('cafe', 'perso', '09:00', { end: at('10:00').toISOString() }), match = i('match', 'match', '13:00'), diner = i('diner', 'perso', '20:30'), noel = i('noel', 'perso')
+    const ids = (r: ReturnType<typeof splitToday>) => [r.left, r.behind].map((l) => l.map((x) => x.id).join(' '))
+    const all = [noel, mails, cafe, demo, match, appel, diner]
+    // Un match sans heure de fin reste là pendant qu'il se joue
+    expect(ids(splitToday(all, now))).toEqual(['noel demo match appel diner', 'mails cafe'])
+    expect(ids(splitToday(all, at('15:30')))[1]).toBe('mails cafe match')
+    expect(all.filter((x) => isLate(x, now)).map((x) => x.id)).toEqual(['demo'])
+    // Déjà dit par la grande carte au-dessus : pas répété, sauf une tâche (sa case à cocher)
+    expect(ids(splitToday(all, now, { said: ['diner', 'demo'] }))[0]).toBe('noel demo match appel')
+    // Cochée à l'instant : elle reste en place, puis se replie à la prochaine ouverture
+    expect(ids(splitToday([mails], now, { settled: new Set() }))).toEqual(['mails', ''])
+    expect([[mails], [mails, cafe]].map(behindLabel)).toEqual(['1 chose faite', '2 choses passées'])
   })
   it('drapeau à damier : dernière tâche cochée seulement', () => {
     const t = (id: string, done: boolean, date = '2026-12-24') => ({ id, date, text: id, done })

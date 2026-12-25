@@ -12,6 +12,7 @@ import { at, time } from './home/shared'
 import { CineGroup } from './home/CineGroup'
 import { Row } from './home/Row'
 import { TTToggle } from './home/TTToggle'
+import { SportsDown } from '../SportsDown'
 
 const { end: END, hour: HOUR } = JOURNEE
 const DAYS = 14
@@ -71,6 +72,7 @@ export default function Journee() {
         </div>
       </div>
       <TTToggle dayKey={key} />
+      <SportsDown />
       {(allDay.length > 0 || cinema.length > 0) && (
         <div className="group-card jr-all">
           {allDay.map((it) => <Row key={it.id} item={it} day />)}

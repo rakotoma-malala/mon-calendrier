@@ -4,8 +4,8 @@ import type { SpecialDay } from './special'
 export interface RadioContext {
   day: string // AAAA-MM-JJ
   hour: number
-  /** Choses à venir aujourd'hui (perso et travail), et combien au total */
-  left: { title: string; time: string }[]
+  /** Combien de choses à venir aujourd'hui (perso et travail), et combien au total. Pas leur nom : le panneau et la liste le disent juste en dessous */
+  left: number
   total: number
   tasks: { todo: number; done: number }
   /** Jour sans travail, télétravail ou bureau */
@@ -18,17 +18,16 @@ export interface RadioContext {
   weather?: { rain?: { at: number; snow: boolean }; max?: number }
 }
 
-const hm = (d?: Date) => (d ? d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '')
 const seed = (s: string) => [...s].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7)
 
 /** Phrases possibles, les plus importantes d'abord */
 export function radioLines(c: RadioContext): string[] {
   const top: string[] = [], rest: string[] = []
-  const dow = new Date(`${c.day}T12:00`).getDay(), n = c.left.length, again = n < c.total ? 'encore ' : ''
+  const dow = new Date(`${c.day}T12:00`).getDay(), n = c.left, again = n < c.total ? 'encore ' : ''
   for (const b of c.birthdays) top.push(`« ${b} », c'est aujourd'hui. Envoie le message maintenant, pas demain.`)
   if (c.special?.kind === 'fete') top.push('Joyeux anniversaire ! Aujourd’hui, drapeaux bleus pour tout le monde : on te laisse passer.')
-  if (c.special?.kind === 'psg') top.push(c.special.at && c.special.at.getHours() <= c.hour ? `${c.special.title} : on ne parle plus à personne avant le coup de sifflet final.` : `${c.special.title} à ${hm(c.special.at)}. Objectif : tout finir avant le coup d'envoi.`)
-  if (c.special?.kind === 'gp') top.push(`Jour de course : ${c.special.title}${c.special.at ? ` à ${hm(c.special.at)}` : ''}. Aucun rendez-vous pendant, c'est le règlement.`)
+  if (c.special?.kind === 'psg') top.push(c.special.at && c.special.at.getHours() <= c.hour ? 'Jour de match. On ne parle plus à personne avant le coup de sifflet final.' : 'Jour de match. Objectif : tout finir avant le coup d’envoi.')
+  if (c.special?.kind === 'gp') top.push('Jour de course. Aucun rendez-vous pendant, c’est le règlement.')
 
   const rain = c.weather?.rain, max = c.weather?.max
   if (rain) top.push(rain.snow ? `Neige annoncée vers ${rain.at} h. Pneus pluie obligatoires, et de vraies chaussures.` : `Pluie annoncée vers ${rain.at} h. On prépare les intermédiaires et le parapluie.`)
@@ -36,7 +35,7 @@ export function radioLines(c: RadioContext): string[] {
   if (c.hour < 5) rest.push('Il est tard. Voiture de sécurité, tout le monde au lit.')
   if (n >= 4) rest.push(`Box, box. ${again ? 'Encore ' : ''}${n} trucs aujourd'hui, on gère les pneus.`)
   else if (n >= 2) rest.push(`${again ? 'Encore ' : ''}${n} trucs au programme. Rythme de course, sans attaquer.`)
-  else if (n === 1) rest.push(`${again ? 'Plus qu’un truc' : 'Un seul truc'} aujourd'hui : ${c.left[0].title}, ${c.left[0].time}. Stratégie à un arrêt.`)
+  else if (n === 1) rest.push(`${again ? 'Plus qu’un truc' : 'Un seul truc'} aujourd'hui. Stratégie à un arrêt.`)
   else if (c.total) rest.push('Programme du jour terminé. Tour de rentrée, on souffle.')
   else rest.push(c.work === 'bureau' ? 'Rien après le boulot. La fenêtre d’arrêt est grande ouverte ce soir.' : 'Piste vide, aucune consigne. Profite.')
   if (c.tasks.todo >= 3) rest.push(`${c.tasks.todo} tâches à faire. Push, push, push.`)

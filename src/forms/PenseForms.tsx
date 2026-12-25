@@ -93,10 +93,10 @@ export function GiftForm({ editing, who = '', onDone }: { editing?: Gift; who?: 
   )
 }
 
-export function DebtForm({ editing, onDone }: { editing?: Debt; onDone: () => void }) {
+export function DebtForm({ editing, preset, onDone }: { editing?: Debt; /** Déjà compris de la phrase de l'accueil */ preset?: Omit<Debt, 'id'>; onDone: () => void }) {
   const col = useCollection('debts')
   const { saveDebt } = useBudget()
-  const [d, setD] = useState<Omit<Debt, 'id'>>(editing ?? { who: '', amount: 0, mine: false, date: today() })
+  const [d, setD] = useState<Omit<Debt, 'id'>>(editing ?? preset ?? { who: '', amount: 0, mine: false, date: today() })
   const people = [...new Set(col.items.map((x) => x.who))]
   const save = () => {
     const x = { ...d, who: d.who.trim(), what: d.what?.trim() || undefined }

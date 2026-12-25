@@ -96,14 +96,14 @@ export default function Lego() {
   const order = STATUS.map(([k]) => k)
   return (
     <>
-      <p className="muted">{owned.length} set{owned.length > 1 ? "s" : ""} · {owned.filter((l) => l.status === 'a-construire').length} à construire · {owned.reduce((n, l) => n + (l.pieces ?? 0), 0).toLocaleString('fr-FR')} pièces</p>
+      {legos.length > 0 && <><p className="muted">{owned.length} set{owned.length > 1 ? "s" : ""} · {owned.filter((l) => l.status === 'a-construire').length} à construire · {owned.reduce((n, l) => n + (l.pieces ?? 0), 0).toLocaleString('fr-FR')} pièces</p>
       <div className="row chips">
         {([['tous', 'Tous'], ...STATUS] as [LegoStatus | 'tous', string][]).map(([k, t]) => (
           <button key={k} className={filter === k ? 'chip on' : 'chip'} onClick={() => setFilter(k)}>
             {t} ({k === 'tous' ? owned.length : legos.filter((l) => l.status === k).length})
           </button>
         ))}
-      </div>
+      </div></>}
       <button className="add-wide" onClick={() => setEditing({ ...blank(), status: filter === 'tous' ? 'a-construire' : filter })}>+ Ajouter un set</button>
       {shown.length ? (
         <ul className="list">
@@ -123,7 +123,7 @@ export default function Lego() {
             </li>
           ))}
         </ul>
-      ) : <Empty>Aucun set ici pour l'instant.</Empty>}
+      ) : <Empty>{legos.length ? 'Aucun set dans ce rayon.' : 'Ajoute ton premier set : tape son numéro ou son nom, le nombre de pièces se remplit tout seul.'}</Empty>}
     </>
   )
 }

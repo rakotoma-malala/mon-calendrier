@@ -6,20 +6,29 @@ import { useMinute } from '../../clock'
 import { useItemEditor } from '../../ItemEditor'
 import { pressable } from '../../components'
 import { Rolling } from '../../Rolling'
-import { detailOf } from '../../agenda'
-import { leavingSoon, nextMove, travelLabel } from '../../travel'
+import { detailOf, type AgendaItem } from '../../agenda'
+import { leavingSoon, nextMove, travelLabel, type Next } from '../../travel'
 import { at, countdown, dayName, sameDay, time } from './shared'
 
-/** `second` : une grande carte (billet, direct) occupe déjà le haut ; le panneau ne passe devant qu'à l'approche du départ */
-export function NextUp({ second }: { second: boolean }) {
+/**
+ * Ce que montre le panneau (`undefined` : rien à l'horizon ; `null` : pas de panneau).
+ * `second` : une grande carte (billet, direct) occupe déjà le haut ; le panneau ne passe devant qu'à l'approche du départ
+ */
+export function useNextUp(second: boolean): Next<AgendaItem> | null | undefined {
   useMinute()
-  const agenda = useAgenda()
-  const { tap } = useItemEditor()
-  const now = new Date()
+  const agenda = useAgenda(), now = new Date()
   // Pas encore commencé, avec une heure ; ni ligne du budget, ni sortie ciné, ni tâche déjà cochée
   const next = nextMove(agenda.upcoming(now).filter((i) => i.kind !== 'budget' && i.kind !== 'cine' && !i.allDay && !i.done), now)
   // Un billet a déjà sa grande carte
   if (second && (!leavingSoon(next, now) || next?.item.bits?.ticket || next?.item.kind === 'billet')) return null
+  return next
+}
+
+export function NextUp({ next }: { next: ReturnType<typeof useNextUp> }) {
+  const { tap } = useItemEditor()
+  useMinute()
+  const now = new Date()
+  if (next === null) return null
   if (!next) return (
     <section className="board"><div className="board-in"><div className="board-text"><strong>Rien à l’horizon</strong><small>La piste est libre. Ajoute quelque chose juste en dessous.</small></div></div></section>
   )

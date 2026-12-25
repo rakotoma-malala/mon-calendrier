@@ -13,7 +13,7 @@ import { rainToday } from '../../weather'
 import { nb } from '../../fun'
 import type { SpecialDay } from '../../special'
 import { isPlan, type AgendaDay } from '../../agenda'
-import { at, time } from './shared'
+import { at } from './shared'
 
 export function Radio({ day, special }: { day: string; special: SpecialDay | null }) {
   const { data } = useStore()
@@ -27,7 +27,7 @@ export function Radio({ day, special }: { day: string; special: SpecialDay | nul
   const status = statusOf(data.work, day)
   const { weather: w } = useWeather()
   const text = radioLine({
-    day, hour: now.getHours(), total: all.length, left: left.map((i) => ({ title: i.title, time: time(at(i)) })),
+    day, hour: now.getHours(), total: all.length, left: left.length,
     tasks: { todo, done: total - todo }, special,
     work: status === 'bureau' || status === 'tt' ? status : status || holidayOf(day) ? 'conge' : 'repos',
     birthdays: today.allDay.filter((i) => findEvent(data.events, i.id)?.event.repeat === 'an').map((i) => i.title),

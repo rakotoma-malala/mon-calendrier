@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import Fil from './home/Fil'
 import { LiveBoard } from './home/LiveBoard'
 import { HomeHead } from './home/HomeHead'
-import { NextUp } from './home/NextUp'
+import { NextUp, useNextUp } from './home/NextUp'
 import { AddButton, PhraseField } from './home/PhraseField'
 import { DiaryCard } from '../forms/DiaryForm'
 import { Reminders } from './home/Reminders'
@@ -61,14 +61,17 @@ export default function Home() {
     }
   }
   const day = useToday()
+  const next = useNextUp(cards.top.some((c) => c.id !== 'demandes'))
+  /** Déjà dit en grand au-dessus : pas répété dans la journée */
+  const said = [...(next ? [next.item.id] : []), ...[...cards.top, ...cards.wide].flatMap((c) => (c.id === 'billet' ? [`ticket-${c.ticket.id}`] : []))]
 
   return (
     <>
       <HomeHead day={day} />
-      <NextUp second={cards.top.some((c) => c.id !== 'demandes')} />
+      <NextUp next={next} />
       {cards.top.map(show)}
       {cards.phrase ? <PhraseField /> : <AddButton wide />}
-      <Fil>
+      <Fil said={said}>
         {cards.wide.map(show)}
         {cards.below.length > 0 && (
           <section className="nudges">

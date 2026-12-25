@@ -12,9 +12,10 @@ import { Pronos } from './Pronos'
 import { useItemEditor } from '../ItemEditor'
 import { ToCalendarLink } from '../forms/ToCalendar'
 import { Weekend } from '../forms/Weekend'
+import { SportsDown } from '../SportsDown'
 
 export default function SportSection({ section }: { section: 'foot' | 'esport' | 'moto' }) {
-  const { sports, sportsUpdatedAt } = useStore()
+  const { sports, sportsUpdatedAt, sportsDown } = useStore()
   const [tag, setTag] = useState('all')
   /** `undefined` = rien touché encore : le programme du prochain week-end de course est déplié */
   const [touched, setOpen] = useState<string | null>()
@@ -90,6 +91,9 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
     </>
   )
 
+  // Pas lu : on le dit, sans prétendre qu'il n'y a rien
+  if (!sportsUpdatedAt) return <>{tabs}{sportsDown ? <SportsDown /> : <Empty>Chargement…</Empty>}</>
+
   return (
     <>
       {tabs}
@@ -109,7 +113,7 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
       <SpoilSwitch />
       <RevealAll ids={past.filter((i) => i.veiled).map((i) => i.id)} />
       {past.length ? <ul className="list">{past.map(row)}</ul> : <Empty>Pas encore de résultats.</Empty>}
-      {sportsUpdatedAt && <p className="muted">Mis à jour : {dayLabel(new Date(sportsUpdatedAt))}</p>}
+      <p className="muted">Mis à jour : {dayLabel(new Date(sportsUpdatedAt))}</p>
     </>
   )
 }

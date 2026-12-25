@@ -16,7 +16,7 @@ import { useSeries } from '../useSeries'
 
 const KINDS: Record<MediaKind, string> = { serie: '📺 Série', film: '🎬 Film', livre: '📖 Livre' }
 const SHELVES: [Shelf, string, string][] = [
-  ['en-cours', 'En ce moment', 'Ajoute ce que tu es en train de regarder ou de lire.'], ['attente', 'En attente', 'Quand tu finis une série, touche « J’attends la suite » : la date s’affiche ici dès qu’elle est annoncée.'],
+  ['en-cours', 'En ce moment', 'Ajoute ce que tu es en train de regarder ou de lire.'], ['attente', 'En attente', 'Quand tu finis une série, touche « Saison ou série finie ? », puis « J’attends la suite » : la date s’affiche ici dès qu’elle est annoncée.'],
   ['a-voir', 'À voir', 'Rien de prévu pour l’instant.'], ['termine', 'Terminé', 'Rien de terminé pour l’instant.'],
 ]
 
@@ -59,17 +59,24 @@ function Fiche({ m, next }: { m: Media; /** Prochain épisode */ next?: string }
       {shelf === 'attente' ? <p className={`sequel${back ? ' back' : ''}`}>{back ? '🍿' : '⏳'} {sequelLabel(m, day)}</p> : next && <small className="muted">📅 {next}</small>}
       {shelf === 'en-cours' && <input value={m.progress ?? ''} aria-label={`Où tu en es : ${m.title}`} placeholder={serie ? 'Où tu en es (S2E5…)' : 'Où tu en es (p. 120…)'} onChange={(e) => patch(m.id, { progress: e.target.value })} />}
       {shelf === 'en-cours' && serie && (
-        <div className="row two">
+        <>
           <button type="button" className="plus-one" onClick={() => bump(m)}>{m.progress?.trim() ? '+1 épisode' : `Commencer au ${nextEpisode()}`}</button>
-          {nextSeason(m.progress) && <button type="button" onClick={() => patch(m.id, { progress: nextSeason(m.progress)! })}>Saison suivante</button>}
-        </div>
+          <details key={m.progress}>
+            <summary className="muted">Saison ou série finie ?</summary>
+            <div className="stack">
+              {nextSeason(m.progress) && <button type="button" onClick={() => patch(m.id, { progress: nextSeason(m.progress)! })}>Saison suivante</button>}
+              <button type="button" onClick={() => end(m, true)}>J’attends la suite</button>
+              <button type="button" onClick={() => end(m)}>Terminé ✓</button>
+            </div>
+          </details>
+        </>
       )}
       {shelf === 'termine' && <Review m={m} />}
       {shelf === 'attente' && <details><summary className="muted">Ma note et mon avis</summary><Review m={m} /></details>}
-      {(serie || shelf !== 'termine') && <div className="row two">
+      {(serie ? shelf !== 'en-cours' : shelf !== 'termine') && <div className="row two">
         {shelf === 'a-voir' && <button type="button" onClick={() => patch(m.id, { status: 'en-cours' })}>Commencer</button>}
         {shelf === 'attente' && <button type="button" className={back ? 'primary' : undefined} onClick={() => resume(m)}>Reprendre{again && again !== m.progress ? ` à ${again}` : ''}</button>}
-        {serie && (shelf === 'en-cours' || shelf === 'termine') && <button type="button" onClick={() => end(m, true)}>J’attends la suite</button>}
+        {serie && shelf === 'termine' && <button type="button" onClick={() => end(m, true)}>J’attends la suite</button>}
         {(shelf === 'en-cours' || shelf === 'a-voir') && <button type="button" onClick={() => end(m)}>Terminé ✓</button>}
         {shelf === 'attente' && <button type="button" onClick={() => forget(m)}>Je n’attends plus</button>}
       </div>}

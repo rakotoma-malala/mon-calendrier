@@ -1,17 +1,15 @@
-import { useState } from 'react'
+// Perso : ce qui arrive d'abord. Ajouter et modifier s'ouvrent dans la feuille du bas, comme partout.
 import { useStore } from '../store'
 import { buildAgenda } from '../agenda'
 import { Empty, ItemRow } from '../components'
 import { availability, dayAvailability } from '../work'
 import { addDays, dayKey, keyToDate, today } from '../dates'
 import { expandRepeats, findEvent } from '../repeat'
-
-import { EventForm } from '../forms/EventForm'
+import { useItemEditor } from '../ItemEditor'
 
 export default function Sorties() {
   const { data } = useStore()
-  const [editing, setEditing] = useState<string | null>(null)
-  const edit = (id: string) => { setEditing(id); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  const { create, tap } = useItemEditor()
   const now = keyToDate(today())
   const agenda = buildAgenda({ events: expandRepeats(data.events.filter((e) => e.section === 'sorties'), dayKey(addDays(now, -400)), dayKey(addDays(now, 400))) })
   const w = data.work
@@ -32,15 +30,15 @@ export default function Sorties() {
   return (
     <>
       <p className="muted">Aujourd’hui : {todayLabel}</p>
-      <EventForm key={editing ?? 'new'} editing={editing} onDone={setEditing} />
+      <button type="button" className="add-wide" onClick={() => create('perso')}>+ Ajouter</button>
       <h2 className="day">À venir</h2>
       {next.length ? (
-        <ul className="list">{next.map((i) => <ItemRow key={i.id} dated item={i} onClick={() => edit(i.id)} />)}</ul>
-      ) : <Empty>Rien de prévu.</Empty>}
-      <h2 className="day">Déjà faites</h2>
-      {past.length ? (
-        <ul className="list">{past.map((i) => <ItemRow key={i.id} dated item={i} onClick={() => edit(i.id)} />)}</ul>
-      ) : <Empty>Rien pour l'instant.</Empty>}
+        <ul className="list">{next.map((i) => <ItemRow key={i.id} dated item={i} onClick={tap(i)} />)}</ul>
+      ) : <Empty>Rien de prévu. Un resto, un ciné, un week-end : touche « + Ajouter ».</Empty>}
+      {past.length > 0 && <>
+        <h2 className="day">Déjà faites</h2>
+        <ul className="list">{past.map((i) => <ItemRow key={i.id} dated item={i} onClick={tap(i)} />)}</ul>
+      </>}
     </>
   )
 }

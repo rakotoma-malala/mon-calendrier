@@ -134,7 +134,7 @@ const EXPENSE_HINTS: [RegExp, string][] = [
   [/edf|engie|electricite|gaz|eau\b|internet|box|free|sfr|orange|bouygues|forfait|impot|taxe/, '🧾 Factures'],
   [/netflix|spotify|deezer|disney|prime video|canal|dazn|apple (music|tv|one)|icloud|youtube premium|abonnement|game pass|ps plus|crunchyroll/, '📱 Abonnements'],
   [/carrefour|leclerc|auchan|lidl|aldi|monoprix|franprix|intermarche|casino|picard|courses|super ?u|naturalia|biocoop/, '🛒 Courses'],
-  [/kebab|tacos|sushi|pizza|burger|mcdo|mc ?donald|kfc|resto|restaurant|brasserie|uber ?eats|deliveroo|boulangerie|cafe|starbucks|dejeuner|diner|brunch|bubble tea|poke/, '🍽️ Restaurants'],
+  [/kebab|tacos|sushi|pizza|burger|mcdo|mac ?do|mc ?donald|kfc|resto|restaurant|brasserie|uber ?eats|deliveroo|boulangerie|cafe|starbucks|dejeuner|diner|brunch|bubble tea|poke/, '🍽️ Restaurants'],
   [/uber(?! ?eats)|taxi|bolt|navigo|ratp|sncf|train|essence|carburant|parking|peage|metro|bus|velib|lime/, '🚗 Transport'],
   [/avion|vol |airbnb|hotel|booking|voyage|vacances|valise/, '✈️ Voyages'],
   [/parfum|sephora|nocibe|eau de|extrait|kurkdjian|ex nihilo|byredo|diptyque|louis vuitton|lv |goldfield/, '🌸 Parfums'],

@@ -33,7 +33,7 @@ import { LiveryPick } from './forms/LiveryPick'
 import { StorySheet } from './forms/StorySheet'
 
 /** Valeurs proposées à l'ouverture (« On y va » d'un resto) */
-export interface Preset { title?: string; time?: string; end?: string; allDay?: boolean; lastDay?: string; repeat?: Repeat; amount?: number; income?: boolean; /** Compte à rebours coché */ countdown?: boolean; /** Match à pronostiquer ou à montrer, ou élément d'agenda à envoyer à l'iPhone */ event?: string }
+export interface Preset { title?: string; time?: string; end?: string; allDay?: boolean; lastDay?: string; repeat?: Repeat; amount?: number; income?: boolean; /** Dette : avec qui, dans quel sens ; `title` = pour quoi */ who?: string; mine?: boolean; /** Compte à rebours coché */ countdown?: boolean; /** Match à pronostiquer ou à montrer, ou élément d'agenda à envoyer à l'iPhone */ event?: string }
 export interface FormProps { date: string; setDate: (d: string) => void; close: () => void; preset?: Preset }
 interface AddAction {
   icon: string
@@ -56,7 +56,7 @@ export const ADD_ACTIONS = {
   fait: { icon: '⏳', label: 'C’est fait', color: '#46a2b8', on: [], form: () => <QuickDone /> },
   refaire: { icon: '⏳', label: 'À refaire', color: '#46a2b8', on: [], form: ({ close }) => <ChoreForm onDone={close} /> },
   cadeau: { icon: '🎁', label: 'Cadeau', color: '#46a2b8', on: [], form: ({ close }) => <GiftForm onDone={close} /> },
-  dette: { icon: '🤝', label: 'Dette', color: '#46a2b8', on: [], form: ({ close }) => <DebtForm onDone={close} /> },
+  dette: { icon: '🤝', label: 'Dette', color: '#46a2b8', on: [], form: ({ date, close, preset }) => <DebtForm preset={preset && { who: preset.who ?? '', amount: preset.amount ?? 0, mine: !!preset.mine, what: preset.title, date }} onDone={close} /> },
   papier: { icon: '📄', label: 'Papier', color: '#46a2b8', on: [], form: ({ close }) => <PaperForm onDone={close} /> },
   lieu: { icon: '🍽️', label: 'Lieu', color: '#ad7f58', on: [], form: ({ close }) => <PlaceForm onDone={close} /> },
   envie: { icon: '💭', label: 'Envie', color: '#46a2b8', on: [], form: ({ close }) => <WishForm onDone={close} /> },

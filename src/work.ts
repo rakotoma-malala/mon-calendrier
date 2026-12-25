@@ -209,6 +209,11 @@ export function planDays(w: WorkSettings, keys: string[]): Record<string, 'conge
   }
   return plan
 }
+/** « 3 jours ouvrés : 1 RTT + 2 congés » ('' : rien à poser) */
+export function planLabel(plan: Record<string, 'conge' | 'rtt'>): string {
+  const n = Object.values(plan), rtt = n.filter((x) => x === 'rtt').length, cp = n.length - rtt
+  return n.length ? `${n.length} jour${n.length > 1 ? 's' : ''} ouvré${n.length > 1 ? 's' : ''} : ${[rtt && `${rtt} RTT`, cp && `${cp} congé${cp > 1 ? 's' : ''}`].filter(Boolean).join(' + ')}` : ''
+}
 /** Poser tous les jours ouvrés d'une plage */
 export function planLeave(w: WorkSettings, from: string, to: string) {
   const keys: string[] = []

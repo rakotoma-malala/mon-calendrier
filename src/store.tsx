@@ -24,6 +24,9 @@ interface Store {
   /** Avec tous les résultats : pour le défi envoyé aux potes, jamais pour l'écran */
   rawSports: SportEvent[]
   sportsUpdatedAt?: string
+  /** Calendrier jamais lu, et dernière lecture ratée : à dire à l'écran (`SportsDown`) */
+  sportsDown: boolean
+  readSports: () => Promise<void>
   /** Programme des séries (vide sans série dans la liste) */
   shows: Show[]
 }
@@ -36,6 +39,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AppData>(first.data)
   const [rawSports, setSports] = useState<SportEvent[]>([])
   const [sportsUpdatedAt, setUpdatedAt] = useState<string>()
+  const [failed, setFailed] = useState(false)
   const [shows, setShows] = useState<Show[]>(NO_SHOWS)
   const [full, setFull] = useState(false)
   const [recovered, setRecovered] = useState(first.recovered)
@@ -65,15 +69,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => { void navigator.storage?.persist?.().catch(() => {}) }, [])
 
   // Matchs et courses : à l'ouverture, puis au retour sur l'app (30 min au plus entre deux lectures)
-  const readSports = useCallback(() => {
-    dataFile<{ updatedAt: string; events: SportEvent[] }>('sports.json').then((j) => { setSports(j.events); setUpdatedAt(j.updatedAt) }).catch(() => {})
-  }, [])
-  useEffect(readSports, [readSports])
+  const readSports = useCallback(() =>
+    dataFile<{ updatedAt: string; events: SportEvent[] }>('sports.json').then((j) => { setSports(j.events); setUpdatedAt(j.updatedAt); setFailed(false) }).catch(() => setFailed(true)), [])
+  useEffect(() => { void readSports() }, [readSports])
   // Le programme des séries : seulement si la liste en contient une
   const series = data.medias.some((m) => m.kind === 'serie')
   const readShows = useCallback(() => { if (series) dataFile<Show[]>('episodes.json').then(setShows).catch(() => {}) }, [series])
   useEffect(readShows, [readShows])
-  useReturn(() => { readSports(); readShows() })
+  useReturn(() => { void readSports(); readShows() })
 
   useEffect(() => {
     if (!undo) return
@@ -91,7 +94,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const replace = useCallback((d: AppData) => { storage.keepCurrent(); setData(d) }, [])
 
   return (
-    <Ctx.Provider value={{ data, update, replace, sports, rawSports, sportsUpdatedAt, shows: series ? shows : NO_SHOWS }}>
+    <Ctx.Provider value={{ data, update, replace, sports, rawSports, sportsUpdatedAt, sportsDown: failed && !sportsUpdatedAt, readSports, shows: series ? shows : NO_SHOWS }}>
       {full && <p className="alert" role="alert">⚠️ Stockage du téléphone plein : tes derniers changements ne sont pas enregistrés. Exporte tes données (Garage › Sauvegarde) puis libère de la place.</p>}
       {recovered !== undefined && (
         <p className="alert" role="alert">⚠️ Tes données étaient illisibles. {recovered ? `Paddock a repris la copie automatique du ${recovered.split('-').reverse().join('/')}.` : 'Aucune copie automatique : importe ta dernière sauvegarde.'} <button className="link" onClick={() => setRecovered(undefined)}>OK</button></p>
