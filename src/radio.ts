@@ -28,7 +28,7 @@ export function radioLines(c: RadioContext): string[] {
   for (const b of c.birthdays) top.push(`« ${b} », c'est aujourd'hui. Envoie le message maintenant, pas demain.`)
   if (c.special?.kind === 'fete') top.push('Joyeux anniversaire ! Aujourd’hui, drapeaux bleus pour tout le monde : on te laisse passer.')
   if (c.special?.kind === 'psg') top.push(c.special.at && c.special.at.getHours() <= c.hour ? `${c.special.title} : on ne parle plus à personne avant le coup de sifflet final.` : `${c.special.title} à ${hm(c.special.at)}. Objectif : tout finir avant le coup d'envoi.`)
-  if (c.special?.kind === 'gp') top.push(`Jour de course : ${c.special.title} à ${hm(c.special.at)}. Aucun rendez-vous pendant, c'est le règlement.`)
+  if (c.special?.kind === 'gp') top.push(`Jour de course : ${c.special.title}${c.special.at ? ` à ${hm(c.special.at)}` : ''}. Aucun rendez-vous pendant, c'est le règlement.`)
 
   const rain = c.weather?.rain, max = c.weather?.max
   if (rain) top.push(rain.snow ? `Neige annoncée vers ${rain.at} h. Pneus pluie obligatoires, et de vraies chaussures.` : `Pluie annoncée vers ${rain.at} h. On prépare les intermédiaires et le parapluie.`)

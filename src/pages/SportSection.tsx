@@ -11,11 +11,13 @@ import { RevealAll, SpoilGate, SpoilSwitch } from '../forms/Spoil'
 import { Pronos } from './Pronos'
 import { useItemEditor } from '../ItemEditor'
 import { ToCalendarLink } from '../forms/ToCalendar'
+import { Weekend } from '../forms/Weekend'
 
 export default function SportSection({ section }: { section: 'foot' | 'esport' | 'moto' }) {
   const { sports, sportsUpdatedAt } = useStore()
   const [tag, setTag] = useState('all')
-  const [open, setOpen] = useState<string | null>(null)
+  /** `undefined` = rien touché encore : le programme du prochain week-end de course est déplié */
+  const [touched, setOpen] = useState<string | null>()
   const [view, setView] = useState<'matchs' | 'classements' | 'coupes' | 'psg' | 'actus'>('matchs')
   const liveEv = section === 'esport' ? undefined : liveEvents(sports.filter((s) => s.section === section), new Date())[0]
   const { match: live, race } = useLive(liveEv)
@@ -58,8 +60,8 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
       </div>
     ) : (
       <div key={i.id}>
-        <ItemRow dated score={sc ? ev?.result : undefined} item={{ ...i, detail: [detail, liveRace(i.id)].filter(Boolean).join(' · ') }} onClick={toPhone(i) ? () => setOpen(open === i.id ? null : i.id) : undefined} />
-        {open === i.id && toPhone(i)}
+        <ItemRow dated score={sc ? ev?.result : undefined} item={{ ...i, detail: [detail, liveRace(i.id), ev?.sessions && toPhone(i) && `${open === i.id ? '▾' : '▸'} le week-end`].filter(Boolean).join(' · ') }} onClick={toPhone(i) ? () => setOpen(open === i.id ? null : i.id) : undefined} />
+        {open === i.id && toPhone(i) && <>{ev && <Weekend race={ev} />}{toPhone(i)}</>}
       </div>
     )
   }
@@ -67,9 +69,11 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
   const tags = [...new Set(mine.map((s) => s.tag).filter(Boolean))] as string[]
   const shown = mine.filter((s) => tag === 'all' || s.tag === tag)
   const now = new Date().toISOString()
-  const items = buildAgenda({ sports: shown }).items
+  // Qualifs et sprint sont dans le programme de leur course, pas sur leur propre ligne
+  const items = buildAgenda({ sports: shown }).items.filter((i) => !i.of)
   const upcoming = items.filter((i) => i.start >= now)
   const past = items.filter((i) => i.start < now).reverse()
+  const open = touched === undefined ? upcoming.find((i) => byId.get(i.id)?.sessions)?.id : touched
 
   const views: [typeof view, string][] = section === 'foot'
     ? [['matchs', 'Matchs'], ['classements', 'Classements'], ['coupes', 'Coupes'], ['psg', 'Forme'], ['actus', 'Actus']]

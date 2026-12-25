@@ -93,7 +93,7 @@ export function calEntry(id: string, items: AgendaItem[], data: Pick<AppData, 'e
   if (!item) return undefined
   return {
     id: item.id, title: sport ? titled(item) : item.title, start: item.start, allDay: item.allDay, travel: item.travel,
-    end: item.end ?? (sport && !item.allDay ? new Date(new Date(item.start).getTime() + 2 * HOUR).toISOString() : undefined), ...more,
+    end: item.end ?? (sport && !item.allDay ? new Date(new Date(item.start).getTime() + (item.of ? 1 : 2) * HOUR).toISOString() : undefined), ...more,
   }
 }
 

@@ -2,6 +2,7 @@
 // Lancé chaque jour par .github/workflows/deploy.yml. Chaque source est isolée :
 // si l'une échoue, les autres sont quand même publiées.
 import { psgGames, psgScheduleUrl } from './lib/espnPsg.mjs'
+import { gpTitle } from './lib/gpNames.mjs'
 import { writeFile } from 'node:fs/promises'
 import { loadPrevious } from './lib/previous.mjs'
 import { keepByPrefix, runSources } from './lib/sources.mjs'
@@ -14,6 +15,21 @@ async function json(url, headers = {}) {
   return r.json()
 }
 
+/**
+ * Saison finie (ou pas encore publiée) : on ajoute le calendrier de la suivante dès qu'une source l'a.
+ * @param {import('../src/types.ts').SportEvent[]} races
+ * @param {(year: number) => Promise<import('../src/types.ts').SportEvent[]>} read
+ */
+export async function withNextSeason(races, read, now = new Date()) {
+  const ahead = (/** @type {import('../src/types.ts').SportEvent[]} */ l) => l.some((r) => new Date(r.start) > now)
+  if (ahead(races)) return races
+  for (const year of [now.getUTCFullYear(), now.getUTCFullYear() + 1]) {
+    const next = await read(year).catch((e) => { console.warn(`  saison ${year} : ${e.message}`); return [] })
+    if (ahead(next)) return [...races.filter((r) => !next.some((n) => n.id === r.id)), ...next]
+  }
+  return races
+}
+
 /** F1 — API Jolpica (successeur gratuit d'Ergast) */
 /** @returns {Promise<import('../src/types.ts').SportEvent[]>} */
 async function f1() {
@@ -22,18 +38,41 @@ async function f1() {
   const [{ MRData: s }, { MRData: r }] = await Promise.all([json(`${base}.json`), place(1)])
   // 2e et 3e : seulement pour les pronos, leur absence ne bloque pas le calendrier
   const [p2, p3] = await Promise.all([place(2), place(3)]).catch((e) => { console.warn(`  F1 podiums : ${e.message}`); return [] })
-  return parseF1(s, [r, p2?.MRData, p3?.MRData])
+  // Jolpica publie la saison suivante tard : en attendant, le calendrier d'ESPN (mêmes ids, donc rien ne bouge ensuite)
+  return withNextSeason(parseF1(s, [r, p2?.MRData, p3?.MRData]), async (year) => parseEspnF1(await json(`https://site.api.espn.com/apis/site/v2/sports/racing/f1/scoreboard?dates=${year}`), year))
+}
+
+/** @param {[import('../src/types.ts').SessionKind, string | undefined][]} l @returns {import('../src/types.ts').RaceSession[] | undefined} */
+const sessionsOf = (l) => {
+  const known = l.filter(([, at]) => at && !Number.isNaN(Date.parse(at))).map(([k, at]) => ({ k, start: new Date(/** @type {string} */ (at)).toISOString() }))
+  return known.length ? known.sort((a, b) => a.start.localeCompare(b.start)) : undefined
+}
+
+/** Calendrier F1 d'une saison chez ESPN : courses et séances, sans les annulées */
+export function parseEspnF1(j, year) {
+  const off = (x) => /CANCEL/.test(x?.status?.type?.name ?? '')
+  return (j?.events ?? []).map((e) => ({ e, at: (/** @type {string} */ k) => e.competitions?.find((c) => c.type?.abbreviation === k && !off(c)) }))
+    .filter(({ e, at }) => !off(e) && at('Race')?.date)
+    .sort((a, b) => Date.parse(a.at('Race').date) - Date.parse(b.at('Race').date))
+    .map(({ e, at }, i) => /** @type {import('../src/types.ts').SportEvent} */ ({
+      id: `f1-${year}-${i + 1}`, section: 'moto', title: gpTitle(e.name) ?? `GP ${e.name.replace(/ Grand Prix/, '')}`, start: new Date(at('Race').date).toISOString(), competition: 'F1', tag: 'F1',
+      noTime: at('Race').timeValid === false || undefined,
+      sessions: sessionsOf([['essais1', at('FP1')?.date], ['essais2', at('FP2')?.date], ['essais3', at('FP3')?.date], ['qualifsSprint', at('SS')?.date], ['sprint', at('SR')?.date], ['qualifs', at('Qual')?.date]]),
+    }))
 }
 
 /** Calendrier + vainqueurs, 2es et 3es → courses, avec le podium quand les trois sont connus */
 export function parseF1(s, places) {
   const [first, ...others] = places.map((p) => Object.fromEntries((p?.RaceTable.Races ?? []).map((x) => [x.round, x.Results[0].Driver])))
   const name = (d) => d && `${d.givenName} ${d.familyName}`
+  const at = (x) => x?.time && `${x.date}T${x.time}`
   return s.RaceTable.Races.map((x) => ({
     id: `f1-${x.season}-${x.round}`,
     section: /** @type {const} */ ('moto'),
-    title: `GP ${x.raceName.replace(' Grand Prix', '')}`,
-    start: `${x.date}T${x.time ?? '12:00:00Z'}`,
+    title: gpTitle(x.raceName) ?? `GP ${x.raceName.replace(' Grand Prix', '')}`,
+    start: at(x) ?? `${x.date}T12:00:00Z`,
+    noTime: at(x) ? undefined : /** @type {const} */ (true),
+    sessions: sessionsOf([['essais1', at(x.FirstPractice)], ['essais2', at(x.SecondPractice)], ['essais3', at(x.ThirdPractice)], ['qualifsSprint', at(x.SprintQualifying ?? x.SprintShootout)], ['sprint', at(x.Sprint)], ['qualifs', at(x.Qualifying)]]),
     competition: 'F1',
     tag: 'F1',
     result: first[x.round] && `P1 ${first[x.round].familyName}`,
@@ -415,12 +454,20 @@ export function parseMotoGp(list) {
     .filter((e) => /GRAND PRIX/i.test(e.name ?? '') && e.date_end && (e.kind ?? 'GP') !== 'TEST')
     .map((e) => {
       const place = (e.name.match(/GRAND PRIX OF (?:THE )?(.+)$/i)?.[1] ?? e.name).trim()
+      // Séances de la catégorie MotoGP, publiées au fil de la saison (« RAC2 » = course relancée, on garde le premier départ)
+      const seen = (e.broadcasts ?? []).filter((b) => b.type === 'SESSION' && b.category?.acronym === 'MGP' && b.date_start)
+      const at = (/** @type {RegExp} */ code) => seen.filter((b) => code.test(b.shortname ?? '')).map((b) => b.date_start).sort((a, b) => Date.parse(a) - Date.parse(b))[0]
+      const race = at(/^RAC\d?$/)
+      // Leurs codes (FP1, PR, FP2) et leur ordre changent selon les saisons : on numérote les essais dans l'ordre des dates
+      const free = [at(/^FP1$/), at(/^PR$/), at(/^FP2$/)].filter(Boolean).sort((a, b) => Date.parse(a) - Date.parse(b))
       return {
         id: `motogp-${e.id}`,
         section: /** @type {const} */ ('moto'),
-        title: `GP ${titleCase(place)}`,
-        // La liste ne donne pas l'heure de la course : on la place le dimanche (dernier jour) à 14:00, heure de Paris.
-        start: `${String(e.date_end).slice(0, 10)}T13:00:00Z`,
+        title: gpTitle(e.name) ?? `GP ${titleCase(place)}`,
+        // Pas encore d'horaires : seul le jour est sûr (le dernier du week-end)
+        start: race ? new Date(race).toISOString() : `${String(e.date_end).slice(0, 10)}T12:00:00Z`,
+        noTime: race ? undefined : /** @type {const} */ (true),
+        sessions: sessionsOf([['essais1', free[0]], ['essais2', free[1]], ['essais3', free[2]], ['qualifs', at(/^Q1$/)], ['sprint', at(/^SPR$/)]]),
         competition: e.status === 'FINISHED' ? 'MotoGP · terminé' : 'MotoGP',
         tag: 'MotoGP',
       }
@@ -429,10 +476,10 @@ export function parseMotoGp(list) {
 
 /** @returns {Promise<import('../src/types.ts').SportEvent[]>} */
 async function motogp() {
-  const year = new Date().getUTCFullYear()
-  const base = 'https://api.motogp.pulselive.com/motogp/v1'
-  const list = await json(`${base}/events?seasonYear=${year}`).catch(() => json(`${base}/events?seasonYear=${year + 1}`))
-  return parseMotoGp(list)
+  const read = async (/** @type {number} */ year) => parseMotoGp(await json(`https://api.motogp.pulselive.com/motogp/v1/events?seasonYear=${year}`))
+  const races = await withNextSeason(await read(new Date().getUTCFullYear()).catch(() => []), read)
+  if (!races.length) throw new Error('aucun Grand Prix')
+  return races
 }
 
 /** Sorties cinéma de la semaine en France — TMDB (clé gratuite, secret TMDB_API_KEY) */

@@ -8,6 +8,7 @@ import { eventWhen } from './PredictForm'
 import { sectionById, titled } from '../sections'
 import { detailOf } from '../agenda'
 import { spoilOps } from '../spoil'
+import { Weekend } from './Weekend'
 
 export function MatchSheet({ id, onDone }: { id: string; onDone: () => void }) {
   const item = useAgenda().items.find((i) => i.id === id)
@@ -15,7 +16,7 @@ export function MatchSheet({ id, onDone }: { id: string; onDone: () => void }) {
   const { create } = useItemEditor()
   const { openSection } = useNav()
   if (!item) return <><p className="empty">Ce match n’est plus dans ton agenda.</p><button type="button" className="add-wide" onClick={onDone}>Fermer</button></>
-  const s = sectionById(item.section), e = sports.find((x) => x.id === id), over = item.veiled || !!e?.result, detail = detailOf(item.bits, ['result'])
+  const s = sectionById(item.section), e = sports.find((x) => x.id === (item.of ?? id)), over = item.veiled || !!e?.result, detail = detailOf(item.bits, ['result'])
   return (
     <div className="form">
       <h2>{titled(item)}</h2>
@@ -27,6 +28,7 @@ export function MatchSheet({ id, onDone }: { id: string; onDone: () => void }) {
             {e.maps && e.maps.length > 0 && <ul>{e.maps.map(([m, a, b], k) => <li key={k}><span>{m}</span><b>{a}–{b}</b></li>)}</ul>}
           </div>
         )}
+      {e && <Weekend race={e} />}
       {!over && <button type="button" className="primary" onClick={() => create('iphone', undefined, { event: id })}>Mettre dans le Calendrier de l’iPhone</button>}
       <button type="button" onClick={() => { onDone(); openSection(item.section) }}>Voir la section {s.label}</button>
     </div>

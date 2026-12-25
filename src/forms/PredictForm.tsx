@@ -7,7 +7,7 @@ import { Stepper } from '../components'
 import { kindOf, usePredictions } from '../predictions'
 import type { SportEvent, StatsFile } from '../types'
 
-export const eventWhen = (e: { start: string }) => new Date(e.start).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+export const eventWhen = (e: { start: string; allDay?: boolean }) => new Date(e.start).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', ...(e.allDay ? {} : { hour: '2-digit', minute: '2-digit' }) })
 export const teams = (title: string) => { const [a, b] = title.split(/\s[–-]\s/); return [a ?? 'Domicile', b ?? 'Extérieur'] }
 
 function Score({ e, onDone }: { e: SportEvent; onDone: () => void }) {

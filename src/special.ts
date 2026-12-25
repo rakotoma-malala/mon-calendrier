@@ -17,10 +17,10 @@ export const liveEvents = <E extends Pick<SportEvent, 'section' | 'title' | 'sta
 
 const BIRTHDAY = '04-26'
 
-export function specialDay(day: string, sports: Pick<SportEvent, 'section' | 'title' | 'start'>[]): SpecialDay | null {
+export function specialDay(day: string, sports: Pick<SportEvent, 'section' | 'title' | 'start' | 'noTime'>[]): SpecialDay | null {
   if (day.slice(5) === BIRTHDAY) return { kind: 'fete', title: 'Ton anniversaire' }
   const on = (section: SportEvent['section']) => sports.filter((e) => e.section === section && dayKey(new Date(e.start)) === day)
   const psg = on('foot').find((e) => isPsg(e.title)), gp = on('moto')[0]
   const e = psg ?? gp
-  return e ? { kind: psg ? 'psg' : 'gp', title: e.title, at: new Date(e.start) } : null
+  return e ? { kind: psg ? 'psg' : 'gp', title: e.title, ...(e.noTime ? {} : { at: new Date(e.start) }) } : null
 }

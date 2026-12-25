@@ -5,6 +5,7 @@ import { addDays, dayKey, keyToDate } from './dates'
 import { repeatLabel } from './repeat'
 import { withTickets } from './tickets'
 import { leaveLabel } from './travel'
+import { sessionItems } from './weekend'
 
 /** Ce qu'est une ligne de l'agenda. `presence` = journée type, congé, férié : un fond, pas un « événement » */
 export type ItemKind = 'perso' | 'tache' | 'reunion' | 'billet' | 'match' | 'cine' | 'episode' | 'papier' | 'budget' | 'presence'
@@ -43,6 +44,8 @@ export interface AgendaItem {
   travel?: number
   /** Mode sans spoil : il y a un résultat, caché */
   veiled?: true
+  /** Qualifs ou sprint : l'id de la course du week-end */
+  of?: string
   /** Ce que voient les personnes du lien partagé (absent = libre, rien n'est publié) */
   dispo?: 'busy' | 'maybe'
 }
@@ -125,6 +128,9 @@ function indexByDay(items: AgendaItem[]) {
   return index
 }
 
+/** La compétition sans l'étiquette déjà affichée devant : « F1 » et pas « F1 · F1 » */
+const afterTag = (s: SportEvent) => (s.tag && `${s.competition} · `.startsWith(`${s.tag} · `) ? s.competition.slice(s.tag.length + 3) : s.competition)
+
 export function buildAgenda({ events = [], sports = [], tasks = [], extra = [], tickets = [], budget }: AgendaSources): Agenda {
   const items: AgendaItem[] = withTickets([
     ...events.map((e): AgendaItem => ({
@@ -134,9 +140,10 @@ export function buildAgenda({ events = [], sports = [], tasks = [], extra = [], 
       bits: { when: rangeLabel(e), repeat: e.repeat && `🔁 ${repeatLabel(e)}`, info: e.note },
     })),
     ...sports.map((s): AgendaItem => ({
-      id: s.id, kind: s.tag === CINEMA_TAG ? 'cine' : 'match', section: s.section, title: s.title, start: s.start, ...(s.veiled ? { veiled: true } : {}),
-      bits: { tag: s.tag, competition: s.competition, result: s.veiled ? '🙈 Résultat caché' : s.result },
+      id: s.id, kind: s.tag === CINEMA_TAG ? 'cine' : 'match', section: s.section, title: s.title, start: s.start, ...(s.noTime ? { allDay: true } : {}), ...(s.veiled ? { veiled: true } : {}),
+      bits: { tag: s.tag, competition: afterTag(s), result: s.veiled ? '🙈 Résultat caché' : s.result, info: s.noTime ? 'heure pas encore publiée' : undefined },
     })),
+    ...sports.flatMap(sessionItems),
     ...tasks.map((t): AgendaItem => ({
       id: t.id, kind: 'tache', section: 'travail', title: t.text, done: t.done,
       start: `${t.date}T${t.start ?? '00:00'}`, end: t.start && t.end ? `${t.date}T${t.end}` : undefined, allDay: !t.start,

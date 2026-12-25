@@ -2,16 +2,18 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import { Icon } from '../icons'
-import { Empty } from '../components'
+import { Empty, pressable } from '../components'
 import { useToday } from '../clock'
 import { yearToTell } from '../monthRecap'
-import { useYearPosters, YearStory } from './YearStory'
+import { useSharePoster, useYearPosters, YearStory } from './YearStory'
 
 export default function YearRecap() {
   const day = useToday(), now = Number(day.slice(0, 4))
   const [year, setYear] = useState(() => yearToTell(day))
-  const [open, setOpen] = useState(false)
+  /** Clé de l'affiche ouverte, '' = depuis le début */
+  const [open, setOpen] = useState<string>()
   const posters = useYearPosters(year)
+  const { share, sent, whole } = useSharePoster(year, posters)
   return (
     <>
       <div className="row month-nav">
@@ -20,10 +22,12 @@ export default function YearRecap() {
         <button className="round" aria-label="Année suivante" disabled={year >= now} onClick={() => setYear(year + 1)}><Icon name="right" /></button>
       </div>
       {posters.length ? <>
-        <button className="add-wide primary" onClick={() => setOpen(true)}>▶ Lancer le bilan {year}</button>
-        <div className="month">{posters.map((x) => <section key={x.k} className="month-card" style={{ '--c': x.c } as React.CSSProperties}><small>{x.title}</small><b>{x.big}</b>{x.text && <p>{x.text}</p>}</section>)}</div>
+        <button className="add-wide primary" onClick={() => setOpen('')}>▶ Lancer le bilan {year}</button>
+        {whole && <button type="button" className="add-wide" onClick={() => void share()}>Partager mon année en image</button>}
+        {sent && <p className="muted center" role="status">{sent.msg}</p>}
+        <div className="month">{posters.map((x) => <section key={x.k} className="month-card" style={{ '--c': x.c } as React.CSSProperties} onClick={() => setOpen(x.k)} {...pressable(() => setOpen(x.k))}><small>{x.title}</small><b>{x.big}</b>{x.text && <p>{x.text}</p>}</section>)}</div>
       </> : <Empty>Rien de noté en {year}.</Empty>}
-      {open && <YearStory year={year} posters={posters} onClose={() => setOpen(false)} />}
+      {open !== undefined && <YearStory year={year} posters={posters} from={open} onClose={() => setOpen(undefined)} />}
     </>
   )
 }

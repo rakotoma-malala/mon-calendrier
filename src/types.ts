@@ -38,6 +38,10 @@ export interface UserEvent {
 /** Étiquette posée par la source ciné : c'est elle (et rien d'autre) qui range une ligne dans « Sorties ciné » */
 export const CINEMA_TAG = 'Cinéma'
 
+/** Séance d'un week-end de course, hors course elle-même (src/weekend.ts) */
+export type SessionKind = 'essais1' | 'essais2' | 'essais3' | 'qualifsSprint' | 'sprint' | 'qualifs'
+export interface RaceSession { k: SessionKind; start: string }
+
 /** Match, course ou sortie ciné récupéré automatiquement (public/data/sports.json) */
 export interface SportEvent {
   id: string
@@ -48,6 +52,8 @@ export interface SportEvent {
   tag?: string // ex. jeu esport : "LoL", "Valorant" ; CINEMA_TAG = sortie ciné (posé par la source)
   result?: string // ex. "3–1" ou "P1 Verstappen"
   podium?: string[] // F1 terminée : les 3 premiers, noms complets comme dans le classement
+  sessions?: RaceSession[] // F1 et MotoGP : essais, qualifs et sprint, dans l'ordre
+  noTime?: true // le jour est sûr, l'heure n'est pas encore publiée (MotoGP en début de saison)
   maps?: [string, number, number][] // esport : [map, score de l'équipe suivie, score adverse]
   /** Posé sur le téléphone, jamais par une source : un résultat existe, le mode sans spoil le cache (src/spoil.ts) */
   veiled?: true

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { addMissing, parseEspnSchedule, parseF1, parsePopups, playedMaps } from './fetch-sports.mjs'
+import { addMissing, parseEspnF1, parseEspnSchedule, parseF1, parseMotoGp, parsePopups, playedMaps, withNextSeason } from './fetch-sports.mjs'
+import { gpTitle } from './lib/gpNames.mjs'
 import { bracket, mapEvents, roundLabel } from './fetch-stats.mjs'
 import { psgYears } from './lib/espnPsg.mjs'
 import { parseSchedule, parseTitles } from './fetch-episodes.mjs'
@@ -188,5 +189,58 @@ describe('Prochains épisodes (TVmaze + Wikidata)', () => {
       ['La Casa de papel', 'Money Heist', 2017, [['2027-01-08', 6, 1], ['2027-01-08', 6, 2]]],
       ['TVmaze 99', '', 2019, [['2027-01-08', 1, 1]]], ['TVmaze 98', '', 0, [['2027-01-08', 1, 1]]],
     ])
+  })
+})
+
+describe('Courses : noms, séances, saison suivante', () => {
+  it('nom français, quelle que soit la source et le sponsor', () => {
+    const names = {
+      'Australian Grand Prix': 'GP d’Australie', 'Qatar Airways Australian Grand Prix': 'GP d’Australie', 'Qatar Airways Qatar Grand Prix': 'GP du Qatar', 'Singapore Airlines Singapore Grand Prix': 'GP de Singapour',
+      'MSC Cruises Barcelona-Catalunya Grand Prix': 'GP de Barcelone', 'Heineken São Paulo Grand Prix': 'GP du Brésil', 'Gulf Air Bahrain Grand Prix in Malaysia': 'GP de Bahreïn (en Malaisie)', 'Mexico City Grand Prix': 'GP de Mexico',
+      'QATAR AIRWAYS GRAND PRIX OF AUSTRIA ': 'GP d’Autriche', 'RED BULL GRAND PRIX OF SAN MARINO AND THE RIMINI RIVIERA': 'GP de Saint-Marin', 'TISSOT GRAND PRIX OF THE NETHERLANDS': 'GP des Pays-Bas', 'MONSTER ENERGY GRAND PRIX OF CATALUNYA': 'GP de Catalogne',
+    }
+    expect(Object.keys(names).map(gpTitle)).toEqual(Object.values(names))
+    expect(gpTitle('Atlantis Grand Prix')).toBeUndefined()
+  })
+  it('Jolpica : séances dans l’ordre, heure absente signalée', () => {
+    const race = (x) => parseF1({ RaceTable: { Races: [{ season: '2026', round: '2', raceName: 'Chinese Grand Prix', date: '2026-03-15', ...x }] } }, [undefined, undefined, undefined])[0]
+    const r = race({ time: '07:00:00Z', Qualifying: { date: '2026-03-14', time: '07:00:00Z' }, FirstPractice: { date: '2026-03-13', time: '03:30:00Z' }, Sprint: { date: '2026-03-14', time: '03:00:00Z' }, SprintQualifying: { date: '2026-03-13', time: '07:30:00Z' } })
+    expect(r).toMatchObject({ title: 'GP de Chine', start: '2026-03-15T07:00:00Z', noTime: undefined })
+    expect(r.sessions.map((x) => x.k)).toEqual(['essais1', 'qualifsSprint', 'sprint', 'qualifs'])
+    expect(race({ Qualifying: { date: '2026-03-14' } })).toMatchObject({ start: '2026-03-15T12:00:00Z', noTime: true, sessions: undefined })
+  })
+  const comp = (abbreviation, date, name = 'STATUS_SCHEDULED') => ({ type: { abbreviation }, date, status: { type: { name } } })
+  it('ESPN : saison suivante, sans les courses annulées, numérotée dans l’ordre des dates', () => {
+    const j = { events: [
+      { name: 'STC Saudi Arabian Grand Prix', competitions: [comp('FP1', '2027-03-19T13:30Z'), comp('Qual', '2027-03-20T17:00Z'), comp('Race', '2027-03-21T18:00Z')] },
+      { name: 'Annulé Grand Prix', competitions: [comp('Race', '2027-03-07T18:00Z', 'STATUS_CANCELED')] },
+      { name: 'Gulf Air Bahrain Grand Prix', competitions: [comp('SS', '2027-03-12T15:30Z'), comp('SR', '2027-03-13T12:00Z', 'STATUS_CANCELED'), comp('Race', '2027-03-14T15:00Z')] },
+      { name: 'Sans course' },
+    ] }
+    expect(parseEspnF1(j, 2027).map((r) => [r.id, r.title, r.start, r.sessions.map((x) => x.k)])).toEqual([
+      ['f1-2027-1', 'GP de Bahreïn', '2027-03-14T15:00:00.000Z', ['qualifsSprint']], ['f1-2027-2', 'GP d’Arabie saoudite', '2027-03-21T18:00:00.000Z', ['essais1', 'qualifs']],
+    ])
+    expect(parseEspnF1(null, 2027)).toEqual([])
+  })
+  it('MotoGP : vraie heure de la course si les horaires sont publiés, sinon seulement le jour', () => {
+    const b = (shortname, date_start, acronym = 'MGP') => ({ type: 'SESSION', category: { acronym }, shortname, date_start })
+    const [a, c] = parseMotoGp([
+      { id: '1', kind: 'GP', name: 'GRAND PRIX OF CATALUNYA', date_end: '2026-05-17', broadcasts: [b('RAC2', '2026-05-17T15:00:00+0200'), b('RAC', '2026-05-17T14:00:00+0200'), b('RAC', '2026-05-17T12:15:00+0200', 'MT2'), b('Q1', '2026-05-16T10:50:00+0200'), b('Q2', '2026-05-16T11:15:00+0200'), b('SPR', '2026-05-16T15:00:00+0200')] },
+      { id: '2', kind: 'GP', name: 'GRAND PRIX OF QATAR', date_end: '2027-03-14', broadcasts: [] },
+    ])
+    expect(a).toMatchObject({ title: 'GP de Catalogne', start: '2026-05-17T12:00:00.000Z', noTime: undefined, sessions: [{ k: 'qualifs', start: '2026-05-16T08:50:00.000Z' }, { k: 'sprint', start: '2026-05-16T13:00:00.000Z' }] })
+    expect(c).toMatchObject({ start: '2027-03-14T12:00:00Z', noTime: true, sessions: undefined })
+    // 2027 : pas de « PR », les deux essais libres se suivent
+    const [t] = parseMotoGp([{ id: '3', kind: 'GP', name: 'GRAND PRIX OF THAILAND', date_end: '2027-03-07', broadcasts: [b('FP2', '2027-03-05T15:15:00+0700'), b('FP1', '2027-03-05T12:00:00+0700')] }])
+    expect(t.sessions).toEqual([{ k: 'essais1', start: '2027-03-05T05:00:00.000Z' }, { k: 'essais2', start: '2027-03-05T08:15:00.000Z' }])
+  })
+  it('saison finie : la suivante s’ajoute ; saison en cours : aucune lecture de plus ; source muette : rien de perdu', async () => {
+    const now = new Date('2026-12-25T00:00:00Z'), r = (id, start) => ({ id, start }), old = [r('f1-2026-1', '2026-03-08T04:00:00Z')]
+    const asked = [], read = async (y) => { asked.push(y); return y === 2027 ? [r('f1-2027-1', '2027-03-14T15:00:00Z')] : old }
+    expect((await withNextSeason(old, read, now)).map((x) => x.id)).toEqual(['f1-2026-1', 'f1-2027-1'])
+    expect(asked).toEqual([2026, 2027])
+    expect((await withNextSeason([], read, new Date('2027-01-02T00:00:00Z'))).map((x) => x.id)).toEqual(['f1-2027-1'])
+    expect(await withNextSeason([r('a', '2027-01-01T00:00:00Z')], () => { throw new Error('non') }, now)).toHaveLength(1)
+    expect(await withNextSeason(old, async () => { throw new Error('en panne') }, now)).toEqual(old)
   })
 })

@@ -44,7 +44,7 @@ export function weekAhead(d: AppData, agenda: Pick<Agenda, 'day'>, from: string)
   const unique = [...new Map(days.flatMap((x) => x.items).map((i) => [i.id, i])).values()]
   return {
     from, to, days, money, out: sum('depense'), in: sum('revenu'), prep,
-    matches: unique.filter((i) => i.kind === 'match').length,
+    matches: unique.filter((i) => i.kind === 'match' && !i.of).length,
     plans: unique.filter(isPlan).length,
   }
 }

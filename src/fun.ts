@@ -121,7 +121,7 @@ export function swipe(dx: number, dy: number, min = 30): Move {
 // --- Chaleur : accueil, habitués, mascotte, dates spéciales ---------------------------------
 
 /** Évènement suivi par Mololo (PSG, F1/MotoGP, esport) : uniquement des données publiques du site */
-export interface FollowedEvent { section: string; title: string; start: string; tag?: string }
+export interface FollowedEvent { section: string; title: string; start: string; tag?: string; noTime?: true }
 const followed = (e: FollowedEvent) => e.section === 'moto' || e.section === 'esport' || (e.section === 'foot' && /psg|paris s/i.test(e.title))
 
 /** Phrase pour un jour où Mololo a une course / un match (null sinon) */
@@ -130,13 +130,13 @@ export function raceNote(events: FollowedEvent[], key: string, nick: string): st
   const local = (iso: string) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
   const day = events.filter((e) => followed(e) && local(e.start) === key).sort((a, b) => a.start.localeCompare(b.start))
   if (!day.length) return null
-  const h = (e: FollowedEvent) => new Date(e.start).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+  const h = (e: FollowedEvent) => (e.noTime ? 'ce jour-là' : `à ${new Date(e.start).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`)
   const name = (e: FollowedEvent) => (e.section === 'foot' ? '⚽ PSG' : e.section === 'moto' ? `🏎️ ${e.tag ?? 'Course'}` : `🎮 ${e.tag ?? 'Esport'}`)
-  if (day.length > 1) return `${day.map((e) => `${name(e)} à ${h(e)}`).join(', puis ')} : grosse journée d'écran pour ${nick}, prévois l'ambiance`
+  if (day.length > 1) return `${day.map((e) => `${name(e)} ${h(e)}`).join(', puis ')} : grosse journée d'écran pour ${nick}, prévois l'ambiance`
   const e = day[0]
-  if (e.section === 'foot') return `⚽ Match du PSG à ${h(e)} : ${nick} sera devant sa télé, ⭐⭐ oblige`
-  if (e.section === 'moto') return `🏎️ ${e.tag ?? 'Course'} à ${h(e)} : ${nick} est peut-être scotché·e à l'écran`
-  return `🎮 ${e.tag ?? 'Esport'} à ${h(e)} : ${nick} supporte ses joueurs, prévois l'ambiance`
+  if (e.section === 'foot') return `⚽ Match du PSG ${h(e)} : ${nick} sera devant sa télé, ⭐⭐ oblige`
+  if (e.section === 'moto') return `🏎️ ${e.tag ?? 'Course'} ${h(e)} : ${nick} est peut-être scotché·e à l'écran`
+  return `🎮 ${e.tag ?? 'Esport'} ${h(e)} : ${nick} supporte ses joueurs, prévois l'ambiance`
 }
 
 /** Accueil selon le moment, le prénom retenu et les RDV déjà validés */
