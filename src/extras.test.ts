@@ -70,7 +70,7 @@ describe('billets', () => {
   })
   it('sans événement (ou match disparu) : sa propre ligne', () => {
     const a = buildAgenda({ tickets: [t({ kind: 'train', name: 'Paris → Lyon', eventId: 'perdu', time: '23:30', end: '01:10' })] })
-    expect(a.items[0]).toMatchObject({ id: 'ticket-t', title: 'Paris → Lyon', dispo: 'busy', end: new Date('2026-12-27T01:10').toISOString() })
+    expect(a.items[0]).toMatchObject({ id: 'ticket-t', title: '🚄 Paris → Lyon', dispo: 'busy', end: new Date('2026-12-27T01:10').toISOString() })
     const whole = buildAgenda({ tickets: [t({ time: undefined })] }).items[0]
     expect([whole.allDay, whole.dispo]).toEqual([true, undefined])
   })
@@ -128,8 +128,8 @@ describe('la semaine qui vient', () => {
     const a = buildAgenda({ events: d.events, sports: [psg('m', new Date('2027-01-03T20:45').toISOString())] })
     const w = weekAhead(d, a, '2026-12-28')
     expect([w.to, w.plans, w.matches, w.out]).toEqual(['2027-01-03', 1, 1, 800])
-    expect(w.prep.map((p) => p.title)).toEqual(['Mail', 'Lisbonne dans 5 jours', 'Draps'])
-    expect(w.days.map((x) => x.tag)).toEqual([undefined, undefined, undefined, 'Congé', 'Jour de l’an', undefined, undefined])
+    expect(w.prep.map((p) => p.title)).toEqual(['Mail', '🧳 Lisbonne dans 5 jours', 'Draps'])
+    expect(w.days.map((x) => x.tag)).toEqual([undefined, undefined, undefined, '🌴 Congé', '🎉 Jour de l’an', undefined, undefined])
     expect(w.days[2].menu).toEqual(['Bolo'])
   })
   it('un épisode ou un papier s’affiche dans son jour, sans compter comme un rendez-vous', () => {
@@ -179,7 +179,7 @@ describe('il y a un an', () => {
     events: [{ id: 'b', section: 'sorties', title: '🎂 Anniversaire Léa', repeat: 'an', allDay: true, start: new Date('2020-12-24T00:00').toISOString() }],
   })
   it('un an d’abord, sinon le souvenir le plus proche ; rien d’inventé', () => {
-    expect(yearAgo(d, D)).toEqual({ day: '2025-12-24', label: 'Il y a un an', facts: ['PSG 3–1 OM', 'Tu portais Sauvage (2 compliments)'] })
+    expect(yearAgo(d, D)).toEqual({ day: '2025-12-24', label: 'Il y a un an', facts: [{ icon: '⚽', text: 'PSG 3–1 OM' }, { icon: '🌸', text: 'Tu portais Sauvage (2 compliments)' }] })
     expect(yearAgo(data({ perfumes: d.perfumes, perfumeLog: { '2026-11-24': 'p' } }), D)).toMatchObject({ label: 'Il y a un mois' })
     expect(yearAgo(emptyData(), D)).toBeUndefined()
     expect(factsOf(data({ perfumeLog: { [D]: 'aucun' } }), D)).toEqual([])

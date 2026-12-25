@@ -13,7 +13,7 @@ const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
 // --- « Ça fait combien de temps ? » ---------------------------------------
 
 export const CHORE_IDEAS: [name: string, every: number][] = [
-  ['Coiffeur', 35], ['Changer les draps', 14], ['Brosse à dents', 90], ['Dentiste', 365], ['Laver les serviettes', 7], ['Nettoyer les sneakers', 30], ['Ophtalmo', 730],
+  ['💇 Coiffeur', 35], ['🛏️ Changer les draps', 14], ['🪥 Brosse à dents', 90], ['🦷 Dentiste', 365], ['🧺 Laver les serviettes', 7], ['👟 Nettoyer les sneakers', 30], ['👓 Ophtalmo', 730],
 ]
 export const EVERY: [days: number, label: string][] = [
   [7, 'toutes les semaines'], [14, 'toutes les 2 semaines'], [21, 'toutes les 3 semaines'], [30, 'tous les mois'], [35, 'toutes les 5 semaines'], [60, 'tous les 2 mois'],
@@ -52,7 +52,7 @@ export const paperOf = (papers: Paper[], itemId: string) => papers.find((p) => `
 
 /** Dans l'agenda : le jour de l'échéance, toute la journée, jamais publié */
 export const paperItems = (papers: Paper[]): AgendaItem[] =>
-  papers.map((p) => ({ id: `paper-${p.id}`, kind: 'papier', section: 'pense', title: p.name, start: new Date(`${p.due}T00:00`).toISOString(), allDay: true, bits: { when: 'Échéance', info: p.note } }))
+  papers.map((p) => ({ id: `paper-${p.id}`, kind: 'papier', section: 'pense', title: `📄 ${p.name}`, start: new Date(`${p.due}T00:00`).toISOString(), allDay: true, bits: { when: 'Échéance', info: p.note } }))
 
 // --- Cadeaux ---------------------------------------------------------------
 
@@ -149,19 +149,19 @@ export function reminders(d: ReminderData, day: string): Reminder[] {
     // Cadeau déjà offert ces dernières semaines : plus rien à rappeler
     if (b.days > 14 || (!BIRTHDAY.test(b.title) && !mine.length) || mine.some((g) => g.givenAt && daysBetween(g.givenAt, day) <= 45)) return []
     const ideas = mine.filter((g) => !g.givenAt).map((g) => g.idea)
-    return [{ id: b.id, kind: 'cadeaux', title: `${b.title.replace(/🎂\s*/gu, '')} ${until(b.day, day)}`, detail: [b.age && `${b.age} ans`, ideas.length ? `Tes idées : ${ideas.join(', ')}` : 'Aucune idée notée pour l’instant'].filter(Boolean).join(' · ') }]
+    return [{ id: b.id, kind: 'cadeaux', title: `🎁 ${b.title.replace(/🎂\s*/gu, '')} ${until(b.day, day)}`, detail: [b.age && `${b.age} ans`, ideas.length ? `Tes idées : ${ideas.join(', ')}` : 'Aucune idée notée pour l’instant'].filter(Boolean).join(' · ') }]
   }
   const wishes = (d.wishes ?? []).filter((w) => wishDue(w, day))
   const left = wishes.length ? leftThisMonth({ transactions: d.transactions ?? [], recurrings: d.recurrings ?? [] }, day) : undefined
   return [
     ...(d.trips ?? []).filter((t) => t.from >= day && daysBetween(day, t.from) <= 3).flatMap((t): Reminder[] => {
       const n = t.items.filter((x) => !x.done).length
-      return n ? [{ id: t.id, kind: 'valises', title: `${t.name} ${until(t.from, day)}`, detail: `Encore ${n} chose${n > 1 ? 's' : ''} à mettre dans la valise` }] : []
+      return n ? [{ id: t.id, kind: 'valises', title: `🧳 ${t.name} ${until(t.from, day)}`, detail: `Encore ${n} chose${n > 1 ? 's' : ''} à mettre dans la valise` }] : []
     }),
     ...d.papers.map((p) => ({ p, s: paperState(p, day) })).filter((x) => x.s.soon).sort((a, b) => a.s.left - b.s.left)
-      .map(({ p, s }): Reminder => ({ id: p.id, kind: 'papiers', title: p.name, detail: s.late ? `Date passée ${since(p.due, day)}` : `Échéance ${s.label}`, late: s.late })),
+      .map(({ p, s }): Reminder => ({ id: p.id, kind: 'papiers', title: `📄 ${p.name}`, detail: s.late ? `Date passée ${since(p.due, day)}` : `Échéance ${s.label}`, late: s.late })),
     ...birthdays(d.events, day).flatMap(gift),
-    ...wishes.map((w): Reminder => ({ id: w.id, kind: 'envies', title: `${w.name}, toujours envie ?`, detail: wishDetail(w, left) || `Noté ${since(w.addedAt, day)}` })),
+    ...wishes.map((w): Reminder => ({ id: w.id, kind: 'envies', title: `💭 ${w.name}, toujours envie ?`, detail: wishDetail(w, left) || `Noté ${since(w.addedAt, day)}` })),
     ...d.chores.map((c) => ({ c, s: choreState(c, day) })).filter((x) => x.s.due).sort((a, b) => a.s.left! - b.s.left!)
       .map(({ c, s }): Reminder => ({ id: c.id, kind: 'refaire', title: c.name, detail: `Dernière fois ${s.label}` })),
   ]

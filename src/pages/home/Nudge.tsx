@@ -1,9 +1,8 @@
 // Une ligne de « À voir », sur l'accueil : toucher fait l'action (`onClick`) ou déplie le détail (`children`).
 import { useState, type ReactNode, type Ref } from 'react'
-import { Icon, type IconName } from '../../icons'
 
 interface Props {
-  icon: IconName
+  icon: string
   title: string
   detail?: string
   /** En retard : le détail passe en rouge */
@@ -20,7 +19,7 @@ interface Props {
 export function Nudge({ icon, title, detail, late, end, action, onClick, children, ref }: Props) {
   const [open, setOpen] = useState(false)
   const line = <>
-    <span className="nudge-icon"><Icon name={icon} /></span>
+    <span className="nudge-icon" aria-hidden="true">{icon}</span>
     <span className="grow"><b>{title}</b>{detail && <small className={late ? 'no' : undefined}>{detail}</small>}</span>
   </>
   return (

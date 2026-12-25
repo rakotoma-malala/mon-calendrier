@@ -5,7 +5,7 @@ import { useAgenda } from '../useAgenda'
 import { useItemEditor } from '../ItemEditor'
 import { useNav } from '../nav'
 import { eventWhen } from './PredictForm'
-import { sectionById } from '../sections'
+import { sectionById, titled } from '../sections'
 import { detailOf } from '../agenda'
 import { spoilOps } from '../spoil'
 import { Weekend } from './Weekend'
@@ -19,9 +19,9 @@ export function MatchSheet({ id, onDone }: { id: string; onDone: () => void }) {
   const s = sectionById(item.section), e = sports.find((x) => x.id === (item.of ?? id)), over = item.veiled || !!e?.result, detail = detailOf(item.bits, ['result'])
   return (
     <div className="form">
-      <h2>{item.title}</h2>
+      <h2>{titled(item)}</h2>
       <p className="muted">{eventWhen(item)}{detail && <><br />{detail}</>}</p>
-      {item.veiled ? <button type="button" className="primary" onClick={() => update((d) => spoilOps.reveal(d, [id]))}>Voir le résultat</button>
+      {item.veiled ? <button type="button" className="primary" onClick={() => update((d) => spoilOps.reveal(d, [id]))}>🙈 Voir le résultat</button>
         : e?.result && (
           <div className="outcome" role="status">
             {e.podium ? <ol>{e.podium.map((n, i) => <li key={n}><b>{i + 1}</b>{n}</li>)}</ol> : <strong>{e.result}</strong>}

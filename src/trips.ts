@@ -7,7 +7,7 @@ import type { Climate, PackItem, Transaction, Trip } from './types'
 import { daysBetween, since } from './dates'
 import type { Weather } from './weather'
 
-export const CLIMATES: [Climate, string][] = [['chaud', 'Chaud'], ['doux', 'Doux'], ['froid', 'Froid']]
+export const CLIMATES: [Climate, string][] = [['chaud', '☀️ Chaud'], ['doux', '🌤️ Doux'], ['froid', '❄️ Froid']]
 export const tripDays = (t: Pick<Trip, 'from' | 'to'>) => daysBetween(t.from, t.to) + 1
 
 const some = (n: number, one: string, many: string) => (n > 1 ? `${n} ${many}` : one)

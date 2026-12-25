@@ -25,5 +25,5 @@ it('à voir ou terminée : seulement un début de saison', () => {
 it('« je n’attends plus la suite » : plus dans l’agenda', () => { expect(said([{ ...m('La Casa de papel', 'termine'), sequel: false }])).toEqual([]) })
 it('un film ou un livre du même titre : rien ; dans l’agenda, une ligne « toute la journée » jamais publiée', () => {
   expect(said([m('Lupin', 'en-cours', undefined, 'livre')])).toEqual([])
-  expect(episodeItems([m('Lupin')], shows, D)).toEqual([{ id: 'ep-Lupin-2027-01-20', kind: 'episode', section: 'medias', sub: 'en-cours', title: 'Lupin', bits: { info: 'S4 · E2' }, start: '2027-01-20T00:00', allDay: true }])
+  expect(episodeItems([m('Lupin')], shows, D)).toEqual([{ id: 'ep-Lupin-2027-01-20', kind: 'episode', section: 'medias', sub: 'en-cours', title: '📺 Lupin', bits: { info: 'S4 · E2' }, start: '2027-01-20T00:00', allDay: true }])
 })

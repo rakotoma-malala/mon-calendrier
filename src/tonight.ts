@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------------------
 import { isPlan, type AgendaDay, type AgendaItem } from './agenda'
 import type { AppData, SectionId } from './types'
+import { PLACE_KINDS } from './places'
 import { dayKey } from './dates'
 import { isBack } from './progress'
 
@@ -13,6 +14,7 @@ export interface Idea {
   section: SectionId
   /** Une famille est tirée d'abord, puis une idée dedans : 40 films à voir n'écrasent pas le reste */
   family: string
+  icon: string
   title: string
   why: string
   /** Temps qu'il faut, en minutes */
@@ -43,14 +45,14 @@ export function eveningIdeas(data: Pick<AppData, 'medias' | 'games' | 'legos' | 
   const serie = data.medias.filter((m) => m.kind === 'serie' && (m.status !== 'termine' || isBack(m, dayKey(e.from))))
   const all: Idea[] = [
     ...matches.filter((m) => m.kind === 'match' && !m.allDay && new Date(m.start) >= e.from && new Date(m.start) < e.to)
-      .map((m) => ({ id: m.id, section: m.section, family: 'match', title: m.title, why: `En direct à ${hm(new Date(m.start))}`, need: 0 })),
-    ...serie.map((m) => ({ id: m.id, section: 'medias' as const, family: 'serie', title: m.title, why: m.status === 'en-cours' ? (m.progress?.trim() ? `Tu en es à ${m.progress.trim()}` : 'Série en cours') : m.status === 'termine' ? 'La suite est sortie' : 'Série à commencer', need: 50 })),
-    ...data.medias.filter((m) => m.kind === 'film' && m.status === 'a-voir').map((m) => ({ id: m.id, section: 'medias' as const, family: 'film', title: m.title, why: 'Dans tes films à voir', need: 120 })),
-    ...data.medias.filter((m) => m.kind === 'livre' && m.status === 'en-cours').map((m) => ({ id: m.id, section: 'medias' as const, family: 'livre', title: m.title, why: m.progress?.trim() ? `Tu en es à ${m.progress.trim()}` : 'Livre en cours', need: 20 })),
-    ...data.games.filter((g) => g.status === 'en-cours').map((g) => ({ id: g.id, section: 'jeux' as const, family: 'jeu', title: g.title, why: ['Partie en cours', g.platform].filter(Boolean).join(' · '), need: 45 })),
-    ...data.legos.filter((l) => l.status === 'en-cours' || l.status === 'a-construire').map((l) => ({ id: l.id, section: 'lego' as const, family: 'lego', title: l.name, why: l.status === 'en-cours' ? 'Construction en cours' : 'Encore dans sa boîte', need: 60 })),
+      .map((m) => ({ id: m.id, section: m.section, family: 'match', icon: { foot: '⚽', esport: '🎮', moto: '🏎️' }[m.section as 'foot'], title: m.title, why: `En direct à ${hm(new Date(m.start))}`, need: 0 })),
+    ...serie.map((m) => ({ id: m.id, section: 'medias' as const, family: 'serie', icon: '📺', title: m.title, why: m.status === 'en-cours' ? (m.progress?.trim() ? `Tu en es à ${m.progress.trim()}` : 'Série en cours') : m.status === 'termine' ? 'La suite est sortie' : 'Série à commencer', need: 50 })),
+    ...data.medias.filter((m) => m.kind === 'film' && m.status === 'a-voir').map((m) => ({ id: m.id, section: 'medias' as const, family: 'film', icon: '🎬', title: m.title, why: 'Dans tes films à voir', need: 120 })),
+    ...data.medias.filter((m) => m.kind === 'livre' && m.status === 'en-cours').map((m) => ({ id: m.id, section: 'medias' as const, family: 'livre', icon: '📖', title: m.title, why: m.progress?.trim() ? `Tu en es à ${m.progress.trim()}` : 'Livre en cours', need: 20 })),
+    ...data.games.filter((g) => g.status === 'en-cours').map((g) => ({ id: g.id, section: 'jeux' as const, family: 'jeu', icon: '🕹️', title: g.title, why: ['Partie en cours', g.platform].filter(Boolean).join(' · '), need: 45 })),
+    ...data.legos.filter((l) => l.status === 'en-cours' || l.status === 'a-construire').map((l) => ({ id: l.id, section: 'lego' as const, family: 'lego', icon: '🧱', title: l.name, why: l.status === 'en-cours' ? 'Construction en cours' : 'Encore dans sa boîte', need: 60 })),
     // Sortir : pas après 21 h
-    ...(e.from.getHours() < 21 ? data.places.filter((p) => p.status === 'a-tester').map((p) => ({ id: p.id, section: 'lieux' as const, family: 'lieu', title: p.name, why: ['À tester', p.where].filter(Boolean).join(' · '), need: 90 })) : []),
+    ...(e.from.getHours() < 21 ? data.places.filter((p) => p.status === 'a-tester').map((p) => ({ id: p.id, section: 'lieux' as const, family: 'lieu', icon: PLACE_KINDS[p.kind][0], title: p.name, why: ['À tester', p.where].filter(Boolean).join(' · '), need: 90 })) : []),
   ]
   return all.filter((i) => i.need <= e.minutes)
 }

@@ -28,11 +28,11 @@ export function ToCalendar({ id, onDone }: { id: string; onDone: () => void }) {
     try {
       const sent = await sendFile(new File([ics], 'paddock.ics', { type: 'text/calendar' }))
       if (sent) setMsg(sent === 'envoye' ? 'Envoyé. Vérifie dans ton Calendrier.' : 'Fichier téléchargé : ouvre-le pour l’ajouter.')
-    } catch (x) { setMsg((x as Error).message) }
+    } catch (x) { setMsg(`⚠️ ${(x as Error).message}`) }
   }
   return (
     <div className="form">
-      <h2>Calendrier de l’iPhone</h2>
+      <h2>📅 Calendrier de l’iPhone</h2>
       <div className="linked"><span className="grow"><b>{e.title}</b><small className="muted block">{when}</small></span></div>
       {event?.repeat && <Choice options={[['une', 'Seulement ce jour-là'], ['toutes', 'Toutes les fois']]} value={series} onChange={setSeries} />}
       <span className="muted">Me prévenir</span>
@@ -46,5 +46,5 @@ export function ToCalendar({ id, onDone }: { id: string; onDone: () => void }) {
 
 /** Bouton des fiches ; sans effet sur ce qui est en cours de saisie */
 export function ToCalendarLink({ onClick }: { onClick: () => void }) {
-  return <button type="button" className="link customize" onClick={onClick}>Mettre dans le Calendrier de l’iPhone</button>
+  return <button type="button" className="link customize" onClick={onClick}>📅 Mettre dans le Calendrier de l’iPhone</button>
 }

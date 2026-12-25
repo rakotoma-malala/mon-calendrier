@@ -42,7 +42,7 @@ describe('pense-bête', () => {
     expect(paperState({ ...p, before: 30 }, D).soon).toBe(false)
     expect(paperState({ ...p, due: '2026-12-20' }, D)).toMatchObject({ late: true, label: 'passé il y a 4 jours' })
     const agenda = buildAgenda({ extra: paperItems([{ ...p, due: '2026-12-26' }]) })
-    expect(agenda.day('2026-12-26').allDay[0].title).toBe('Passeport')
+    expect(agenda.day('2026-12-26').allDay[0].title).toBe('📄 Passeport')
     expect(busySlots(agenda.items, new Date('2026-12-24T10:00'), 14)).toEqual([])
   })
   it('anniversaires : prénom lu dans le titre, prochaine date, année suivante', () => {
@@ -55,7 +55,7 @@ describe('pense-bête', () => {
     const d = (p: Partial<AppData>) => ({ ...emptyData(), ...p })
     const events = [birthdayEvent('a', 'Léa', { day: '1998-01-02' }), birthdayEvent('b', 'Sam', { day: '1999-02-20' })]
     const gift = { id: 'g', who: 'Léa', idea: 'Un livre', addedAt: D }
-    expect(reminders(d({ events, gifts: [gift] }), D)).toEqual([{ id: 'a', kind: 'cadeaux', title: 'Anniversaire Léa dans 9 jours', detail: 'Tes idées : Un livre' }])
+    expect(reminders(d({ events, gifts: [gift] }), D)).toEqual([{ id: 'a', kind: 'cadeaux', title: '🎁 Anniversaire Léa dans 9 jours', detail: 'Tes idées : Un livre' }])
     expect(reminders(d({ events }), D)[0].detail).toMatch(/Aucune idée/)
     expect(reminders(d({ events, gifts: [{ ...gift, givenAt: '2026-12-23' }] }), D)).toEqual([])
     // Un événement annuel qui n'est pas un anniversaire ne réclame pas de cadeau

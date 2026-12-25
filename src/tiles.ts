@@ -37,7 +37,7 @@ const TILES: Partial<Record<SectionId, (s: State) => Tile>> = {
   },
   parfum: ({ data, day }) => {
     const w = wornOn(data.perfumeLog, day), l = (w ?? []).flatMap((id) => data.perfumes.find((p) => p.id === id) ?? [])
-    return l.length ? { main: l.map((p) => p.name).join(' + '), small: l.length > 1 ? 'layering' : l[0].brand } : none(w?.length === 0 ? 'Aucun aujourd’hui' : 'Pas encore choisi')
+    return l.length ? { main: l.map((p) => p.name).join(' + '), small: l.length > 1 ? '🧪 layering' : l[0].brand } : none(w?.length === 0 ? 'Aucun aujourd’hui' : 'Pas encore choisi')
   },
   // Même calcul que la page Budget : réel à ce jour (les lignes futures sont du prévu)
   budget: ({ data, day }) => {

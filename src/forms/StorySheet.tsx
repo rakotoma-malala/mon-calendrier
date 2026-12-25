@@ -4,14 +4,14 @@ import { useStore } from '../store'
 import { useToday } from '../clock'
 import { useWeather } from '../useWeather'
 import { useItemEditor, type NewKind } from '../ItemEditor'
-import { skyOf } from '../sky'
+import { skyOf } from '../pages/home/Sky'
 import { sendImage } from '../sendLink'
 import { STORY, STORY_MAX, storyItems, storyShown, type StoryKey } from '../story'
 import { drawStory } from '../storyPoster'
 import { flip } from './HomeSettings'
 
 /** Ce qui manque et se note en deux secondes */
-const FILL: [StoryKey, NewKind, string][] = [['parfum', 'parfum', 'Parfum du jour'], ['tenue', 'tenue', 'Tenue du jour'], ['mot', 'mot', 'Mot du jour']]
+const FILL: [StoryKey, NewKind, string][] = [['parfum', 'parfum', '🌸 Parfum du jour'], ['tenue', 'tenue', '👟 Tenue du jour'], ['mot', 'mot', '📝 Mot du jour']]
 
 export function StorySheet() {
   const { data, sports, update } = useStore()
@@ -33,7 +33,7 @@ export function StorySheet() {
     })
     return () => { old = true }
   }, [day, shown, city, code])
-  const share = async () => { if (poster.current) try { setMsg(await sendImage(poster.current, `ma-story-${day}.png`)) } catch (e) { setMsg((e as Error).message) } }
+  const share = async () => { if (poster.current) try { setMsg(await sendImage(poster.current, `ma-story-${day}.png`)) } catch (e) { setMsg(`⚠️ ${(e as Error).message}`) } }
   const missing = FILL.filter(([k]) => !items.some((x) => x.k === k))
   return (
     <div className="form story-sheet">

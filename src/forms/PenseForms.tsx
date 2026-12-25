@@ -22,9 +22,9 @@ export function ChoreForm({ editing, onDone }: { editing?: Chore; onDone: () => 
   const known = EVERY.some(([d]) => d === c.every)
   return (
     <form className="form" onSubmit={(e) => (e.preventDefault(), save())}>
-      <h2>{editing ? 'Modifier' : 'À refaire de temps en temps'}</h2>
+      <h2>⏳ {editing ? 'Modifier' : 'À refaire de temps en temps'}</h2>
       {!editing && <div className="chips wrap">{CHORE_IDEAS.filter(([n]) => !col.items.some((x) => x.name === n)).map(([name, every]) => <button type="button" key={name} className={c.name === name ? 'on' : ''} onClick={() => setC({ ...c, name, every })}>{name}</button>)}</div>}
-      <input value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} aria-label="Quoi" placeholder="Ou autre chose (ex. Détartrer la douche)" />
+      <input value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} aria-label="Quoi" placeholder="Ou autre chose (ex. 🚿 Détartrer la douche)" />
       <label className="muted">À refaire
         <select value={c.every ?? ''} onChange={(e) => setC({ ...c, every: e.target.value ? +e.target.value : undefined })}>
           <option value="">Quand je veux (juste noter la dernière fois)</option>
@@ -49,7 +49,7 @@ export function PaperForm({ editing, onDone }: { editing?: Paper; onDone: () => 
   }
   return (
     <form className="form" onSubmit={(e) => (e.preventDefault(), save())}>
-      <h2>{editing ? 'Modifier' : 'Papier ou échéance'}</h2>
+      <h2>📄 {editing ? 'Modifier' : 'Papier ou échéance'}</h2>
       {!editing && <div className="chips wrap">{PAPER_IDEAS.map(([name, before]) => <button type="button" key={name} className={p.name === name ? 'on' : ''} onClick={() => setP({ ...p, name, before })}>{name}</button>)}</div>}
       <input value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} aria-label="Nom" placeholder="Nom (ex. Garantie du casque)" />
       <label className="muted">Date à ne pas rater <input type="date" value={p.due} onChange={(e) => e.target.value && setP({ ...p, due: e.target.value })} /></label>
@@ -80,13 +80,13 @@ export function GiftForm({ editing, who = '', onDone }: { editing?: Gift; who?: 
   }
   return (
     <form className="form" onSubmit={(e) => (e.preventDefault(), save())}>
-      <h2>{editing ? 'Modifier' : 'Idée cadeau'}</h2>
+      <h2>🎁 {editing ? 'Modifier' : 'Idée cadeau'}</h2>
       {!editing && people.length > 0 && <div className="chips wrap">{people.slice(0, 8).map((n) => <button type="button" key={n} className={g.who === n ? 'on' : ''} onClick={() => setG({ ...g, who: n })}>{n}</button>)}</div>}
       <input value={g.who} onChange={(e) => setG({ ...g, who: e.target.value })} aria-label="Pour qui" placeholder="Pour qui" autoFocus={!editing && !people.length} />
       <input value={g.idea} onChange={(e) => setG({ ...g, idea: e.target.value })} aria-label="Idée" placeholder="L’idée (ex. le livre dont on a parlé)" />
       <PriceInput value={g.price} onChange={(price) => setG({ ...g, price })} placeholder="Prix en € (facultatif)" />
       {g.who.trim() && (hit
-        ? <p className="muted">Anniversaire le {keyToDate(hit.day).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} : l’idée ressortira 2 semaines avant.</p>
+        ? <p className="muted">🎂 Anniversaire le {keyToDate(hit.day).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} : l’idée ressortira 2 semaines avant.</p>
         : <BirthInput label="Son anniversaire (facultatif)" value={born} onChange={setBorn} />)}
       <FormButtons off={!g.who.trim() || !g.idea.trim() || (!!born && !hit && !birth)} onCancel={onDone} onDelete={editing && (() => { col.remove(editing.id); onDone() })} />
     </form>
@@ -106,7 +106,7 @@ export function DebtForm({ editing, onDone }: { editing?: Debt; onDone: () => vo
   }
   return (
     <form className="form" onSubmit={(e) => (e.preventDefault(), save())}>
-      <h2>{editing ? 'Modifier' : 'Qui doit quoi'}</h2>
+      <h2>🤝 {editing ? 'Modifier' : 'Qui doit quoi'}</h2>
       <Choice options={[['toMe', 'On me doit'], ['byMe', 'Je dois']]} value={d.mine ? 'byMe' : 'toMe'} onChange={(k) => setD({ ...d, mine: k === 'byMe' })} />
       <input value={d.who} onChange={(e) => setD({ ...d, who: e.target.value })} aria-label="Qui" placeholder="Qui" list="debt-people" />
       <datalist id="debt-people">{people.map((p) => <option key={p} value={p} />)}</datalist>

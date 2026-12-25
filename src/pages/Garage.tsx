@@ -1,15 +1,18 @@
 import { useRef, useState } from 'react'
 import { exportData, readImport, storage, useStore } from '../store'
 import { GROUPS, SECTIONS, sectionById, shownSections } from '../sections'
-import { tileOf } from '../tiles'
+import { tileOf, type Tile } from '../tiles'
 import { useAgenda } from '../useAgenda'
 import { Empty, Header } from '../components'
+import { Rolling } from '../Rolling'
+import { Art } from '../art/Art'
+import { enseigne } from '../art/enseignes'
+import { posterOf } from '../color'
+import { CarCard } from './garage/CarCard'
 import type { Section, SectionId } from '../types'
 import { dayLabel, keyToDate, today } from '../dates'
 import { useNav } from '../nav'
 import { useItemEditor } from '../ItemEditor'
-import { useLivery } from '../useLivery'
-import { paintOf } from '../livery'
 import { searchAll } from '../search'
 import { flip, useLayout } from '../forms/HomeSettings'
 import { Icon } from '../icons'
@@ -58,7 +61,7 @@ function Results({ text }: { text: string }) {
           <li key={f.section + f.id}>
             <button className="found" style={{ '--c': s.color } as React.CSSProperties} onClick={editor.tap({ ...f, start: f.date })}>
               <span>{f.title}</span>
-              <small className="muted">{[s.label, f.date && shortDate(f.date), f.detail].filter(Boolean).join(' · ')}</small>
+              <small className="muted">{[`${s.emoji} ${s.label}`, f.date && shortDate(f.date), f.detail].filter(Boolean).join(' · ')}</small>
             </button>
           </li>
         )
@@ -93,10 +96,10 @@ function Backup() {
   }
   return (
     <section className="card">
-      <h2 className="day">Sauvegarde</h2>
+      <h2>Sauvegarde</h2>
       <p className="muted">
         Tes données restent sur ce téléphone. Exporte‑les régulièrement dans iCloud Drive.{' '}
-        <b>{days === undefined ? 'Aucun export noté pour l’instant.' : days <= 0 ? 'Dernier export : aujourd’hui.' : `Dernier export : il y a ${days} jour${days > 1 ? 's' : ''}.`}</b>
+        <b>{days === undefined ? 'Aucun export noté pour l’instant.' : days <= 0 ? 'Dernier export : aujourd’hui.' : `Dernier export : il y a ${days} jour${days > 1 ? 's' : ''}${days > 30 ? ' ⚠️' : ''}.`}</b>
       </p>
       <div className="row">
         <button className="grow" onClick={async () => { if (await exportData(data)) setLast(storage.lastExport) }}>Exporter</button>
@@ -118,63 +121,64 @@ function Backup() {
   )
 }
 
+/** L'affiche a déjà son dessin : l'emoji du titre ferait doublon */
+const bare = (s: string) => s.replace(/^\p{Extended_Pictographic}\S*\s+/u, '')
+/** Un nombre court en très grand ; un titre long, ou un mot long, en plus petit pour ne pas le couper */
+const size = (s: string) => (/\d/.test(s) && s.length <= 9 ? ' num' : s.length > 24 || s.split(/[\s-]/).some((w) => w.length > 9) ? ' long' : '')
+/** Couleurs d'une affiche : fond et texte, toujours lisibles */
+const paper = (s: Section) => { const { bg, ink } = posterOf(s.color); return { '--c': bg, color: ink } as React.CSSProperties }
+
 export default function Garage() {
   const { section, openSection, back } = useNav()
   const [text, setText] = useState('')
   const [edit, setEdit] = useState(false)
   const { layout, set } = useLayout(), hidden = layout.sections
   const { data } = useStore(), agenda = useAgenda()
-  const { create } = useItemEditor(), { livery } = useLivery()
 
   if (section) return (
     <div className="section-page" style={{ '--c': sectionById(section).color } as React.CSSProperties}>
-      <header className="section-head">
-        <button type="button" className="round" aria-label="Retour" onClick={back}><Icon name="left" size={24} /></button>
+      {/* La case du Garage s'agrandit pour devenir ce haut de page (`morph`, nav.tsx) */}
+      <header className="hero" style={paper(sectionById(section))}>
+        <button type="button" className="round" aria-label="Retour" onClick={back}><Icon name="left" /></button>
         <h1>{sectionById(section).label}</h1>
+        <Art of={enseigne(section)} />
       </header>
       <Page id={section} />
     </div>
   )
   const now = new Date()
-  /** Le nom, et ce qui s'y passe en ce moment (`tileOf`) ; pendant le choix : affichée ou masquée */
-  const row = (s: Section) => {
-    const off = hidden.includes(s.id), t = tileOf(s.id, { data, agenda, now })
+  /** Ce qui s'y passe en ce moment (`tileOf`), ou affichée / masquée pendant le choix */
+  const tile = (s: Section) => {
+    const off = hidden.includes(s.id), t: Tile = edit ? { main: off ? 'Masquée' : 'Affichée', empty: off } : tileOf(s.id, { data, agenda, now })
     return (
-      <li key={s.id}>
-        <button type="button" data-section={s.id} className={`index-row${edit && off ? ' off' : ''}`} aria-pressed={edit ? !off : undefined}
-          onClick={() => (edit ? set({ sections: flip(hidden, s.id) }) : openSection(s.id))}>
-          <Icon name={s.id} size={24} />
-          <span className="grow"><b>{s.label}</b><small>{edit ? (off ? 'Masquée' : 'Affichée') : [t.main, t.small].filter(Boolean).join(' · ')}</small></span>
-          {!edit && <span className="jr-caret" aria-hidden="true">›</span>}
-        </button>
-      </li>
+      <button type="button" key={s.id} data-tile={s.id} className={`tile${edit && off ? ' off' : ''}`} aria-pressed={edit ? !off : undefined} style={paper(s)}
+        onClick={() => (edit ? set({ sections: flip(hidden, s.id) }) : openSection(s.id))}>
+        <Art of={enseigne(s.id)} />
+        <span className="tile-head">{s.label}</span>
+        <span className={`tile-main${t.empty ? ' none' : size(t.main)}`}><Rolling>{bare(t.main)}</Rolling></span>
+        {t.small && <small>{t.small}</small>}
+        {t.progress !== undefined && <span className="bar"><i style={{ width: `${t.progress * 100}%` }} /></span>}
+      </button>
     )
   }
   return (
     <>
       <Header title="Garage" />
-      <div className="search-box"><Icon name="search" size={20} /><input className="search" type="search" value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="search" aria-label="Chercher partout" placeholder="Chercher partout" /></div>
+      {!text && <CarCard />}
+      <input className="search" type="search" value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="search" aria-label="Chercher partout" placeholder="🔎 Chercher partout" />
       {text.trim().length > 1 ? <Results text={text} /> : (
         <>
           {GROUPS.map(([group, label]) => {
             const list = (edit ? SECTIONS : shownSections(layout)).filter((s) => s.group === group)
-            return list.length > 0 && <section key={group}><h2 className="day">{label}</h2><ul className="index">{list.map(row)}</ul></section>
+            return list.length > 0 && <section key={group}><h2 className="day">{label}</h2><div className="tiles">{list.map((s) => tile(s))}</div></section>
           })}
           {edit && <p className="muted">Touche une section pour la masquer ou la remettre. Rien n’est effacé : ce qu’elle contient reste dans le calendrier et la recherche.</p>}
           {!edit && hidden.length > 0 && (
             <details className="card"><summary className="muted">Sections masquées ({hidden.length})</summary>
-              <div className="chips">{SECTIONS.filter((s) => hidden.includes(s.id)).map((s) => <button key={s.id} onClick={() => openSection(s.id)}>{s.label}</button>)}</div>
+              <div className="chips">{SECTIONS.filter((s) => hidden.includes(s.id)).map((s) => <button key={s.id} onClick={() => openSection(s.id)}>{s.emoji} {s.label}</button>)}</div>
             </details>
           )}
-          {edit ? <button className="add-wide primary" onClick={() => setEdit(false)}>Terminé</button> : (
-            <section>
-              <h2 className="day">Réglages</h2>
-              <ul className="index">
-                <li><button type="button" className="index-row" onClick={() => create('livree')}><Icon name="brush" size={24} /><span className="grow"><b>Ta livrée</b><small>{livery.name}</small></span><i className="paint" style={{ background: paintOf(livery) }} aria-hidden="true" /></button></li>
-                <li><button type="button" className="index-row" onClick={() => setEdit(true)}><Icon name="gear" size={24} /><span className="grow"><b>Choisir ce qui s’affiche ici</b></span><span className="jr-caret" aria-hidden="true">›</span></button></li>
-              </ul>
-            </section>
-          )}
+          <button className={edit ? 'add-wide primary' : 'link customize'} onClick={() => setEdit(!edit)}>{edit ? 'Terminé' : <><Icon name="gear" size={18} /> Choisir ce qui s’affiche ici</>}</button>
           <Backup />
         </>
       )}

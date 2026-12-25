@@ -28,8 +28,8 @@ export function Bridges({ short }: { short?: boolean }) {
   const { rtt } = leaveBalances(w, `${day.slice(0, 4)}-12-31`), lost = day.slice(5) >= '10-15' ? Math.floor(rtt.prevu) : 0
   return (
     <>
-      <h2 className="day">{short ? 'Les meilleurs ponts' : 'Ponts à prendre'}</h2>
-      {!short && lost > 0 && <p className="card bridge-lost">Il te reste {lost} RTT à poser avant le 1er janvier. Après, {lost > 1 ? 'ils sont perdus' : 'il est perdu'}.</p>}
+      <h2 className="day">🌉 {short ? 'Les meilleurs ponts' : 'Ponts à prendre'}</h2>
+      {!short && lost > 0 && <p className="card bridge-lost">⏳ Il te reste {lost} RTT à poser avant le 1er janvier. Après, {lost > 1 ? 'ils sont perdus' : 'il est perdu'}.</p>}
       <ul className="tasks bridges">
         {shown.map((b) => {
           const c = cost(b)

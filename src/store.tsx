@@ -92,9 +92,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   return (
     <Ctx.Provider value={{ data, update, replace, sports, rawSports, sportsUpdatedAt, shows: series ? shows : NO_SHOWS }}>
-      {full && <p className="alert" role="alert">Stockage du téléphone plein : tes derniers changements ne sont pas enregistrés. Exporte tes données (Garage › Sauvegarde) puis libère de la place.</p>}
+      {full && <p className="alert" role="alert">⚠️ Stockage du téléphone plein : tes derniers changements ne sont pas enregistrés. Exporte tes données (Garage › Sauvegarde) puis libère de la place.</p>}
       {recovered !== undefined && (
-        <p className="alert" role="alert">Tes données étaient illisibles. {recovered ? `Paddock a repris la copie automatique du ${recovered.split('-').reverse().join('/')}.` : 'Aucune copie automatique : importe ta dernière sauvegarde.'} <button className="link" onClick={() => setRecovered(undefined)}>OK</button></p>
+        <p className="alert" role="alert">⚠️ Tes données étaient illisibles. {recovered ? `Paddock a repris la copie automatique du ${recovered.split('-').reverse().join('/')}.` : 'Aucune copie automatique : importe ta dernière sauvegarde.'} <button className="link" onClick={() => setRecovered(undefined)}>OK</button></p>
       )}
       {children}
       <div className="snack-zone" role="status">

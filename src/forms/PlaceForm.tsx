@@ -5,7 +5,7 @@ import { today } from '../dates'
 import { PLACE_KINDS } from '../places'
 import type { Place, PlaceKind } from '../types'
 
-export const kindOptions = Object.entries(PLACE_KINDS) as [PlaceKind, string][]
+export const kindOptions = Object.entries(PLACE_KINDS).map(([k, [e, l]]) => [k, `${e} ${l}`] as [PlaceKind, string])
 
 /** Resto ou lieu : ajout, ou modification avec `editing` */
 export function PlaceForm({ editing, onDone }: { editing?: Place; onDone: () => void }) {
@@ -19,7 +19,7 @@ export function PlaceForm({ editing, onDone }: { editing?: Place; onDone: () => 
   }
   return (
     <form className="form" onSubmit={(e) => (e.preventDefault(), save())}>
-      <h2>{editing ? 'Modifier' : 'Resto ou lieu'}</h2>
+      <h2>🍽️ {editing ? 'Modifier' : 'Resto ou lieu'}</h2>
       <input value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} aria-label="Nom" placeholder="Nom" autoFocus={!editing} />
       <Choice options={kindOptions} value={p.kind} onChange={(kind) => setP({ ...p, kind })} />
       <input value={p.where ?? ''} onChange={(e) => setP({ ...p, where: e.target.value })} aria-label="Où" placeholder="Où (ville, quartier : pour l’ouvrir dans Plans)" />

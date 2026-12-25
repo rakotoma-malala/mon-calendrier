@@ -2,7 +2,7 @@ import { PerfumeProfileCard } from './PerfumeProfileCard'
 import { useEffect, useState } from 'react'
 import { useCollection } from '../collections'
 import { uid, useStore } from '../store'
-import { Choice, Empty, PriceInput, Tabs } from '../components'
+import { Choice, Empty, PriceInput } from '../components'
 import { euros } from '../budget/logic'
 import { keyToDate, today } from '../dates'
 import type { Perfume } from '../types'
@@ -10,14 +10,15 @@ import { dataFile } from '../dataFile'
 import { PerfumeOfDay } from '../forms/PerfumeOfDay'
 import { Sheet } from '../Sheet'
 import { Vitrine } from '../Vitrine'
-import { Art } from '../art/Art'
 import { flacon } from '../art/flacon'
 import { SIZE_GROUPS, sizeGroup } from '../perfumes/size'
 import { almostEmpty, bottlesLeft, LEVELS, mlOf } from '../perfumes/level'
-import { bySeason, complimentRank, frequency, pricePerWear, topLayerings, wornOn } from '../perfumes/log'
+import { bySeason, complimentRank, frequency, pricePerWear, topLayerings, wornOn, type Season } from '../perfumes/log'
 import { exactMatch, fillEmptyNotes, fromCatalog, norm, planImport, type CatalogEntry, type ImportEntry } from '../perfumes/reconcile'
 
 const SEASONS = ['Printemps', 'Été', 'Automne', 'Hiver']
+/** Emoji et teinte de chaque saison */
+const SEASON: Record<Season, [string, string]> = { Hiver: ['❄️', 'winter'], Printemps: ['🌷', 'spring'], Été: ['☀️', 'summer'], Automne: ['🍂', 'autumn'] }
 const MOMENTS = ['Journée', 'Soirée', 'Bureau', 'Rendez‑vous', 'Sport', 'Occasion spéciale']
 type Tab = 'jour' | 'stats' | 'collection' | 'wishlist' | 'finis'
 // Recherche souple : chaque mot tapé doit apparaître dans « marque + nom » (pluriels et « and/& » tolérés).
@@ -29,7 +30,7 @@ const searchCatalog = (catalog: CatalogEntry[], text: string) => {
 }
 /** « mar. 22 déc. » */
 const shortDay = (k: string) => keyToDate(k).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
-const REBUY = [['oui', 'À racheter'], ['peut-etre', 'Peut‑être'], ['non', 'Pas de rachat']] as const
+const REBUY = [['oui', '🔁 À racheter'], ['peut-etre', '🤔 Peut‑être'], ['non', '🚫 Pas de rachat']] as const
 
 const blank = (list: Perfume['list']): Perfume => ({
   id: uid(), name: '', brand: '', list, notes: { top: '', heart: '', base: '' }, seasons: [], moments: [], addedAt: today(),
@@ -102,11 +103,11 @@ function Card({ p, left, onEdit, extra }: { p: Perfume; left?: number; onEdit: (
   const notes = [['Tête', p.notes.top], ['Cœur', p.notes.heart], ['Fond', p.notes.base]].filter(([, v]) => v)
   return (
     <li className="card perfume">
-      <span className="thumb"><Art of={flacon(p, left)} /></span>
+      <span className={`perfume-ph ${SEASON[p.seasons[0] as Season]?.[1] ?? ''}`} aria-hidden="true">🌸</span>
       <div className="perfume-body">
         <strong>{p.name}</strong>
         <span className="muted">{[p.brand, p.size, left !== undefined && `reste environ ${Math.round(left * 20) * 5} %`, p.price && euros(p.price)].filter(Boolean).join(' · ')}</span>
-        {p.perfumers && <span className="muted">Par {p.perfumers}</span>}
+        {p.perfumers && <span className="muted">👃 {p.perfumers}</span>}
         {p.description ? <p>{p.description}</p> : !p.notes.top && !p.notes.heart && <p className="muted">Notes à compléter (Modifier).</p>}
         {notes.map(([k, v]) => <span key={k} className="note"><b>{k}</b> {v}</span>)}
         {(p.seasons.length > 0 || p.moments.length > 0) && <span className="muted">{[...p.seasons, ...p.moments].join(' · ')}</span>}
@@ -136,7 +137,7 @@ export default function Parfums() {
   }
   /** Fiche d'un flacon de la collection, dans la liste ou ouverte depuis la vitrine */
   const owned = (p: Perfume) => <Card key={p.id} p={p} left={leftOf(p.id)} onEdit={() => { setSeen(undefined); setEditing(p) }}
-    extra={<button className="link" onClick={() => { if (confirm(`Tu as fini ton flacon de ${p.name} ?`)) { setSeen(undefined); save({ ...p, finished: { date: today(), rebuy: 'peut-etre' } }) } }}>Flacon fini</button>} />
+    extra={<button className="link" onClick={() => { if (confirm(`Tu as fini ton flacon de ${p.name} ?`)) { setSeen(undefined); save({ ...p, finished: { date: today(), rebuy: 'peut-etre' } }) } }}>🫙 Flacon fini</button>} />
   const remove = (id: string) => { perfumeCol.remove(id); setEditing(null) }
   const [catalog, setCatalog] = useState<CatalogEntry[]>([])
   useEffect(() => {
@@ -178,11 +179,15 @@ export default function Parfums() {
 
   return (
     <>
-      <Tabs tabs={[['jour', 'Parfum du jour'], ['stats', 'Mes habitudes'], ['collection', 'Ma collection', collection.length], ['wishlist', 'Wishlist', data.perfumes.filter((p) => p.list === 'wishlist').length], ['finis', 'Finis', finis.length]]} value={tab} onChange={setTab} />
+      <div className="chips">
+        {([['jour', 'Parfum du jour'], ['stats', '📊 Mes habitudes'], ['collection', `Ma collection (${collection.length})`], ['wishlist', `Wishlist (${data.perfumes.filter((p) => p.list === 'wishlist').length})`], ['finis', `Finis (${finis.length})`]] as const).map(([k, l]) => (
+          <button key={k} className={k === tab ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
+        ))}
+      </div>
 
       {(missing.length > 0 || incomplete.length > 0) && (
         <button className="add-wide" onClick={importAll}>
-          {missing.length ? `Importer ma garde‑robe Fragrantica (${missing.length} parfums)` : ''}
+          ⬇️ {missing.length ? `Importer ma garde‑robe Fragrantica (${missing.length} parfums)` : ''}
           {missing.length && incomplete.length ? ' + ' : ''}
           {incomplete.length ? `compléter ${incomplete.length} fiche${incomplete.length > 1 ? 's' : ''}` : ''}
         </button>
@@ -222,7 +227,7 @@ export default function Parfums() {
             <ul className="tasks">{all.slice(0, 10).map((x) => bar(x.id, x.count))}</ul>
             {praised.length > 0 && <>
               <h2 className="day">Les plus complimentés</h2>
-              <ul className="tasks">{praised.slice(0, 5).map((x) => <li key={x.id}><span className="grow">{nameOf(x.id)}</span><b>{x.count} fois</b></li>)}</ul>
+              <ul className="tasks">{praised.slice(0, 5).map((x) => <li key={x.id}><span className="grow">{nameOf(x.id)}</span><b>💬 {x.count}</b></li>)}</ul>
             </>}
             {bottles.length > 0 && <>
               <h2 className="day">Ce qu’il te reste</h2>
@@ -234,14 +239,14 @@ export default function Parfums() {
               : <p className="muted">Ajoute le prix d’un flacon (Ma collection › Modifier) pour voir ce que te coûte chaque jour où tu le portes.</p>}
             <h2 className="day">Par saison</h2>
             <div className="seasons">{bySeason(data.perfumeLog).map(({ season, top }) => (
-              <section key={season} className="season">
-                <h3>{season}</h3>
+              <section key={season} className={`season ${SEASON[season][1]}`}>
+                <h3>{SEASON[season][0]} {season}</h3>
                 {top.length ? <ol>{top.slice(0, 3).map((x) => <li key={x.id}><span>{nameOf(x.id)}</span> <small>{x.count} j</small></li>)}</ol> : <p>Rien porté</p>}
               </section>
             ))}</div>
             {layers.length > 0 && <>
               <h2 className="day">Layerings préférés</h2>
-              <ul className="tasks">{layers.slice(0, 5).map((l) => <li key={l.ids.join('+')}><span className="grow">{l.ids.map(nameOf).join(' + ')}</span><b>{l.count} j</b></li>)}</ul>
+              <ul className="tasks">{layers.slice(0, 5).map((l) => <li key={l.ids.join('+')}><span className="grow">🧪 {l.ids.map(nameOf).join(' + ')}</span><b>{l.count} j</b></li>)}</ul>
             </>}
           </>
         ) : <><PerfumeProfileCard catalog={catalog} /><p className="empty">Note ton parfum du jour quelques jours, et tes habitudes apparaîtront ici.</p></>
@@ -254,7 +259,7 @@ export default function Parfums() {
               <Card key={p.id} p={p} onEdit={() => setEditing(p)} extra={
                 <div className="chips wrap rebuy">
                   {REBUY.map(([k, l]) => <button key={k} className={p.finished!.rebuy === k ? 'on' : ''} onClick={() => save({ ...p, finished: { ...p.finished!, rebuy: k } })}>{l}</button>)}
-                  {p.finished!.rebuy === 'oui' && <button onClick={() => save({ ...p, finished: undefined, size: undefined, addedAt: today() })}>Racheté</button>}
+                  {p.finished!.rebuy === 'oui' && <button onClick={() => save({ ...p, finished: undefined, size: undefined, addedAt: today() })}>✓ Racheté</button>}
                 </div>} />
             ))}
           </ul>
@@ -264,8 +269,8 @@ export default function Parfums() {
       {(tab === 'collection' || tab === 'wishlist') && (
         <>
           <button className="add-wide" onClick={() => setEditing(blank(tab))}>+ Ajouter {tab === 'collection' ? 'un parfum' : 'à la wishlist'}</button>
-          {tab === 'collection' && ending.length > 0 && <p className="card"><b>Bientôt vide{ending.length > 1 ? 's' : ''} :</b> {ending.slice(0, 5).map((x) => `${x.p.name} (${x.days ? `encore ${x.days} jour${x.days > 1 ? 's' : ''}` : 'sûrement vide'})`).join(', ')}{ending.length > 5 ? ` et ${ending.length - 5} autres` : ''}</p>}
-          {tab === 'collection' && collection.length > 0 && <Choice bar options={[['vitrine', 'Vitrine'], ['liste', 'Liste détaillée']]} value={list ? 'liste' : 'vitrine'} onChange={(k) => setList(k === 'liste')} />}
+          {tab === 'collection' && ending.length > 0 && <p className="card">🫗 <b>Bientôt vide{ending.length > 1 ? 's' : ''} :</b> {ending.slice(0, 5).map((x) => `${x.p.name} (${x.days ? `encore ${x.days} jour${x.days > 1 ? 's' : ''}` : 'sûrement vide'})`).join(', ')}{ending.length > 5 ? ` et ${ending.length - 5} autres` : ''}</p>}
+          {tab === 'collection' && collection.length > 0 && <Choice options={[['vitrine', '✨ Vitrine'], ['liste', 'Liste détaillée']]} value={list ? 'liste' : 'vitrine'} onChange={(k) => setList(k === 'liste')} />}
           {tab === 'collection' && collection.length > 0 && !list ? (
             <Vitrine title="Ta vitrine" mine="Mes parfums" count={`${collection.length} parfum${collection.length > 1 ? 's' : ''}`} color="#d6409f" per={4}
               pieces={SIZE_GROUPS.flatMap(([g]) => collection.filter((p) => sizeGroup(p.size) === g).sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name))).map((p) => { const f = flacon(p, leftOf(p.id)); return { id: p.id, name: p.name, art: f, scale: f.scale, onClick: () => setSeen(p.id) } })} />
@@ -278,7 +283,7 @@ export default function Parfums() {
                   <ul className="list">
                     {items.map((p) => (
                       tab === 'collection' ? owned(p) : <Card key={p.id} p={p} onEdit={() => setEditing(p)}
-                        extra={<button className="link" onClick={() => save({ ...p, list: 'collection', addedAt: today() })}>Je l’ai acheté</button>} />
+                        extra={<button className="link" onClick={() => save({ ...p, list: 'collection', addedAt: today() })}>✓ Je l’ai acheté</button>} />
                     ))}
                   </ul>
                 </section>

@@ -9,7 +9,7 @@ import { Nudge } from '../pages/home/Nudge'
 /** Accueil, le soir (`homeCards`) : une ligne, et la carte s'en va */
 export function DiaryCard() {
   const { create } = useItemEditor()
-  return <Nudge icon="mot" title="Ta journée en un mot" detail="Tu le retrouveras dans un an" onClick={() => create('mot')} />
+  return <Nudge icon="📝" title="Ta journée en un mot" detail="Tu le retrouveras dans un an" onClick={() => create('mot')} />
 }
 
 export function DiaryForm({ day: given, onDone }: { day?: string; onDone: () => void }) {
@@ -20,7 +20,7 @@ export function DiaryForm({ day: given, onDone }: { day?: string; onDone: () => 
   const old = diary[day]
   return (
     <form className="form" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { save(day, text); onDone() } }}>
-      <h2>Un mot sur ta journée</h2>
+      <h2>📝 Un mot sur ta journée</h2>
       <label className="muted">Jour<input type="date" value={day} max={now} onChange={(e) => { const d = e.target.value; if (d && d <= now) { setDay(d); setText(diary[d] ?? '') } }} /></label>
       <textarea value={text} maxLength={WORD_MAX} rows={3} onChange={(e) => setText(e.target.value)} aria-label="Ton mot" placeholder="Ce qu’il faut retenir, en une phrase" autoFocus={!old} />
       {text.length > WORD_MAX - 30 && <p className="muted">Encore {WORD_MAX - text.length} caractères.</p>}

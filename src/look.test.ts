@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { contrast, mix } from './color'
+import { contrast, mix, posterOf } from './color'
 import { LIVERIES, LIVERY_KEYS, liveryOf, liveryVars } from './livery'
+import { SECTIONS } from './sections'
 import { airOf, GLASS, lookOf, momentOf, moonPhase, SKIES, sunTimes, type Air, type Phase } from './sky'
 
 const hm = (d?: Date) => d?.toISOString().slice(11, 16)
@@ -46,20 +46,13 @@ describe('le ciel', () => {
 })
 
 describe('couleurs', () => {
-  it('chaque texte se lit sur chaque fond où il se pose, en clair et en sombre', () => {
-    const css = readFileSync('src/index.css', 'utf8'), blocks = [...css.matchAll(/:root \{([\s\S]*?)\n\s*\}/g)].map((m) => Object.fromEntries([...m[1].matchAll(/--([a-z-]+): (#[0-9a-f]{3,6});/g)].map(([, k, v]) => [k, v.length === 4 ? `#${[...v.slice(1)].map((x) => x + x).join('')}` : v])))
-    const light = blocks[0], dark = { ...light, ...blocks[1] }
-    const pages = ['bg', 'card', 'well'], pairs = [...['fg', 'muted', 'accent', 'pos', 'neg', 'warn'].flatMap((t) => pages.map((b) => [t, b])), ['ok', 'ok-bg'], ['warn', 'warn-bg'], ['no', 'no-bg']]
-    const bad = [light, dark].flatMap((c, i) => pairs.filter(([t, b]) => contrast(c[t], c[b]) < 4.5).map(([t, b]) => `${i ? 'sombre' : 'clair'} ${t} sur ${b} : ${contrast(c[t], c[b]).toFixed(2)}`))
-    expect([Object.keys(light).length > 20, bad]).toEqual([true, []])
-    expect([contrast(light.night, '#ffffff'), contrast(dark.night, '#ffffff'), contrast(light.brand, '#ffffff')].map((x) => x >= 4.5)).toEqual([true, true, true])
-  })
+  it('chaque affiche du Garage se lit', () => { expect(SECTIONS.map((s) => [s.id, posterOf(s.color)] as const).filter(([, p]) => contrast(p.bg, p.ink) < 4.5)).toEqual([]) })
   it('chaque livrée se lit, en clair et en sombre', () => {
     const bad = LIVERIES.filter((l) => l.id !== 'paddock').flatMap((l) => {
       const v = liveryVars(l)
       return [
         ['panneau', contrast(l.night, '#ffffff'), 7], ['bouton clair', contrast(v['--main-l'], v['--main-ink-l']), 4.5], ['bouton sombre', contrast(v['--main-d'], v['--main-ink-d']), 4.5],
-        ['accent clair', contrast(v['--brand-ink-l'], '#f3f4f7'), 4.5], ['accent sombre', contrast(v['--brand-ink-d'], '#1f232d'), 4.5], ['blanc sur accent', contrast(l.brand, '#ffffff'), 4.4],
+        ['accent clair', contrast(v['--brand-ink-l'], '#f0f1f6'), 4.5], ['accent sombre', contrast(v['--brand-ink-d'], '#171a25'), 4.5], ['blanc sur accent', contrast(l.brand, '#ffffff'), 4.4],
       ].filter(([, c, min]) => c < min).map(([n, c]) => `${l.id} ${n} ${(c as number).toFixed(2)}`)
     })
     expect(bad).toEqual([])

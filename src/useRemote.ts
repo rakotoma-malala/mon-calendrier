@@ -32,7 +32,7 @@ export function useSend() {
   const [msg, setMsg] = useState<string>()
   const run = async (job: () => Promise<string | undefined | void>) => {
     setBusy(true)
-    try { setMsg((await job()) ?? undefined) } catch (e) { setMsg((e as Error).message) } finally { setBusy(false) }
+    try { setMsg((await job()) ?? undefined) } catch (e) { setMsg(`⚠️ ${(e as Error).message}`) } finally { setBusy(false) }
   }
   return { busy, msg, run }
 }

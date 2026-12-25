@@ -9,7 +9,7 @@ export function TravelField({ value, onChange, start }: { value?: number; onChan
         <option value="">Pas de trajet</option>
         {[...new Set([...TRAVELS, ...(value ? [value] : [])])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{travelLabel(m)}</option>)}
       </select>
-      {go && <span>{go}</span>}
+      {go && <span>🚗 {go}</span>}
     </label>
   )
 }

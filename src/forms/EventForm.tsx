@@ -94,7 +94,7 @@ export function EventForm({ editing, onDone, date, preset }: { editing: string |
 
   return (
     <>
-      {old && <p className="muted">{day ? `Événement qui se répète · ${dayLabel(keyToDate(day))}` : "Modification de l'événement"}</p>}
+      {old && <p className="muted">✏️ {day ? `Événement qui se répète · ${dayLabel(keyToDate(day))}` : "Modification de l'événement"}</p>}
       <form className="card form" onChange={() => setTouched(true)} onSubmit={(e) => (e.preventDefault(), save(!!onceOk))}>
         <input value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Titre" placeholder="Ex. Resto avec Léa, week-end à Lyon…" />
         <label className="check">
@@ -128,15 +128,15 @@ export function EventForm({ editing, onDone, date, preset }: { editing: string |
           </label>
         )}
         {repeat && repeat !== 'an' && <label className="muted">Jusqu'au (facultatif) <input type="date" value={until} min={startDate} onChange={(e) => setUntil(e.target.value)} /></label>}
-        {repeat === 'an' && allDay && <p className="muted">Un anniversaire ne te met pas « occupé » sur ton lien partagé.</p>}
-        {!repeat && <label className="check"><input type="checkbox" checked={countdown} onChange={(e) => setCountdown(e.target.checked)} /> Compte à rebours sur l’accueil</label>}
+        {repeat === 'an' && allDay && <p className="muted">🎂 Un anniversaire ne te met pas « occupé » sur ton lien partagé.</p>}
+        {!repeat && <label className="check"><input type="checkbox" checked={countdown} onChange={(e) => setCountdown(e.target.checked)} /> ⏱️ Compte à rebours sur l’accueil</label>}
         <input value={note} onChange={(e) => setNote(e.target.value)} aria-label="Note" placeholder="Note (facultatif)" />
         {day ? (
           <>
             {onceOk && <button disabled={off}>Seulement ce jour-là</button>}
             <button type={onceOk ? 'button' : 'submit'} disabled={off} onClick={onceOk ? () => save() : undefined}>{onceOk ? 'Toutes les fois' : 'Enregistrer pour toutes les fois'}</button>
             <div className="row">
-              <button type="button" className="grow" onClick={skipOnce}>Pas cette fois</button>
+              <button type="button" className="grow" onClick={skipOnce}>🚫 Pas cette fois</button>
               <button type="button" className="danger grow" onClick={remove}>Tout supprimer</button>
             </div>
             <button type="button" className="link" onClick={reset}>Annuler</button>

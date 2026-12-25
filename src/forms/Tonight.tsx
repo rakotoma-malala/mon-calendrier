@@ -25,17 +25,18 @@ export function Tonight({ onDone }: { onDone: () => void }) {
   const menu = dishesOn(data.menu, data.dishes, today())
   const cur = ideas.find((i) => i.id === seen.at(-1))
   const take = (i: Idea) => {
-    if (i.family === 'lieu') return create('perso', today(), { title: i.title, time: time(evening.from) })
+    if (i.family === 'lieu') return create('perso', today(), { title: `${i.icon} ${i.title}`, time: time(evening.from) })
     onDone()
     openSection(i.section)
   }
   return (
     <>
-      <h2>Je fais quoi ce soir ?</h2>
+      <h2>🎲 Je fais quoi ce soir ?</h2>
       <p className="muted">{evening.minutes >= 20 ? `Tu as ${long(evening.minutes)} devant toi, à partir de ${time(evening.from)}.` : 'Ta soirée est déjà pleine. Profite.'}</p>
-      {menu.length > 0 && <p className="tonight-menu">Au menu : <b>{menu.map((x) => x.name).join(', ')}</b></p>}
+      {menu.length > 0 && <p className="tonight-menu">🍝 Au menu : <b>{menu.map((x) => x.name).join(', ')}</b></p>}
       {cur ? (
         <section className="tonight" key={seen.length}>
+          <span aria-hidden="true">{cur.icon}</span>
           <strong>{cur.title}</strong>
           <small>{cur.why}</small>
         </section>
@@ -43,7 +44,7 @@ export function Tonight({ onDone }: { onDone: () => void }) {
       {cur && (
         <div className="row">
           <button type="button" className="primary grow" onClick={() => take(cur)}>{cur.family === 'lieu' ? 'On y va' : 'Ça me va'}</button>
-          {ideas.length > 1 && <button type="button" className="grow" onClick={() => setSeen([...seen, drawIdea(ideas, seen)!.id])}>Autre chose</button>}
+          {ideas.length > 1 && <button type="button" className="grow" onClick={() => setSeen([...seen, drawIdea(ideas, seen)!.id])}>🎲 Autre chose</button>}
         </div>
       )}
     </>

@@ -1,4 +1,4 @@
-// Sous la date : une phrase d'après la journée ; toucher en donne une autre.
+// L'ingénieur radio, sous la date : une phrase d'après la journée ; toucher en donne une autre.
 import { useState } from 'react'
 import { useStore } from '../../store'
 import { useAgenda } from '../../useAgenda'
@@ -34,5 +34,5 @@ export function Radio({ day, special }: { day: string; special: SpecialDay | nul
     tomorrow: mine(agenda.day(dayKey(addDays(keyToDate(day), 1)))).length,
     weather: w && { rain: rainToday(w, day, now.getHours()), max: w.days.find((d) => d.day === day)?.max },
   }, taps)
-  return <button type="button" className="radio" onClick={() => setTaps(taps + 1)}>{nb(text).replace(/'/g, '’')}</button>
+  return <button type="button" className="radio" onClick={() => setTaps(taps + 1)}><span aria-hidden="true">📻</span><q>{nb(text).replace(/'/g, '’')}</q></button>
 }

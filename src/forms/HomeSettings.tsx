@@ -33,12 +33,12 @@ export function HomeSettings({ close }: { close: () => void }) {
       <p className="muted">Les trois premières lignes sont affichées, le reste au toucher.</p>
       <ul className="tasks">
         {order.map((id, i) => {
-          const label = cardLabel(id)
+          const label = cardLabel(id), name = label.replace(/^\S+ /, '')
           return (
             <li key={id}>
               {show(id, label)}
-              <button type="button" aria-label={`Monter : ${label}`} disabled={!i} onClick={() => move(i, -1)}>↑</button>
-              <button type="button" aria-label={`Descendre : ${label}`} disabled={i === order.length - 1} onClick={() => move(i, 1)}>↓</button>
+              <button type="button" aria-label={`Monter : ${name}`} disabled={!i} onClick={() => move(i, -1)}>↑</button>
+              <button type="button" aria-label={`Descendre : ${name}`} disabled={i === order.length - 1} onClick={() => move(i, 1)}>↓</button>
             </li>
           )
         })}

@@ -7,9 +7,7 @@ import { outfit, wearName } from '../wardrobe'
 import { toggleWorn, wornOn } from '../perfumes/log'
 import { rankPerfumes } from '../perfumes/suggest'
 import { useDayPlan } from '../perfumes/useDayPlan'
-import { Art } from '../art/Art'
-import { flacon } from '../art/flacon'
-import { piece } from '../art/garderobe'
+import { WEAR_KINDS } from './WearForm'
 
 /** `instead` : à montrer s'il n'y a pas assez de pièces pour une tenue ; `onDone` : tenue notée */
 export function OutfitPick({ instead, onDone }: { instead?: ReactNode; onDone?: () => void }) {
@@ -29,12 +27,12 @@ export function OutfitPick({ instead, onDone }: { instead?: ReactNode; onDone?: 
     <section className="card pick" key={turn}>
       <small>Aujourd’hui, je mettrais{plan.temp !== undefined && ` (${Math.round(plan.temp)}°${plan.rain ? ', pluie' : ''})`}</small>
       <ul className="look">
-        {look.map(({ w, why }) => <li key={w.id}><span className="thumb"><Art of={piece(w)} /></span><span><b>{wearName(w)}</b>{why && <small>{why}</small>}</span></li>)}
-        {scent && <li><span className="thumb"><Art of={flacon(scent.p)} /></span><span><b>{scent.p.name}</b><small>{scent.why}</small></span></li>}
+        {look.map(({ w, why }) => <li key={w.id}><span aria-hidden="true">{WEAR_KINDS.find(([k]) => k === w.kind)![1].split(' ')[0]}</span><span><b>{wearName(w)}</b>{why && <small>{why}</small>}</span></li>)}
+        {scent && <li><span aria-hidden="true">🌸</span><span><b>{scent.p.name}</b><small>{scent.why}</small></span></li>}
       </ul>
       <div className="row">
         <button type="button" className="primary grow" onClick={wear}>Je mets ça</button>
-        <button type="button" onClick={() => setTurn(turn + 1)}>Une autre</button>
+        <button type="button" onClick={() => setTurn(turn + 1)}>🎲 Une autre</button>
       </div>
     </section>
   )

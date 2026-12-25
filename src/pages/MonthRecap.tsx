@@ -1,6 +1,5 @@
 // Bilan du mois : une affiche par sujet, seulement ceux qui ont quelque chose à dire.
 import { useState } from 'react'
-import { plain } from '../sections'
 import { useStore } from '../store'
 import { Icon } from '../icons'
 import { dayKey, keyToDate, monthLabel, today } from '../dates'
@@ -24,7 +23,7 @@ export default function MonthRecap() {
   const cards = [
     r.perfume && { k: 'parfum', c: '#d6409f', big: r.perfume.name, text: `Parfum du mois, porté ${r.perfume.days} jour${s(r.perfume.days)}${r.perfume.different > 1 ? ` sur ${r.perfume.different} parfums différents` : ''}${r.compliments ? `. ${r.compliments.count} compliment${s(r.compliments.count)}, surtout avec ${r.compliments.top}` : ''}` },
     r.psg && { k: 'psg', c: '#3e63dd', big: `${r.psg.v}V\u00a0${r.psg.n}N\u00a0${r.psg.d}D`, text: `Le PSG : ${r.psg.gf} but${s(r.psg.gf)} marqué${s(r.psg.gf)}, ${r.psg.ga} encaissé${s(r.psg.ga)}` },
-    r.money && { k: 'budget', c: '#0090ff', big: euros0(r.money.spent), text: [`Dépensé`, r.money.top && `surtout en ${plain(r.money.top.name)} (${euros0(r.money.top.total)})`, diff !== undefined && (month < day.slice(0, 7) ? `${diff > 0 ? '+' : ''}${diff} % par rapport au mois d’avant` : undefined)].filter(Boolean).join(', ') },
+    r.money && { k: 'budget', c: '#0090ff', big: euros0(r.money.spent), text: [`Dépensé`, r.money.top && `surtout en ${r.money.top.name} (${euros0(r.money.top.total)})`, diff !== undefined && (month < day.slice(0, 7) ? `${diff > 0 ? '+' : ''}${diff} % par rapport au mois d’avant` : undefined)].filter(Boolean).join(', ') },
     r.outings.total > 0 && { k: 'sorties', c: '#30a46c', big: String(r.outings.total), text: `Sortie${s(r.outings.total)}${r.outings.rdv ? `, dont ${r.outings.rdv} RDV pris depuis ton lien` : ''}` },
     seen > 0 && { k: 'medias', c: '#f76b15', big: String(seen), text: [films && `${films} film${s(films)}`, series && `${series} série${s(series)}`, livres && `${livres} livre${s(livres)}`].filter(Boolean).join(', ') + ` terminé${s(seen)}${best ? `. Préféré : ${best.title} ${'★'.repeat(best.rating!)}` : ''}` },
     r.games.length > 0 && { k: 'jeux', c: '#12a594', big: r.games.length === 1 ? r.games[0] : String(r.games.length), text: r.games.length === 1 ? 'Jeu terminé' : `Jeux terminés : ${r.games.join(', ')}` },

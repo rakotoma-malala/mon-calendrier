@@ -103,7 +103,7 @@ export function parseMeetingItemId(itemId: string) {
   return { id: itemId.slice(5, -11), date: itemId.slice(-10) }
 }
 
-export const STATUS_LABEL: Record<DayStatus, string> = { bureau: 'Au travail', tt: 'Télétravail', conge: 'Congé', rtt: 'RTT' }
+export const STATUS_LABEL: Record<DayStatus, string> = { bureau: '💼 Au travail', tt: '🏠 Télétravail', conge: '🌴 Congé', rtt: '🌴 RTT' }
 
 /** Éléments d'agenda du travail entre deux dates (incluses) */
 export function workItems(w: WorkSettings, from: string, until: string): AgendaItem[] {
@@ -111,7 +111,7 @@ export function workItems(w: WorkSettings, from: string, until: string): AgendaI
   for (let d = keyToDate(from); dayKey(d) <= until; d = addDays(d, 1)) {
     const k = dayKey(d)
     const h = holidayOf(k)
-    if (h) { out.push({ id: `ferie-${k}`, section: 'travail', title: `Férié · ${h}`, start: `${k}T00:00`, allDay: true, bits: { info: 'Libre' }, kind: 'presence' }); continue }
+    if (h) { out.push({ id: `ferie-${k}`, section: 'travail', title: `🎉 Férié · ${h}`, start: `${k}T00:00`, allDay: true, bits: { info: 'Libre' }, kind: 'presence' }); continue }
     const s = statusOf(w, k)
     if (!s) continue
     if (s === 'conge' || s === 'rtt') {
@@ -127,7 +127,7 @@ export function workItems(w: WorkSettings, from: string, until: string): AgendaI
       const o = occurrence(m, k)
       if (!o) continue
       out.push({
-        id: meetingItemId(m.id, k), kind: 'reunion', section: 'travail', dispo: 'busy', title: o.title, start: `${k}T${o.start}`, end: o.end ? `${k}T${o.end}` : undefined,
+        id: meetingItemId(m.id, k), kind: 'reunion', section: 'travail', dispo: 'busy', title: `👥 ${o.title}`, start: `${k}T${o.start}`, end: o.end ? `${k}T${o.end}` : undefined,
         bits: { when: o.end ? `${o.start} → ${o.end}` : o.start, info: [o.changed && 'modifiée cette fois', s === 'tt' && 'en télétravail'].filter(Boolean).join(' · ') },
       })
     }
@@ -170,9 +170,9 @@ export function leaveBalances(w: WorkSettings, todayKey: string) {
 /** Dispo d'une journée : « 🏠 Télétravail 09:00–18:00 · possiblement libre », « 😎 Week-end · libre »… */
 export function dayAvailability(w: WorkSettings, key: string): string {
   const h = holidayOf(key)
-  if (h) return `Férié (${h}) · libre`
+  if (h) return `🎉 Férié (${h}) · libre`
   const st = statusOf(w, key)
-  if (!st) return 'Week-end · libre'
+  if (!st) return '😎 Week-end · libre'
   if (st === 'conge' || st === 'rtt') return `${STATUS_LABEL[st]} · libre`
   return `${STATUS_LABEL[st]} ${w.start}–${w.end}${st === 'tt' ? ' · possiblement libre' : ''}`
 }
@@ -182,14 +182,14 @@ export function availability(w: WorkSettings, startIso: string, endIso?: string,
   const s = new Date(startIso)
   const k = dayKey(s)
   const st = statusOf(w, k)
-  if (!st) return holidayOf(k) ? `Férié (${holidayOf(k)}) · libre` : null
-  if (st === 'conge' || st === 'rtt') return `${st === 'rtt' ? 'RTT' : 'Congé'} · libre`
+  if (!st) return holidayOf(k) ? `🎉 Férié (${holidayOf(k)}) · libre` : null
+  if (st === 'conge' || st === 'rtt') return `🌴 ${st === 'rtt' ? 'RTT' : 'Congé'} · libre`
   const hm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
   const a = hm(s)
   const b = !endIso ? a : dayKey(new Date(endIso)) === k ? hm(new Date(endIso)) : '23:59'
   const overlaps = allDay || (a < w.end && b >= w.start && !(a === b && (a < w.start || a >= w.end)))
   if (!overlaps) return null
-  return st === 'tt' ? 'Télétravail · possiblement libre' : `Au travail (${w.start}–${w.end})`
+  return st === 'tt' ? '🏠 Télétravail · possiblement libre' : `💼 Au travail (${w.start}–${w.end})`
 }
 
 /**

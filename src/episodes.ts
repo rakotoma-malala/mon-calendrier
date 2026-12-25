@@ -46,4 +46,4 @@ export function airings(medias: Media[], shows: Show[], from: string): Airing[] 
 }
 
 export const episodeItems = (medias: Media[], shows: Show[], from: string): AgendaItem[] =>
-  airings(medias, shows, from).map(({ media, day, label }) => ({ id: `ep-${media.id}-${day}`, kind: 'episode', section: 'medias', sub: shelfOf(media), title: media.title, bits: { info: label }, start: `${day}T00:00`, allDay: true }))
+  airings(medias, shows, from).map(({ media, day, label }) => ({ id: `ep-${media.id}-${day}`, kind: 'episode', section: 'medias', sub: shelfOf(media), title: `📺 ${media.title}`, bits: { info: label }, start: `${day}T00:00`, allDay: true }))

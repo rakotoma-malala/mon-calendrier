@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import { useCollection } from '../collections'
-import { Choice, Empty, Tabs } from '../components'
+import { Choice, Empty } from '../components'
 import { Sheet } from '../Sheet'
 import { useToday } from '../clock'
 import { span } from '../dates'
@@ -13,7 +13,6 @@ import { WEAR_KINDS, WearForm } from '../forms/WearForm'
 import { OutfitPick } from '../forms/OutfitPick'
 import { Swatch } from '../forms/Swatch'
 import { Vitrine } from '../Vitrine'
-import { Art } from '../art/Art'
 import { piece } from '../art/garderobe'
 import type { Piece } from '../art/vitrine'
 import { countOf, groupWears, wearName, wearParts, type WearGroup } from '../wardrobe'
@@ -42,27 +41,26 @@ export default function Style() {
 
   return (
     <>
-      <Tabs tabs={[['jour', 'Aujourd’hui'], ['stats', 'Mes habitudes'], ['collection', 'Ma collection', pieces]]} value={tab} onChange={setTab} />
+      <div className="chips">{([['jour', 'Aujourd’hui'], ['stats', '📊 Mes habitudes'], ['collection', `Ma collection (${pieces})`]] as const).map(([k, l]) => <button key={k} className={k === tab ? 'on' : ''} aria-pressed={k === tab} onClick={() => setTab(k)}>{l}</button>)}</div>
       {(tab === 'collection' || !items.length) && <button className="add-wide" onClick={() => setForm({})}>+ Ajouter une pièce</button>}
       {!items.length && <Empty>Ajoute tes paires et tes pièces préférées, puis coche ce que tu portes.</Empty>}
 
       {tab === 'jour' && items.length > 0 && <>
         {!worn.length && <OutfitPick instead={tip && (
           <section className="card pick" key={tip.item.id}>
-            <div className="pick-what">
-              <span className="thumb big"><Art of={piece(tip.item)} /></span>
-              <p><small>Ça fait longtemps</small><strong>{wearName(tip.item)}</strong><span className="muted">{[tip.item.brand, tip.never ? `jamais porté, ajouté il y a ${span(tip.days)}` : `pas porté depuis ${span(tip.days)}`].filter(Boolean).join(' · ')}</span></p>
-            </div>
+            <small>Ça fait longtemps</small>
+            <strong>{wearName(tip.item)}</strong>
+            <span className="muted">{[tip.item.brand, tip.never ? `jamais porté, ajouté il y a ${span(tip.days)}` : `pas porté depuis ${span(tip.days)}`].filter(Boolean).join(' · ')}</span>
             <div className="row">
               <button type="button" className="primary grow" onClick={() => toggle(tip.item.id)}>Je le mets</button>
-              {forgotten.length > 1 && <button type="button" onClick={() => { const s = seen.length ? seen : [tip.item.id]; setSeen([...s, drawOther(forgotten.map((x) => x.item), s)!.id]) }}>Un autre</button>}
+              {forgotten.length > 1 && <button type="button" onClick={() => { const s = seen.length ? seen : [tip.item.id]; setSeen([...s, drawOther(forgotten.map((x) => x.item), s)!.id]) }}>🎲 Un autre</button>}
             </div>
           </section>
         )} />}
         <p className="muted">Touche ce que tu portes aujourd’hui.</p>
         {groups.map((g) => (
-          <section key={g.k} className="wear-kind">
-            <h3>{g.l}</h3>
+          <section key={g.k}>
+            <h2 className="day">{g.l}</h2>
             <div className="chips wrap">{g.list.map((x) => (x.items.length === 1 ? chip(x.items[0].w, wearName(x.items[0].w)) : (
               <div key={x.key} className="wear-set" role="group" aria-label={x.name}><small>{x.name}</small>{x.items.map((i) => chip(i.w, i.color || 'sans couleur'))}</div>
             )))}</div>
@@ -78,7 +76,7 @@ export default function Style() {
         {price.size > 0 && <><h2 className="day">Prix par jour porté</h2><ul className="tasks">{[...price.values()].map((x) => <li key={x.item.id}><span className="grow">{wearName(x.item)}</span><span className="muted">{x.days} j</span><b>{euros(x.each)}</b></li>)}</ul></>}
       </> : <Empty>Coche ce que tu portes quelques jours, et tes habitudes apparaîtront ici.</Empty>)}
 
-      {tab === 'collection' && items.length > 0 && <Choice bar options={[['vitrine', 'Vitrine'], ['liste', 'Liste']]} value={list ? 'liste' : 'vitrine'} onChange={(k) => setList(k === 'liste')} />}
+      {tab === 'collection' && items.length > 0 && <Choice options={[['vitrine', '✨ Vitrine'], ['liste', 'Liste']]} value={list ? 'liste' : 'vitrine'} onChange={(k) => setList(k === 'liste')} />}
       {tab === 'collection' && !list && ([['sneakers', 'Tes paires', 'Mes paires', 'paire', 3], ['tenues', 'Ton dressing', 'Mon dressing', 'pièce', 4]] as const).map(([k, title, mine, unit, per]) => {
         const l = groups.filter((g) => (g.k === 'sneakers') === (k === 'sneakers')).flatMap((g) => g.list.flatMap((x) => x.items.map((i) => i.w))), n = l.reduce((a, w) => a + countOf(w), 0)
         return l.length > 0 && <Vitrine key={k} title={title} mine={mine} count={`${n} ${unit}${n > 1 ? 's' : ''}`} color="#6a5cf0" per={per} pieces={l.map((w): Piece => ({ id: w.id, name: wearName(w), art: piece(w), onClick: () => setForm({ edit: w }) }))} />

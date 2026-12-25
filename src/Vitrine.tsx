@@ -11,7 +11,7 @@ export function Vitrine({ title, mine, count, color, pieces, per: wanted = 4 }: 
   const per = Math.min(wanted, window.innerWidth < 360 ? 3 : 4)
   const [msg, setMsg] = useState<string>()
   const rows = Array.from({ length: Math.ceil(pieces.length / per) }, (_, i) => pieces.slice(i * per, (i + 1) * per))
-  const share = async () => { try { setMsg(await sendImage(await drawVitrine({ title: mine, sub: count, color, pieces }), `${mine.toLowerCase().replace(/\s+/g, '-')}.png`)) } catch (e) { setMsg((e as Error).message) } }
+  const share = async () => { try { setMsg(await sendImage(await drawVitrine({ title: mine, sub: count, color, pieces }), `${mine.toLowerCase().replace(/\s+/g, '-')}.png`)) } catch (e) { setMsg(`⚠️ ${(e as Error).message}`) } }
   return (
     <section className="vitrine" style={{ '--c': color, '--per': per } as React.CSSProperties}>
       <div className="vitrine-head">

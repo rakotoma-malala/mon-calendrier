@@ -41,7 +41,7 @@ function PollCard({ p }: { p: Poll }) {
     await backend.closePoll(await share.ensure(), p.id, i)
     const event: UserEvent = { id: eventId(p), section: 'sorties', title: p.title, ...p.slots[i], ...(rows[i].who.length ? { note: `Avec ${rows[i].who.join(', ')}` } : {}) }
     update((d) => ({ ...d, polls: d.polls.map((x) => (x.id === p.id ? { ...x, chosen: i } : x)), events: [...d.events.filter((e) => e.id !== event.id), event] }))
-    return 'Dans ton calendrier. Tes potes voient la date retenue.'
+    return '✓ Dans ton calendrier. Tes potes voient la date retenue.'
   })
   const reopen = () => run(async () => {
     await backend.closePoll(await share.ensure(), p.id)
@@ -56,7 +56,7 @@ function PollCard({ p }: { p: Poll }) {
   return (
     <section className="card poll">
       <h3>{p.title}</h3>
-      <p className="muted">{error ? `${error}` : view === undefined ? 'Lecture des votes…' : view === null ? 'Ce sondage n’est plus en ligne.' : votes.length ? `${votes.length} réponse${s(votes.length)} : ${votes.map((v) => v.n).join(', ')}` : 'Personne n’a encore répondu.'}</p>
+      <p className="muted">{error ? `⚠️ ${error}` : view === undefined ? 'Lecture des votes…' : view === null ? 'Ce sondage n’est plus en ligne.' : votes.length ? `${votes.length} réponse${s(votes.length)} : ${votes.map((v) => v.n).join(', ')}` : 'Personne n’a encore répondu.'}</p>
       <ul>
         {rows.map((r) => { const l = slotLabel(r.slot); return (
           <li key={r.i} className={p.chosen === r.i ? 'won' : r.best && p.chosen === undefined ? 'best' : ''}>
@@ -106,7 +106,7 @@ export function PollForm() {
   }
   return (
     <>
-      <h2>On se voit quand ?</h2>
+      <h2>🗳️ On se voit quand ?</h2>
       {data.polls.map((p) => <PollCard key={p.id} p={p} />)}
       {!asking ? <button type="button" className="add-wide" onClick={() => setAsking(true)}>+ Nouveau sondage</button> : (
         <form className="form" onSubmit={(e) => { e.preventDefault(); void save() }}>
@@ -140,5 +140,5 @@ export function PollWaiting({ p }: { p: Poll }) {
   const n = view?.votes.length ?? 0
   if (!n) return null
   const best = pollCount(p.slots, view!.votes).filter((r) => r.best)
-  return <Nudge icon="sondage" title={p.title} detail={`${n} réponse${s(n)}${best.length === 1 ? `, ${slotLabel(best[0].slot).day} en tête` : ''}`} onClick={() => create('sondage')} />
+  return <Nudge icon="🗳️" title={p.title} detail={`${n} réponse${s(n)}${best.length === 1 ? `, ${slotLabel(best[0].slot).day} en tête` : ''}`} onClick={() => create('sondage')} />
 }

@@ -12,12 +12,12 @@ export function PerfumeProfileCard({ catalog }: { catalog: CatalogEntry[] }) {
   const p = useMemo(() => perfumeProfile(data.perfumes, data.perfumeLog, catalog), [data.perfumes, data.perfumeLog, catalog])
   if (!p) return null
   const main = FAMILIES[p.families[0].family], shown = p.families.filter((f) => f.part >= 0.03), top = p.families.slice(0, 4).filter((f) => f.part > 0)
-  const share = async () => { try { setMsg(await sendImage(await drawPoster(p), 'mon-profil-parfum.png')) } catch (e) { setMsg((e as Error).message) } }
+  const share = async () => { try { setMsg(await sendImage(await drawPoster(p), 'mon-profil-parfum.png')) } catch (e) { setMsg(`⚠️ ${(e as Error).message}`) } }
   return (
     <>
       <section className="board profil" style={{ '--c': main.color } as React.CSSProperties}>
         <div className="profil-in">
-          <span className="board-kicker">Ton profil parfum</span>
+          <span className="board-kicker">🧬 Ton profil parfum</span>
           <strong>{p.title}</strong>
           <div className="mix" aria-hidden="true">{shown.map((f) => <i key={f.family} style={{ flexGrow: f.part * 100, background: FAMILIES[f.family].color }} />)}</div>
           <ul className="mix-legend">{top.map((f) => <li key={f.family}><i style={{ background: FAMILIES[f.family].color }} /><b>{Math.round(f.part * 100)} %</b>{FAMILIES[f.family].name}</li>)}</ul>
@@ -33,8 +33,8 @@ export function PerfumeProfileCard({ catalog }: { catalog: CatalogEntry[] }) {
       {(p.missing.length > 0 || p.seasons.length > 0) && <>
         <h2 className="day">Ce qu’il manque à ta collection</h2>
         <ul className="tasks">
-          {p.missing.map((m) => <li key={m.family}><span className="grow"><b>{FAMILIES[m.family].name}</b><small className="muted block">{m.idea ? `À sentir : ${m.idea.name}, ${m.idea.brand}` : 'Presque absent chez toi'}</small></span></li>)}
-          {p.seasons.length > 0 && <li><span className="grow"><b>{p.seasons.join(', ')}</b><small className="muted block">Aucun parfum classé pour {p.seasons.length > 1 ? 'ces saisons' : 'cette saison'}</small></span></li>}
+          {p.missing.map((m) => <li key={m.family}><span aria-hidden="true">{FAMILIES[m.family].icon}</span><span className="grow"><b>{FAMILIES[m.family].name}</b><small className="muted block">{m.idea ? `À sentir : ${m.idea.name}, ${m.idea.brand}` : 'Presque absent chez toi'}</small></span></li>)}
+          {p.seasons.length > 0 && <li><span aria-hidden="true">📅</span><span className="grow"><b>{p.seasons.join(', ')}</b><small className="muted block">Aucun parfum classé pour {p.seasons.length > 1 ? 'ces saisons' : 'cette saison'}</small></span></li>}
         </ul>
       </>}
     </>

@@ -39,7 +39,7 @@ export function WeatherSheet() {
   const { city, weather: w, failed } = useWeather()
   useMinute()
   const [changing, setChanging] = useState(false)
-  if (!city || changing) return <><h2>Météo</h2><CityPicker onPick={(c) => { update((d) => ({ ...d, city: c })); setChanging(false) }} /></>
+  if (!city || changing) return <><h2>⛅ Météo</h2><CityPicker onPick={(c) => { update((d) => ({ ...d, city: c })); setChanging(false) }} /></>
   const now = new Date(), hour = `${dayKey(now)}T${String(now.getHours()).padStart(2, '0')}`
   const days = w?.days.filter((d) => d.day >= today()) ?? []
   const night = (at: string) => { const h = +at.slice(11, 13); return h < 7 || h >= 21 }

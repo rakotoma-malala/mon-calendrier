@@ -37,7 +37,7 @@ export function TaskForm({ date, setDate, editing, onDone, compact, pickDate, pr
   return (
     <form className="stack" onSubmit={(e) => (e.preventDefault(), save())}>
       {editId && compact && (
-        <button type="button" onClick={toggleDone}>{done ? 'Faite — toucher pour décocher' : '⬜ À faire — toucher pour cocher'}</button>
+        <button type="button" onClick={toggleDone}>{done ? '✅ Faite — toucher pour décocher' : '⬜ À faire — toucher pour cocher'}</button>
       )}
       <div className="row">
         <input className="grow" value={text} onFocus={() => setOpen(true)} onChange={(e) => setText(e.target.value)} placeholder={isFuture ? 'Tâche prévue' : "Ce que j'ai fait"} />

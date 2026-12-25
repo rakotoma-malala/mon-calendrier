@@ -14,7 +14,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error?: 
         <p className="muted">Tes données sont intactes. Erreur : {this.state.error.message}</p>
         <div className="row">
           <button onClick={() => location.reload()}>Recharger</button>
-          {localStorage.getItem('mon-calendrier:v1') && <button onClick={this.copy}>{this.state.copied ? 'Copié' : 'Copier mes données'}</button>}
+          {localStorage.getItem('mon-calendrier:v1') && <button onClick={this.copy}>{this.state.copied ? 'Copié ✓' : 'Copier mes données'}</button>}
         </div>
       </div>
     )

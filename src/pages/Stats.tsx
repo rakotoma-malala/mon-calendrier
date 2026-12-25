@@ -131,7 +131,7 @@ export function FootStats({ view }: { view: 'classements' | 'coupes' | 'psg' | '
       <Table rows={t === 'l1' ? f.ligue1 : f.ldc} />
       {t === 'l1' && f.buteurs?.length ? (
         <section className="card">
-          <h2>Buteurs de Ligue 1</h2>
+          <h2>⚽ Buteurs de Ligue 1</h2>
           <ol className="rank">{f.buteurs.map((b, i) => <li key={b.name}><span className="rank-pos">{i + 1}</span><span className="grow">{b.name}{b.team && <small className="muted"> · {b.team}</small>}</span><strong>{b.v}</strong></li>)}</ol>
         </section>
       ) : null}
@@ -152,7 +152,7 @@ export function FootStats({ view }: { view: 'classements' | 'coupes' | 'psg' | '
     return (
       <>
         <section className="card">
-          <h2>Forme (5 derniers matchs)</h2>
+          <h2>📈 Forme (5 derniers matchs)</h2>
           <div className="form-dots">{[...(f.psg?.form ?? [])].reverse().map((g, i) => <span key={i} className={`fd fd-${g.r}`}>{g.r}</span>)}</div>
           <ul className="tasks">
             {(f.psg?.form ?? []).map((g) => (
@@ -166,7 +166,7 @@ export function FootStats({ view }: { view: 'classements' | 'coupes' | 'psg' | '
         </section>
         {st && (
           <section className="card">
-            <h2>Saison (toutes compétitions)</h2>
+            <h2>📊 Saison (toutes compétitions)</h2>
             <div className="stat-grid">
               <div><strong>{st.joues}</strong><small>matchs</small></div>
               <div><strong>{st.v}</strong><small>victoires</small></div>

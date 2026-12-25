@@ -38,8 +38,8 @@ export function TicketForm({ editing, day: given, onDone }: { editing?: Ticket; 
   }
   return (
     <form className="form" onSubmit={(e) => { e.preventDefault(); if (t.name.trim() && !badLink) save() }}>
-      <h2>{editing ? 'Modifier le billet' : 'Nouveau billet'}</h2>
-      <Choice<TicketKind> options={(Object.entries(TICKET_KINDS) as [TicketKind, (typeof kind)][]).map(([k, x]) => [k, x.label])} value={t.kind} onChange={(k) => set({ kind: k, ...(link ? { eventId: undefined, name: '' } : {}) })} />
+      <h2>🎟️ {editing ? 'Modifier le billet' : 'Nouveau billet'}</h2>
+      <Choice<TicketKind> options={(Object.entries(TICKET_KINDS) as [TicketKind, (typeof kind)][]).map(([k, x]) => [k, `${x.icon} ${x.label}`])} value={t.kind} onChange={(k) => set({ kind: k, ...(link ? { eventId: undefined, name: '' } : {}) })} />
       {link ? (
         <div className="linked"><span className="grow"><b>{link.title}</b><small className="muted block">{eventWhen(link)}. Si la date bouge, le billet suit.</small></span><button type="button" className="link" onClick={() => set({ eventId: undefined })}>Changer</button></div>
       ) : <>

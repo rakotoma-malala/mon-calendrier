@@ -43,7 +43,7 @@ describe('événements qui se répètent', () => {
   it('agenda et lien partagé : le sport occupe, l’anniversaire non', () => {
     const events = [ev(), ev({ id: 'x', title: 'Anniversaire Léa', repeat: 'an', allDay: true, start: iso('1998-12-24T00:00'), end: iso('1998-12-24T23:59') })]
     const agenda = buildAgenda({ events: expandRepeats(events, '2026-12-01', '2027-01-31') })
-    expect(agenda.day('2026-12-24').allDay[0]).toMatchObject({ title: 'Anniversaire Léa', dispo: undefined, detail: 'Toute la journée · tous les ans' })
+    expect(agenda.day('2026-12-24').allDay[0]).toMatchObject({ title: 'Anniversaire Léa', dispo: undefined, detail: 'Toute la journée · 🔁 tous les ans' })
     expect(agenda.day('2026-12-29').events[0].detail).toContain('tous les mardis')
     expect(busySlots(agenda.items, new Date('2026-12-23T10:00'), 14).map((s) => dayKey(new Date(s.s)))).toEqual(['2026-12-29', '2027-01-05'])
     expect(repeatLabel(ev({ repeat: 'quinzaine' }))).toBe('un mardi sur deux')

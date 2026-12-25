@@ -14,7 +14,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const lastWord = (s: string) => cap(s.split(',').at(-1)!.trim())
 
 /** « 🚗 Pars à 07:29 », tant que ce n'est pas commencé */
-const goLabel = (t: Ticket) => { const start = `${t.day}T${t.time}`, l = t.time && new Date(start) > new Date() && leaveLabel({ start, travel: t.travel }); return l ? `${l}` : undefined }
+const goLabel = (t: Ticket) => { const start = `${t.day}T${t.time}`, l = t.time && new Date(start) > new Date() && leaveLabel({ start, travel: t.travel }); return l ? `🚗 ${l}` : undefined }
 
 /** Le billet en grand : porte et place lisibles à bout de bras devant le portique */
 export function TicketStub({ t }: { t: Ticket }) {
@@ -29,17 +29,17 @@ export function TicketStub({ t }: { t: Ticket }) {
     <section className="board billet">
       <div className="billet-in">
         <div className="billet-top">
-          <span className="board-kicker">{cap(until(t.day, day))}{t.time ? ` à ${t.time}` : ''}{t.end ? `, jusqu’à ${t.end}` : ''}</span>
+          <span className="board-kicker">{kind.icon} {cap(until(t.day, day))}{t.time ? ` à ${t.time}` : ''}{t.end ? `, jusqu’à ${t.end}` : ''}</span>
           <button type="button" className="link" onClick={() => open(`ticket-${t.id}`)}>Modifier</button>
         </div>
         <strong>{t.name}</strong>
-        {t.where && <small>{t.where}</small>}
+        {t.where && <small>📍 {t.where}</small>}
         {go && <small className="billet-go">{go}</small>}
         {bits.length > 0 && <dl>{bits.map(([k, v]) => <div key={k}><dt>{k}</dt><dd className={v!.length > 8 ? 'long' : ''}>{v}</dd></div>)}</dl>}
         {t.note && <small>{t.note}</small>}
         {(link || t.ref) && <div className="billet-acts">
           {link && <a href={link} target="_blank" rel="noreferrer">Ouvrir le billet</a>}
-          {t.ref && <button type="button" onClick={() => void copy()}>{copied ? 'Copié' : 'Copier la résa'}</button>}
+          {t.ref && <button type="button" onClick={() => void copy()}>{copied ? 'Copié ✓' : 'Copier la résa'}</button>}
         </div>}
       </div>
     </section>
@@ -51,7 +51,7 @@ export function Tickets({ open }: { open: (f: (close: () => void) => ReactNode) 
   const day = useToday()
   const { next, past } = sortTickets(data.tickets, [...sports, ...data.events], new Date())
   const line = (t: Ticket) => (
-    <Line key={t.id} title={t.name} onOpen={() => open((x) => <TicketForm editing={data.tickets.find((y) => y.id === t.id)} onDone={x} />)}
+    <Line key={t.id} title={`${TICKET_KINDS[t.kind].icon} ${t.name}`} onOpen={() => open((x) => <TicketForm editing={data.tickets.find((y) => y.id === t.id)} onDone={x} />)}
       detail={[`${keyToDate(t.day).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}${t.time ? ` à ${t.time}` : ''}`, t.day >= day && until(t.day, day), goLabel(t), ticketDetail(t)].filter(Boolean).join(' · ')}>
       {ticketLink(t) && <a className="do" href={ticketLink(t)} target="_blank" rel="noreferrer">Ouvrir</a>}
     </Line>

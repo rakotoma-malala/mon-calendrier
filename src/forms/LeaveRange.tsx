@@ -24,7 +24,7 @@ export function LeaveRange({ date, onDone }: { date?: string; onDone?: () => voi
         {n.length ? `${n.length} jour${n.length > 1 ? 's' : ''} ouvré${n.length > 1 ? 's' : ''} : ${[rtt && `${rtt} RTT`, cp && `${cp} congé${cp > 1 ? 's' : ''}`].filter(Boolean).join(' + ')}` : 'Aucun jour ouvré sur cette plage'}
       </small>
       <div className="row">
-        <button className="grow primary" disabled={!n.length} onClick={poser}>Poser</button>
+        <button className="grow primary" disabled={!n.length} onClick={poser}>🌴 Poser</button>
         <button className="link" disabled={!n.length} onClick={annuler}>Remettre au travail</button>
       </div>
     </div>

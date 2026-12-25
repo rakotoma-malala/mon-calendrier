@@ -13,10 +13,10 @@ export function SeriesCard({ back, watching = [] }: { back?: Media; watching?: M
   const { bump, resume } = useSeries()
   const day = useToday(), [first] = watching
   const plus = (m: Media) => <button type="button" className="do" aria-label={`+1 épisode : ${m.title}`} onClick={() => bump(m)}>+1 épisode</button>
-  if (back) return <Nudge icon="reprendre" title={back.title} detail={sequelLabel(back, day)} onClick={() => openSection('medias', 'attente')} action={<button type="button" className="do" aria-label={`Reprendre ${back.title}`} onClick={() => resume(back)}>Reprendre</button>} />
-  if (watching.length === 1) return <Nudge icon="medias" title={first.title} detail={where(first)} onClick={() => openSection('medias', 'en-cours')} action={plus(first)} />
+  if (back) return <Nudge icon="🍿" title={back.title} detail={sequelLabel(back, day)} onClick={() => openSection('medias', 'attente')} action={<button type="button" className="do" aria-label={`Reprendre ${back.title}`} onClick={() => resume(back)}>Reprendre</button>} />
+  if (watching.length === 1) return <Nudge icon="📺" title={first.title} detail={where(first)} onClick={() => openSection('medias', 'en-cours')} action={plus(first)} />
   return (
-    <Nudge icon="medias" title={`${watching.length} séries en cours`} detail={watching.map((m) => m.title).join(', ')}>
+    <Nudge icon="📺" title={`${watching.length} séries en cours`} detail={watching.map((m) => m.title).join(', ')}>
       <ul className="tasks">
         {watching.map((m) => (
           <li key={m.id}>

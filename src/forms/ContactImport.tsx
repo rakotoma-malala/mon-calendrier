@@ -33,7 +33,7 @@ export function ContactImport({ onDone }: { onDone: () => void }) {
   }
   if (!read?.list.length) return (
     <>
-      <h2>Anniversaires de tes contacts</h2>
+      <h2>📇 Anniversaires de tes contacts</h2>
       <ol className="steps">
         <li>Ouvre <b>Contacts</b>, puis touche <b>Listes</b> en haut à gauche.</li>
         <li>Garde le doigt appuyé sur <b>Tous les contacts</b> (ou une liste), puis <b>Exporter</b>.</li>
@@ -48,7 +48,7 @@ export function ContactImport({ onDone }: { onDone: () => void }) {
   )
   return (
     <form className="form" onSubmit={(e) => (e.preventDefault(), save())}>
-      <h2>{read.list.length} anniversaire{read.list.length > 1 ? 's' : ''} trouvé{read.list.length > 1 ? 's' : ''}</h2>
+      <h2>📇 {read.list.length} anniversaire{read.list.length > 1 ? 's' : ''} trouvé{read.list.length > 1 ? 's' : ''}</h2>
       <ul className="tasks pick-list">{read.list.map((c, i) => {
         const old = already(c)
         return (

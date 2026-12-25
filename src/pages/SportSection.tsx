@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import { buildAgenda, detailOf } from '../agenda'
-import { Empty, ItemRow, Tabs } from '../components'
+import { Empty, ItemRow } from '../components'
 import { dayLabel } from '../dates'
 import Lineup from './Lineup'
 import { FootStats, MotoStats } from './Stats'
@@ -23,8 +23,8 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
   const { match: live, race } = useLive(liveEv)
   /** Pas encore de résultat dans les données du matin : celui du direct */
   const liveScore = (id: string) => (liveEv?.id === id && live && (live.state === 'in' || live.state === 'post') ? `${live.home.score}–${live.away.score}` : undefined)
-  /** « Tour 23 : Verstappen, Piastri, Norris » */
-  const liveRace = (id: string) => (liveEv?.id === id && race?.rows.length && (race.state === 'in' || race.state === 'post') ? `${race.state === 'in' ? `${race.lap ? `Tour ${race.lap}` : 'En direct'}` : 'Arrivée'} : ${race.rows.slice(0, 3).map((r) => r.short).join(', ')}` : undefined)
+  /** « 🔴 Tour 23 : Verstappen, Piastri, Norris » */
+  const liveRace = (id: string) => (liveEv?.id === id && race?.rows.length && (race.state === 'in' || race.state === 'post') ? `${race.state === 'in' ? `🔴 ${race.lap ? `Tour ${race.lap}` : 'En direct'}` : '🏁 Arrivée'} : ${race.rows.slice(0, 3).map((r) => r.short).join(', ')}` : undefined)
   const { create, tap } = useItemEditor()
   const toPhone = (i: { id: string; start: string }) => new Date(i.start) > new Date() && <ToCalendarLink onClick={() => create('iphone', undefined, { event: i.id })} />
   const byId = new Map(sports.map((s) => [s.id, s]))
@@ -38,12 +38,12 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
     const maps = sc ? ev?.maps?.slice(0, +sc[1] + +sc[2]) : ev?.maps
     if (section === 'esport' && maps?.length) return (
       <div key={i.id}>
-        <ItemRow dated score={sc ? ev?.result : undefined} item={{ ...i, detail: `${detail} · ${maps.length} map${maps.length > 1 ? 's' : ''}` }} onClick={() => setOpen(open === i.id ? null : i.id)} />
+        <ItemRow dated score={sc ? ev?.result : undefined} item={{ ...i, detail: `${detail} · ${open === i.id ? '▾' : '▸'} ${maps.length} map${maps.length > 1 ? 's' : ''}` }} onClick={() => setOpen(open === i.id ? null : i.id)} />
         {open === i.id && (
           <ul className="maps">
             {maps.map(([m, a, b], k) => (
               <li key={k} className={a > b ? 'win' : 'loss'}>
-                <span>{m} <small className="muted">map {k + 1}, {a > b ? 'gagnée' : 'perdue'}</small></span>
+                <span>{a > b ? '✅' : '❌'} Map {k + 1} · {m}</span>
                 <strong>{a}–{b}</strong>
               </li>
             ))}
@@ -54,13 +54,13 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
     )
     return section === 'foot' ? (
       <div key={i.id}>
-        <ItemRow dated score={sc ? ev?.result : liveScore(i.id)} item={{ ...i, detail: `${liveScore(i.id) && live?.state === 'in' ? `${live.clock || 'En direct'} · ` : ''}${detail}${open === i.id ? '' : ' · voir les compos'}` }} onClick={() => setOpen(open === i.id ? null : i.id)} />
+        <ItemRow dated score={sc ? ev?.result : liveScore(i.id)} item={{ ...i, detail: `${liveScore(i.id) && live?.state === 'in' ? `🔴 ${live.clock || 'En direct'} · ` : ''}${detail} · ${open === i.id ? '▾' : '▸'} compos` }} onClick={() => setOpen(open === i.id ? null : i.id)} />
         {open === i.id && <Lineup start={i.start} />}
         {open === i.id && toPhone(i)}
       </div>
     ) : (
       <div key={i.id}>
-        <ItemRow dated score={sc ? ev?.result : undefined} item={{ ...i, detail: [detail, liveRace(i.id), ev?.sessions && toPhone(i) && open !== i.id && 'voir le week-end'].filter(Boolean).join(' · ') }} onClick={toPhone(i) ? () => setOpen(open === i.id ? null : i.id) : undefined} />
+        <ItemRow dated score={sc ? ev?.result : undefined} item={{ ...i, detail: [detail, liveRace(i.id), ev?.sessions && toPhone(i) && `${open === i.id ? '▾' : '▸'} le week-end`].filter(Boolean).join(' · ') }} onClick={toPhone(i) ? () => setOpen(open === i.id ? null : i.id) : undefined} />
         {open === i.id && toPhone(i) && <>{ev && <Weekend race={ev} />}{toPhone(i)}</>}
       </div>
     )
@@ -78,7 +78,11 @@ export default function SportSection({ section }: { section: 'foot' | 'esport' |
   const views: [typeof view, string][] = section === 'foot'
     ? [['matchs', 'Matchs'], ['classements', 'Classements'], ['coupes', 'Coupes'], ['psg', 'Forme'], ['actus', 'Actus']]
     : section === 'moto' ? [['matchs', 'Courses'], ['classements', 'Classements']] : []
-  const tabs = views.length > 0 && <Tabs tabs={views} value={view} onChange={setView} />
+  const tabs = views.length > 0 && (
+    <div className="seg">
+      {views.map(([k, l]) => <button key={k} className={k === view ? 'on' : ''} onClick={() => setView(k)}>{l}</button>)}
+    </div>
+  )
   if (view !== 'matchs') return (
     <>
       {tabs}

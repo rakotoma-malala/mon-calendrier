@@ -2,10 +2,10 @@
 import { useId } from 'react'
 import type { Drawing } from './drawing'
 
-export function Art({ of: { w, h, shapes }, className, style }: { of: Drawing; className?: string; style?: Record<`--${string}`, number> }) {
+export function Art({ of: { w, h, shapes }, className }: { of: Drawing; className?: string }) {
   const id = useId()
   return (
-    <svg className={`art${className ? ` ${className}` : ''}`} viewBox={`0 0 ${w} ${h}`} style={style as React.CSSProperties} aria-hidden="true" focusable="false">
+    <svg className={`art${className ? ` ${className}` : ''}`} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" focusable="false">
       {shapes.map((s, i) => {
         const clip = s.clip && `${id}${i}`
         return (

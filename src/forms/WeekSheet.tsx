@@ -1,6 +1,5 @@
 // « Ta semaine » : tout ce qui arrive sur une page. Proposée sur l'accueil le dimanche soir, ouverte aussi depuis « + » et Rétro.
 import { useStore } from '../store'
-import { plain } from '../sections'
 import { useAgenda } from '../useAgenda'
 import { useToday } from '../clock'
 import { useWeather } from '../useWeather'
@@ -8,6 +7,8 @@ import { useNav } from '../nav'
 import { useItemEditor } from '../ItemEditor'
 import { euros0 } from '../budget/logic'
 import { keyToDate, timeLabel } from '../dates'
+import { titled } from '../sections'
+import { sky } from '../weather'
 import { weekAhead, weekStart, type WeekDay } from '../week'
 import { Nudge } from '../pages/home/Nudge'
 
@@ -31,9 +32,9 @@ export function WeekSheet({ onDone }: { onDone: () => void }) {
       <li key={d.day}>
         <span className="wk-date">{date.toLocaleDateString('fr-FR', { weekday: 'short' })}<b>{date.getDate()}</b></span>
         <div className="grow">
-          {(d.tag || sun) && <p className="wk-top"><span>{d.tag}</span>{sun && <span>{Math.round(sun.min)}° / {Math.round(sun.max)}°{sun.rain >= 50 ? `, pluie ${sun.rain} %` : ''}</span>}</p>}
-          {d.items.map((i) => <button type="button" key={i.id} className="line" onClick={editor.tap(i)}><small>{i.allDay || new Date(i.start).toDateString() !== date.toDateString() ? 'Jour' : timeLabel(i.start)}</small><span>{i.title}</span></button>)}
-          {d.menu.length > 0 && <p className="wk-menu">Menu : {d.menu.join(', ')}</p>}
+          {(d.tag || sun) && <p className="wk-top"><span>{d.tag}</span>{sun && <span>{sky(sun.code).icon} {Math.round(sun.min)}° / {Math.round(sun.max)}°{sun.rain >= 50 ? ` ☔ ${sun.rain} %` : ''}</span>}</p>}
+          {d.items.map((i) => <button type="button" key={i.id} className="line" onClick={editor.tap(i)}><small>{i.allDay || new Date(i.start).toDateString() !== date.toDateString() ? 'Jour' : timeLabel(i.start)}</small><span>{titled(i)}</span></button>)}
+          {d.menu.length > 0 && <p className="wk-menu">🍝 {d.menu.join(', ')}</p>}
           {!d.items.length && !d.menu.length && <p className="wk-menu">Rien de prévu</p>}
         </div>
       </li>
@@ -41,7 +42,7 @@ export function WeekSheet({ onDone }: { onDone: () => void }) {
   }
   return (
     <div className="week">
-      <h2>Ta semaine</h2>
+      <h2>🗓️ Ta semaine</h2>
       <p className="muted">Du {short(w.from)} au {short(w.to)}</p>
       <div className="trio">
         <p><b>{w.plans}</b><small>rendez-vous{'\u00a0'}et tâches</small></p>
@@ -50,13 +51,13 @@ export function WeekSheet({ onDone }: { onDone: () => void }) {
       </div>
       {w.prep.length > 0 && <>
         <h3>À préparer</h3>
-        <ul className="tasks">{w.prep.map((p) => <li key={p.section + p.id}><button type="button" className="line" onClick={() => { onDone(); openSection(p.section, p.sub) }}><span><b>{plain(p.title)}</b>{p.detail && <small>{p.detail}</small>}</span></button></li>)}</ul>
+        <ul className="tasks">{w.prep.map((p) => <li key={p.section + p.id}><button type="button" className="line" onClick={() => { onDone(); openSection(p.section, p.sub) }}><span><b>{p.title}</b>{p.detail && <small>{p.detail}</small>}</span></button></li>)}</ul>
       </>}
       <h3>Jour par jour</h3>
       <ul className="tasks wk">{w.days.map(row)}</ul>
       {w.money.length > 0 && <>
         <h3>Ce qui tombe sur ton compte</h3>
-        <ul className="tasks">{w.money.map((m) => <li key={m.id}><span className="grow">{m.label}<small className="muted block">{short(m.day)}</small></span><b className={m.kind === 'revenu' ? 'pos' : 'sum'}>{m.kind === 'revenu' ? '+' : '−'}{euros0(m.amount)}</b></li>)}</ul>
+        <ul className="tasks">{w.money.map((m) => <li key={m.id}><span className="grow">{m.label}<small className="muted block">{short(m.day)}</small></span><b className={m.kind === 'revenu' ? 'pos' : 'neg'}>{m.kind === 'revenu' ? '+' : '−'}{euros0(m.amount)}</b></li>)}</ul>
       </>}
     </div>
   )
@@ -67,5 +68,5 @@ export function WeekCard() {
   const w = useWeek()
   const { create } = useItemEditor()
   const parts = [w.plans && `${w.plans} rendez-vous ou tâche${s(w.plans)}`, w.matches && `${w.matches} match${s(w.matches)}`, w.out && `${euros0(w.out)} qui tombent`, w.prep.length && `${w.prep.length} chose${s(w.prep.length)} à préparer`].filter(Boolean)
-  return <Nudge icon="semaine" title="Ta semaine sur une page" detail={parts.length ? parts.join(', ') : 'Elle est vide, profite'} onClick={() => create('semaine')} />
+  return <Nudge icon="🗓️" title="Ta semaine sur une page" detail={parts.length ? parts.join(', ') : 'Elle est vide, profite'} onClick={() => create('semaine')} />
 }
