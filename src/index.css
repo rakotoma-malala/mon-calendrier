@@ -315,6 +315,11 @@ a.link { display: inline-flex; align-items: center; min-height: 44px; text-decor
 .weather-hours .wet, .tasks .wet { color: var(--accent); }
 .weather-range { min-width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
 
+/* ---------- Le décor (src/decor) : un ciel derrière l'app, et derrière la page partagée ---------- */
+.decor { position: fixed; z-index: -1; inset: 0 0 auto; height: 100lvh; pointer-events: none; background: var(--flat); }
+.decor canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 600ms ease-out; }
+.decor canvas.ready { opacity: 1; }
+
 /* ---------- Panneau de stand : le prochain événement ---------- */
 .board, .pass { position: relative; overflow: hidden; color: #fff; background: radial-gradient(120% 140% at 100% 100%, color-mix(in oklab, var(--c, #3a4160) 62%, var(--night)), transparent 72%), var(--night); }
 .board { border-radius: 22px; margin-bottom: 14px; box-shadow: var(--float), inset 0 0 0 1px rgb(255 255 255 / .08); }
@@ -754,23 +759,50 @@ a.do { display: grid; place-items: center; color: var(--fg); text-decoration: no
 .profil button { min-height: 48px; font-weight: 600; color: #141722; background: #fff; }
 
 /* ==========================================================================
-   Page partagée : un pass paddock au bout de son cordon, des créneaux, des billets.
+   Page partagée : la page est un grand pass paddock, pendu à son cordon devant le ciel de l'app. En-tête, nouvelles, jours, créneaux ;
+   un créneau choisi, le talon (la demande) s'ouvre sous les perforations. Pages du défi et du sondage : le même en-tête, sans cordon ni ciel.
    ========================================================================== */
+/* Le ciel est derrière (`dispo/Sky.tsx`, classe sur <html>) : le pass est noir dans les deux thèmes du téléphone */
+.plein-ciel {
+  color-scheme: dark; background: var(--edge-sky);
+  --bg: #0b0d14; --pass-low: #11141f; --card: #181b26; --well: #222636; --fg: #f3f4f8; --muted: #a9afc2; --line: #2f3547; --accent: #dfe4ff; --brand-ink: #ff4d57; --night: #0b0d14;
+  --ok: #a9efc1; --ok-bg: #11301f; --ok-line: #2a6a44; --warn: #ffd09b; --warn-bg: #3b270b; --warn-line: #80551a; --no: #ffb9b9; --no-bg: #2d1518; --no-line: #54262a;
+  --pos: #56cf93; --neg: #ec7075; --star: #f7b955;
+  --lift: 0 1px 2px rgb(0 0 0 / .4); --float: 0 14px 40px rgb(0 0 0 / .55); --edge: rgb(255 255 255 / .07);
+}
 .dispo { padding-top: env(safe-area-inset-top); padding-bottom: calc(env(safe-area-inset-bottom) + 48px); }
 /* Le pass qui se balance et la page qui tremble débordent sur les côtés, sans créer de défilement */
 #root:has(.dispo) { overflow-x: clip; }
-.dispo::before { content: ''; position: absolute; inset: 0 -50vw auto; height: 460px; z-index: -1; pointer-events: none; background: radial-gradient(60% 100% at 32% 0, color-mix(in srgb, #ff5a8a 26%, transparent), transparent), radial-gradient(60% 100% at 70% 0, color-mix(in srgb, #4a7dff 28%, transparent), transparent); }
+:is(.defi, .sondage)::before, .vip.dispo::before { content: ''; position: absolute; inset: 0 -50vw auto; height: 460px; z-index: -1; pointer-events: none; background: radial-gradient(60% 100% at 32% 0, color-mix(in srgb, #ff5a8a 26%, transparent), transparent), radial-gradient(60% 100% at 70% 0, color-mix(in srgb, #4a7dff 28%, transparent), transparent); }
 .rig { position: relative; z-index: 3; transform-origin: 50% 0; }
-.strap { width: 46px; height: 54px; margin: 0 auto -16px; position: relative; z-index: 1; touch-action: none; cursor: grab; border-radius: 0 0 8px 8px; background: linear-gradient(to right, #0d1b44 0 28%, #fff 28% 34%, var(--brand) 34% 66%, #fff 66% 72%, #0d1b44 72%); box-shadow: 0 3px 6px rgb(0 0 0 / .3); }
+.strap { width: 46px; height: 40px; margin: 0 auto -16px; position: relative; z-index: 1; touch-action: none; cursor: grab; border-radius: 0 0 8px 8px; background: linear-gradient(to right, #0d1b44 0 28%, #fff 28% 34%, var(--brand) 34% 66%, #fff 66% 72%, #0d1b44 72%); box-shadow: 0 3px 6px rgb(0 0 0 / .3); }
 .strap::after { content: ''; position: absolute; left: -11px; right: -11px; bottom: -6px; height: 12px; border-radius: 6px; background: linear-gradient(#f3f4f8, #a7adbe); }
 .pass { --c: #2f56d8; border-radius: 28px; margin-bottom: 16px; text-align: center; box-shadow: var(--float), inset 0 0 0 1px rgb(255 255 255 / .1); }
-/* La carte se gratte de gauche à droite ; vers le haut ou le bas, la page défile */
-.rig .pass { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* L'en-tête se gratte de gauche à droite ; vers le haut ou le bas, la page défile */
+.grand { transform-origin: 50% 0; }
+.grand .pass { --c: transparent; margin: 0; border-radius: 28px 28px 0 0; text-align: left; background: radial-gradient(120% 150% at 100% 0, var(--c), transparent 72%), var(--bg); box-shadow: none; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.grand .pass::before { height: 34px; background-position: 0 100%, 0 17px, 0 17px; }
+.grand .pass-in { padding: 14px 16px 16px; }
+.grand .pass h1 { margin: 0 0 6px; font-size: 24px; line-height: 1.1; }
+.who { display: grid; grid-template-columns: 60px 1fr; align-items: center; gap: 14px; }
+.grand .greet { justify-content: flex-start; font-size: 15px; font-weight: 500; }
+/* Le corps du pass, et le talon : on voit le ciel dans les encoches */
+.grand-in { margin-top: -1px; padding: 0 16px 8px; overflow: hidden; border-radius: 0 0 28px 28px; background: linear-gradient(var(--bg), var(--pass-low)); }
+.grand:has(.stub) .grand-in { padding-bottom: 16px; border-radius: 0; -webkit-mask: radial-gradient(circle 13px at 0 100%, transparent 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 13px at 100% 100%, transparent 97%, #000) right / 51% 100% no-repeat; mask: radial-gradient(circle 13px at 0 100%, transparent 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 13px at 100% 100%, transparent 97%, #000) right / 51% 100% no-repeat; }
+.stub { padding: 20px 16px 16px; border-radius: 0 0 28px 28px; background: linear-gradient(to right, rgb(255 255 255 / .34) 60%, transparent 0) 18px 0 / 12px 2px repeat-x, var(--pass-low); -webkit-mask: radial-gradient(circle 13px at 0 0, transparent 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 13px at 100% 0, transparent 97%, #000) right / 51% 100% no-repeat; mask: radial-gradient(circle 13px at 0 0, transparent 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 13px at 100% 0, transparent 97%, #000) right / 51% 100% no-repeat; }
+/* Sous le pass, posé sur l'eau */
+.foot { --muted: #c3c8d8; margin-top: 28px; padding: 16px; border-radius: 24px; background: color-mix(in srgb, var(--bg) 94%, transparent); }
+.foot .day { margin-top: 4px; }
+.foot .dispo-info { margin-bottom: 0; }
+.foot .duel-link { margin: 0 0 16px; }
+.foot .tickets { margin-bottom: 16px; }
+.news-top { margin-bottom: 8px; }
+.news-top:empty { display: none; }
 .ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity 300ms; }
-.scratched { position: absolute; inset: 0; margin: 0; padding: 45px 32px 8px; display: grid; place-content: center; font: var(--face) 26px/32px var(--display); color: #141722; background: linear-gradient(135deg, #ffe08a, #f2b93b 50%, #ffd873); animation: ink-in 220ms ease-out; }
+.scratched { position: absolute; inset: 0; margin: 0; padding: 34px 28px 4px; display: grid; place-content: center; text-align: center; font: var(--face) 24px/28px var(--display); color: #141722; background: linear-gradient(135deg, #ffe08a, #f2b93b 50%, #ffd873); animation: ink-in 220ms ease-out; }
 @keyframes ink-in { from { opacity: 0; } }
 /* Trait rouge : sous l'appui, une lumière le parcourt (il se passe quelque chose, continue) */
-.kerb.kerb.kerb { position: absolute; top: 20px; left: 0; right: 0; width: 100%; height: 46px; min-height: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; transform: none; touch-action: pan-y; }
+.kerb.kerb.kerb { position: absolute; top: 8px; left: 0; right: 0; width: 100%; height: 46px; min-height: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; transform: none; touch-action: pan-y; }
 .kerb::after { content: ''; position: absolute; left: 0; right: 0; top: 21px; height: 5px; background: #fff; box-shadow: 0 0 14px #ff6a6a; transform: scaleX(0); transform-origin: left; transition: transform 160ms ease-out; }
 .kerb:active::after { transform: scaleX(1); transition: transform 550ms linear; }
 .pass::before { height: 45px; background-position: 0 100%, 0 28px, 0 28px; }
@@ -780,52 +812,67 @@ a.do { display: grid; place-items: center; color: var(--fg); text-decoration: no
 .gp .pass { --c: #e10600; }
 .greet { margin: 0; font-weight: 600; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 8px; }
 .badge { font-size: 13px; padding: 3px 10px; border-radius: 999px; background: rgb(255 255 255 / .16); font-weight: 600; }
-.dispo-quote { position: relative; margin: 16px 0 0; padding: 12px 16px; border-radius: 16px; background: #fff; color: #141722; font-size: 15px; line-height: 1.4; font-weight: 500; text-wrap: pretty; overflow-wrap: anywhere; }
-.dispo-face { width: 104px; height: 104px; display: inline-grid; place-items: center; position: relative; border-radius: 50%; font-size: 64px; line-height: 1; background: radial-gradient(circle, rgb(255 255 255 / .26), rgb(255 255 255 / .08) 70%); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
-.dispo-face.moon { background: radial-gradient(circle at 42% 40%, #fff8dc, #f1dfa2 62%, #dcc684 70%); box-shadow: 0 0 44px 6px rgb(255 236 170 / .5); }
+.dispo-quote { margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid rgb(255 255 255 / .2); font-size: 15px; line-height: 1.4; font-weight: 500; text-wrap: pretty; overflow-wrap: anywhere; }
+.dispo-face { width: 60px; height: 60px; display: inline-grid; place-items: center; position: relative; border-radius: 50%; font-size: 38px; line-height: 1; background: radial-gradient(circle, rgb(255 255 255 / .26), rgb(255 255 255 / .08) 70%); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.dispo-face.moon { background: radial-gradient(circle at 42% 40%, #fff8dc, #f1dfa2 62%, #dcc684 70%); box-shadow: 0 0 32px 4px rgb(255 236 170 / .5); }
 .dispo-face.giggle { animation: giggle 140ms ease-in-out infinite alternate; }
 @keyframes giggle { from { transform: rotate(-9deg) translateX(-4px); } to { transform: rotate(9deg) translateX(4px); } }
 .dispo-face.drop { animation: face-drop .9s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes face-drop { 0% { transform: translateY(0); } 40% { transform: translateY(40px) rotate(20deg); } 100% { transform: none; } }
-.zzz { position: absolute; top: -4px; right: -12px; font-size: 22px; }
+.zzz { position: absolute; top: -6px; right: -10px; font-size: 18px; }
 .dispo-info { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
-.dispo .card.answer { background: var(--ok-bg); color: var(--ok); font-weight: 600; box-shadow: none; }
-.dispo-strip { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 10px 16px 14px; scroll-padding: 16px; scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
-.dispo-strip button { scroll-snap-align: start; position: relative; flex: none; width: 60px; min-height: 84px; display: grid; justify-items: center; align-content: center; gap: 3px; padding: 8px; border-radius: 18px; }
+.dispo-strip { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px; padding: 18px 16px 12px; scroll-padding: 16px; scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+/* À la souris, la bande des jours garde sa barre de défilement */
+@media (pointer: fine) { .dispo-strip { scrollbar-width: thin; } }
+.dispo-strip button { scroll-snap-align: start; position: relative; flex: none; width: 54px; min-height: 78px; display: grid; justify-items: center; align-content: center; gap: 3px; padding: 8px 6px; border-radius: 18px; }
 .dispo-strip button.on { background: var(--fg); color: var(--bg); }
 .dispo-strip small { font-size: 13px; color: var(--muted); }
 .dispo-strip .on small { color: inherit; opacity: .8; }
 .dispo-strip b { font: var(--face) 24px/1 var(--display); }
 .dispo-strip em { position: absolute; top: -8px; right: -4px; font-style: normal; font-size: 16px; }
-/* Jauge du jour : la part de la journée encore libre */
-.fuel { width: 36px; height: 6px; margin-top: 4px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--no-solid) 45%, transparent); }
-.fuel i { display: block; height: 100%; border-radius: 3px; background: var(--ok-solid); }
+/* Le mois, au-dessus du premier jour affiché et de chaque 1er */
+.strip-month { position: absolute; top: -17px; left: 2px; font-size: 13px; line-height: 16px; color: var(--muted); }
+/* La journée en un trait, de 8 h à minuit : on voit si c'est le matin ou le soir qui est libre */
+.day-bar { position: relative; width: 36px; height: 5px; margin-top: 5px; overflow: hidden; border-radius: 3px; background: var(--pos); }
+.day-bar i { position: absolute; top: 0; bottom: 0; background: var(--neg); }
+.day-bar .maybe { background: var(--star); }
+.day-bar .pending { background: var(--muted); }
+.day-bar .gone { background: var(--line); }
 .dispo-dayname { font: var(--face) 24px/1.15 var(--display); margin: 12px 0 10px; }
-.dispo-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-.dispo-pills button { min-height: 88px; display: grid; align-content: center; justify-items: center; gap: 1px; padding: 8px 2px; border-radius: 18px; box-shadow: none; border: 1.5px solid var(--ok-line); background: var(--ok-bg); color: var(--ok); }
+.grand .dispo-dayname { margin-top: 4px; }
+.dispo-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.dispo-pills button { min-height: 68px; display: grid; grid-template: auto auto / auto 1fr; align-content: center; align-items: baseline; justify-items: start; gap: 2px 6px; padding: 8px 4px 8px 12px; border-radius: 18px; text-align: left; box-shadow: none; border: 1.5px solid var(--ok-line); background: var(--ok-bg); color: var(--ok); }
 .dispo-pills b { font: var(--face) 22px/1.1 var(--display); white-space: nowrap; }
-.dispo-pills span { font-size: 13px; font-weight: 500; }
-.dispo-pills small { font-size: 12px; font-weight: 700; }
+.dispo-pills span { font-size: 15px; font-weight: 500; white-space: nowrap; }
+.dispo-pills small { grid-column: 1 / -1; font-size: 14px; font-weight: 600; }
 .dispo-pills button.maybe { border-color: var(--warn-line); background: var(--warn-bg); color: var(--warn); }
 .dispo-pills button.busy { border-color: var(--no-line); background: var(--no-bg); color: var(--no); opacity: 1; }
-.dispo-pills .busy b { font-size: 18px; }
+/* La nuit : plus bas, sur une seule ligne */
+.dispo-pills.night button { min-height: 52px; display: flex; flex-wrap: wrap; gap: 0 6px; padding-block: 4px; }
+.dispo-pills.night b { font-size: 18px; }
+.dispo-pills.night small { white-space: nowrap; }
+/* « 18h30 → 20h » tient sur une ligne sur le plus petit iPhone */
+@media (max-width: 359px) { .dispo-pills button { padding-left: 10px; } .dispo-pills b { font-size: 17px; } .dispo-pills span { font-size: 14px; } }
 .dispo-pills button.pending { border: 1.5px dashed var(--muted); background: var(--well); color: var(--fg); }
-.dispo-pills button.on { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--fg); animation: pop 260ms var(--ease-out); }
+.dispo-pills button.on { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--fg); animation: pop 260ms var(--ease-out); }
 .dispo-empty { text-align: center; padding: 32px 24px; font-size: 17px; text-wrap: balance; color: var(--muted); }
-.dispo-work, .dispo-maybe { margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; font-size: 15px; }
-.dispo-work { background: var(--no-bg); color: var(--no); }
-.dispo-maybe { margin: 0; background: var(--warn-bg); color: var(--warn); }
-.dispo-form { gap: 14px; padding: 20px 16px 16px; border-radius: 24px; box-shadow: var(--float), inset 0 0 0 1px var(--edge); animation: rise 280ms var(--ease-out); scroll-margin: 16px; }
+.dispo-work { margin: 0 0 12px; font-size: 15px; color: var(--no); }
+.dispo-maybe { margin: 0; padding: 12px 14px; border-radius: 14px; font-size: 15px; background: var(--warn-bg); color: var(--warn); }
+.dispo-form { --field: var(--bg); gap: 12px; margin: 0; animation: page-up 280ms var(--ease-out); scroll-margin: 40px; }
+.dispo-form .wrong { margin: 0; font-size: 15px; font-weight: 600; color: var(--no); }
+.dispo-form textarea { min-height: 46px; }
 .dispo-form h2 { font: var(--face) 22px/1.15 var(--display); margin: 0; }
 .dispo-form h2 small { display: block; margin-top: 4px; font: 500 15px/1.3 var(--text); color: var(--muted); letter-spacing: 0; }
 .times { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
 .times input { width: 100%; min-height: 54px; text-align: center; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.ask { font-size: 15px; font-weight: 600; }
+/* L'iPhone n'a pas de petite horloge dans ses heures */
+@media (pointer: coarse) { .times input::-webkit-calendar-picker-indicator { display: none; } }
+.ask { font-size: 15px; font-weight: 500; }
 .ask small { font-weight: 400; }
-.acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: -4px; }
-.acts button.act { min-height: 78px; padding: 8px 2px; display: grid; align-content: center; justify-items: center; gap: 4px; font-size: 12px; line-height: 1.15; border-radius: 16px; background: var(--bg); box-shadow: none; }
+.acts { display: grid; grid: repeat(2, 48px) / auto-flow max-content; gap: 6px; margin: -4px -16px 0; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.acts button.act { min-height: 48px; padding: 0 14px; display: flex; align-items: center; gap: 8px; font-size: 15px; border-radius: 16px; background: var(--bg); box-shadow: none; }
 .acts button.act.on { background: var(--fg); color: var(--bg); font-weight: 600; }
-.act span { font-size: 26px; line-height: 1; }
+.act span { font-size: 20px; line-height: 1; }
 .tease { font-size: 14px; color: var(--accent); font-weight: 600; }
 .dispo-form button.go { min-height: 56px; font-size: 18px; font-weight: 700; border-radius: 18px; background: var(--brand); color: #fff; }
 /* Bulle des secrets : au-dessus du clavier quand il est ouvert */
@@ -842,6 +889,8 @@ a.do { display: grid; place-items: center; color: var(--fg); text-decoration: no
 .pit strong { font: var(--face) 30px/1.1 var(--display); font-variant-numeric: tabular-nums; }
 .pit small { color: var(--muted); font-size: 14px; }
 .sent { text-align: center; font-weight: 600; margin: 12px 0; }
+.news-top .sent { margin: 4px 0 10px; text-align: left; }
+.news-top .dispo-info { margin-top: 10px; }
 /* Mes demandes : des billets */
 .tickets { display: grid; gap: 10px; }
 .ticket { position: relative; display: grid; grid-template-columns: 62px 1fr; border-radius: 20px; background: var(--card); box-shadow: var(--lift), inset 0 0 0 1px var(--edge); }
@@ -849,7 +898,8 @@ a.do { display: grid; place-items: center; color: var(--fg); text-decoration: no
 .ticket-day b { font: var(--face) 26px/1 var(--display); color: var(--fg); }
 .ticket-in { min-width: 0; padding: 14px 14px 12px; display: grid; justify-items: start; gap: 4px; }
 .ticket-in strong { font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; }
-.ticket-acts { display: flex; gap: 8px; margin: 2px 0 -6px -6px; }
+.ticket-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 0 -6px -6px; }
+.ticket-acts span { flex: 1 0 100%; margin-bottom: -10px; padding: 6px 6px 0; font-weight: 600; }
 .st { font-size: 13px; font-weight: 600; padding: 4px 10px; margin-top: 4px; border-radius: 999px; background: var(--well); }
 .st.accepted { background: var(--ok-bg); color: var(--ok); }
 .st.pending { background: var(--warn-bg); color: var(--warn); }
@@ -877,7 +927,7 @@ a.do { display: grid; place-items: center; color: var(--fg); text-decoration: no
    Blanc et rouge sur noir, dans les deux thèmes du téléphone : dans une salle, il fait toujours nuit. */
 :root:has(.vip) {
   color-scheme: dark;
-  --bg: #08080c; --card: #15151c; --well: #24242e; --fg: #f6f4f1; --muted: #aaa7b2; --line: #2d2d38; --accent: #f6f4f1;
+  --bg: #08080c; --pass-low: #0d0c12; --card: #15151c; --well: #24242e; --fg: #f6f4f1; --muted: #aaa7b2; --line: #2d2d38; --accent: #f6f4f1;
   --brand: #d8121f; --night: #08080c;
   --ok: #a9efc1; --ok-bg: #0e2a1b; --ok-line: #2f7d50;
   --warn: #ffd09b; --warn-bg: #33220a; --warn-line: #8f5f1c;
@@ -913,13 +963,15 @@ a.do { display: grid; place-items: center; color: var(--fg); text-decoration: no
 @keyframes lights-out { 0% { opacity: 0; } 4%, 90% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes headliner { from { opacity: 0; transform: scale(1.35); } }
 .vip.dispo::before { background: radial-gradient(60% 100% at 50% 0, rgb(216 18 31 / .3), transparent); }
-.vip .pass { --c: #d8121f; background: radial-gradient(110% 44% at 50% 100%, #c0162a, transparent), linear-gradient(#08080c, #14060a); }
-.vip .pass::before { background: linear-gradient(#f6f4f1, #f6f4f1) 0 28px / 100% 8px no-repeat, linear-gradient(var(--brand), var(--brand)) 0 100% / 100% 9px no-repeat; }
+.vip .pass { background: radial-gradient(110% 44% at 50% 100%, #c0162a, transparent), linear-gradient(#08080c, #14060a); }
+.vip .pass::before { background: linear-gradient(#f6f4f1, #f6f4f1) 0 17px / 100% 8px no-repeat, linear-gradient(var(--brand), var(--brand)) 0 100% / 100% 9px no-repeat; }
 .vip .strap { background: linear-gradient(to right, #f6f4f1 50%, var(--brand) 50%); }
 .vip .pass-in { padding-bottom: 112px; }
+.vip .grand-in { padding-top: 24px; }
 .vip .pass-in > :not(.stage) { position: relative; }
-.vip .pass h1 { margin: 14px 0 10px; }
-.vip h1 small { display: block; margin-top: 8px; font: 600 17px/1.3 var(--text); letter-spacing: 0; }
+.vip h1 small { display: block; margin-top: 6px; font: 600 16px/1.3 var(--text); letter-spacing: 0; }
+/* Le nom tient à côté de la mascotte */
+.who .headline { font-size: min(72px, calc((min(100vw, 640px) - 150px) / (var(--n) * .88))); }
 .vip .link { text-decoration: underline; text-underline-offset: 3px; }
 .vip .greet { text-wrap: balance; }
 /* Le public, touché : tout le monde lève son téléphone et scande le nom */
@@ -940,10 +992,8 @@ a.do { display: grid; place-items: center; color: var(--fg); text-decoration: no
 @keyframes shout { from { transform: translate(-50%, 34px) rotate(var(--r)) scale(.4); opacity: 0; } 30%, 70% { opacity: 1; } to { transform: translate(-50%, -34px) rotate(var(--r)) scale(1.06); opacity: 0; } }
 /* Billets de concert : deux encoches sur la ligne à détacher */
 .vip .ticket { -webkit-mask: radial-gradient(circle at 62px 0, transparent 8px, #000 8.5px) top / 100% 51% no-repeat, radial-gradient(circle at 62px 100%, transparent 8px, #000 8.5px) bottom / 100% 50% no-repeat; mask: radial-gradient(circle at 62px 0, transparent 8px, #000 8.5px) top / 100% 51% no-repeat, radial-gradient(circle at 62px 100%, transparent 8px, #000 8.5px) bottom / 100% 50% no-repeat; }
-/* Créneau pris, mais demandable : l'heure se lit aussi grand que les autres */
-.vip .dispo-pills .busy b { font-size: 22px; }
 /* Bracelet de festival en travers de la page */
-.wristband { margin: 6px -50vw 22px; padding: 7px 0; transform: rotate(-1.6deg); background: var(--brand); color: #fff; font: var(--face) 16px/1.2 var(--display); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; text-align: center; }
+.wristband { position: relative; z-index: 1; margin: -20px -50vw -13px; padding: 7px 0; transform: rotate(-1.6deg); background: var(--brand); color: #fff; font: var(--face) 16px/1.2 var(--display); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; text-align: center; }
 /* Petrouchka : les créneaux dansent */
 .dance .dispo-pills button { animation: dance 420ms ease-in-out 8 alternate; }
 .dance .dispo-pills button:nth-child(even) { animation-direction: alternate-reverse; }
@@ -1243,6 +1293,8 @@ dialog[tabindex="-1"]:focus { outline: none; }
 /* Chargement : les cinq feux de départ s'allument un par un */
 .dispo-wait { min-height: 100dvh; display: grid; align-content: center; justify-items: center; gap: 20px; text-align: center; padding-bottom: 80px; }
 .dispo-wait p { margin: 0; }
+.plein-ciel .dispo-wait { padding-inline: 24px; text-wrap: balance; color: var(--sky-ink); }
+.plein-ciel .dispo-wait .muted { color: inherit; }
 .lights { display: flex; gap: 8px; padding: 12px; border-radius: 18px; background: #10131f; }
 .lights i { width: 34px; height: 34px; border-radius: 50%; background: #2b3042; animation: light 3s steps(1) infinite; }
 .lights i:nth-child(2) { animation-delay: .4s; }
@@ -1288,7 +1340,7 @@ dialog[tabindex="-1"]:focus { outline: none; }
 .slots small { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 
 @media (prefers-reduced-motion: reduce) {
-  button, .item, .board, .jr-caret, summary::after, .tick span, .odo i, .cars button { transition: none; }
+  button, .item, .board, .jr-caret, summary::after, .tick span, .odo i, .cars button, .decor canvas { transition: none; }
   button:active:not(:disabled), .item:active, .board:active { transform: none; opacity: .7; }
   .dispo.quake, .pit-car i, .stamp, .beam, .phone, .lights-out p, .dance .dispo-pills button { animation: none; }
   .flacon, .comet, .wild-iris, .iceberg { display: none; }

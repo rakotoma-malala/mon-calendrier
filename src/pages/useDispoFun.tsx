@@ -140,10 +140,6 @@ export function useDispoFun({ name, message, motif, when, nick, date, start, end
     if (!vip) return
     find('vip')
     if (!known) { memory.setName(name.trim()); play({ title: vip, sub: 'est sur la liste. Accès total.' }) }
-    // Barre du navigateur : noire comme la salle
-    const bars = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')], before = bars.map((m) => m.content)
-    bars.forEach((m) => { m.content = '#08080c' })
-    return () => bars.forEach((m, i) => { m.content = before[i] })
   }, [vip]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Autres secrets qui dépendent de la saisie

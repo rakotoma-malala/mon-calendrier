@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { describe, expect, it } from 'vitest'
 import { buildAgenda } from './agenda'
-import { blockHours, busySlots, clashes, dayBlocks, openBlocks, slotState, vipBlocks, workLikeSpan } from './share'
+import { blockHours, busySlots, clashes, dayBar, dayBlocks, openBlocks, slotState, twoHours, vipBlocks, workLikeSpan } from './share'
 import { defaultWork, workItems } from './work'
 
 describe('partage occupé / libre', () => {
@@ -123,15 +123,39 @@ describe('journée de travail vue par le visiteur', () => {
   const at = (d: string, h: number) => new Date(`${d}T${String(h).padStart(2, '0')}:00`).toISOString()
   const work = (d: string) => [{ s: at(d, 9), e: at(d, 13), k: 'busy' as const }, { s: at(d, 13), e: at(d, 18), k: 'busy' as const }]
   it('09h–18h un vendredi : reconnue, plages qui se touchent fusionnées', () => {
-    expect(workLikeSpan(work('2027-01-08'), '2027-01-08')).toEqual([540, 1080])
+    expect(workLikeSpan(work('2027-01-08'), '2027-01-08', new Date('2027-01-08T17:59'))).toEqual([540, 1080])
+  })
+  it('la journée finie, la phrase s’en va', () => {
+    expect(workLikeSpan(work('2027-01-08'), '2027-01-08', new Date('2027-01-08T18:00'))).toBeUndefined()
   })
   it('pas le week-end, ni un soir occupé', () => {
-    expect(workLikeSpan(work('2027-01-09'), '2027-01-09')).toBeUndefined()
-    expect(workLikeSpan([{ s: at('2027-01-08', 14), e: at('2027-01-08', 23), k: 'busy' }], '2027-01-08')).toBeUndefined()
+    expect(workLikeSpan(work('2027-01-09'), '2027-01-09', new Date('2027-01-01T12:00'))).toBeUndefined()
+    expect(workLikeSpan([{ s: at('2027-01-08', 14), e: at('2027-01-08', 23), k: 'busy' }], '2027-01-08', new Date('2027-01-01T12:00'))).toBeUndefined()
   })
   it('le bloc de 12h affiche toute la plage « 09h–18h »', () => {
     const b = dayBlocks(work('2027-01-08'), '2027-01-08', new Date('2027-01-08T00:00'))
     expect(b.find((x) => x.h === 12)).toMatchObject({ title: '09h–18h' })
+  })
+})
+
+describe('le trait du jour, de 8 h à minuit', () => {
+  const key = '2027-01-08', at = (h: string) => new Date(`${key}T${h}`).toISOString()
+  it('chaque plage à sa place ; la nuit d’avant 8 h ne compte pas', () => {
+    const bar = dayBar([{ s: at('00:00'), e: at('07:00'), k: 'busy' }, { s: at('08:00'), e: at('16:00'), k: 'busy' }, { s: at('20:00'), e: new Date('2027-01-09T00:00').toISOString(), k: 'maybe' }], key, new Date('2027-01-01T12:00'))
+    expect(bar).toEqual([{ k: 'busy', from: 0, to: 50 }, { k: 'maybe', from: 75, to: 100 }])
+  })
+  it('aujourd’hui, ce qui est passé s’efface', () => {
+    expect(dayBar([], key, new Date(`${key}T12:00`))).toEqual([{ k: 'gone', from: 0, to: 25 }])
+    expect(dayBar([], key, new Date(`${key}T06:00`))).toEqual([])
+  })
+})
+
+describe('durée proposée', () => {
+  it('deux heures, sans dépasser le créneau', () => {
+    expect(twoHours('16:00', '20:00')).toBe('18:00')
+    expect(twoHours('18:30', '20:00')).toBe('20:00')
+    expect(twoHours('20:00', '23:59')).toBe('22:00')
+    expect(twoHours('22:30', '23:59')).toBe('23:59')
   })
 })
 

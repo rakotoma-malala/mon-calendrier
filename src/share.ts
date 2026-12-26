@@ -168,11 +168,24 @@ export function busySpans(slots: Slot[], key: string) {
   }
   return out
 }
-/** Longue plage occupée qui commence le matin un jour de semaine : sûrement le boulot (déduit côté visiteur, rien de plus n'est publié) */
-export function workLikeSpan(slots: Slot[], key: string) {
+/** Longue plage occupée qui commence le matin un jour de semaine : sûrement le boulot (déduit côté visiteur, rien de plus n'est publié). Finie, on n'en parle plus */
+export function workLikeSpan(slots: Slot[], key: string, now = new Date()) {
   const dow = keyToDate(key).getDay()
   if (dow === 0 || dow === 6) return undefined
-  return busySpans(slots, key).find(([a, b]) => b - a >= 6 * 60 && a >= 7 * 60 && a <= 10 * 60)
+  const past = (now.getTime() - keyToDate(key).getTime()) / 60000
+  return busySpans(slots, key).find(([a, b]) => b - a >= 6 * 60 && a >= 7 * 60 && a <= 10 * 60 && b > past)
+}
+/** La journée en un trait, de 8 h à minuit : ce qui n'est pas libre, en % de la largeur (`gone` : déjà passé, dessiné en dernier) */
+export function dayBar(slots: Slot[], key: string, now = new Date()) {
+  const at = (m: number) => Math.max(0, Math.min(100, ((m - 480) / 960) * 100))
+  const past = at((now.getTime() - keyToDate(key).getTime()) / 60000)
+  const spans: { k: SlotKind | 'gone'; from: number; to: number }[] = daySegments(slots, key).map((x) => ({ k: x.k, from: at(x.a), to: at(x.b) }))
+  return [...spans, { k: 'gone' as const, from: 0, to: past }].filter((x) => x.to > x.from)
+}
+/** Deux heures par défaut, sans dépasser le créneau touché (« 16:00 », « 20:00 » → « 18:00 ») */
+export function twoHours(start: string, end: string) {
+  const m = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3)
+  return m(end) - m(start) > 120 ? hhmm(m(start) + 120) : end
 }
 /** Heures proposables au total (pastille du bandeau, humeur de la mascotte) */
 export const blockHours = (blocks: ReturnType<typeof openBlocks>) => blocks.reduce((n, x) => n + (x.b - x.a) / 60, 0)

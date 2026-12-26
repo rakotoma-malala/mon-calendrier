@@ -14,8 +14,8 @@ export type Word = string | { until: number }
 export type Scene =
   /** Accueil, Rétro : un objet au milieu de l'eau, un très grand mot derrière */
   | { kind: 'objet'; object: ObjectId; word?: Word }
-  /** Journée, Calendrier : le ciel seul */
-  | { kind: 'ciel' }
+  /** Journée, Calendrier : le ciel seul. `veil` : assombri derrière le texte (0 à 1) ; `horizon` : hauteur de l'eau, depuis le bas */
+  | { kind: 'ciel'; veil?: number; horizon?: number }
   /** Garage : la ville ; un quartier par section affichée */
   | { kind: 'ville'; lots: string[] }
   /** Une section : la caméra plonge vers son quartier, son objet sort de l'eau */

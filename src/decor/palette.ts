@@ -89,3 +89,5 @@ export function flatSky(phase: Phase, weather: Weather): string {
   const c = CLEAR[phase], g = COVERED[phase], [h, m, z, w] = weather === 'clair' ? [c.horizon, c.mid, c.zenith, c.water] : [g[0], g[1], g[2], g[5]], low = weather === 'neige' ? EDGE_SNOW[phase] : w
   return `linear-gradient(${z} -20%, ${m} 24%, ${h} 50%, color-mix(in srgb, ${h} 45%, ${low}) 51%, ${low} 78%)`
 }
+/** Couleur du ciel clair tout en haut de l'écran (moyenne relevée sur l'image, nuages compris) : la barre du navigateur, sur la page partagée */
+export const SKY_TOP: Record<Phase, string> = { aube: '#d0b9bc', jour: '#b7c7d8', soir: '#c39790', nuit: '#3d4965' }

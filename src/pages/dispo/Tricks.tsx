@@ -42,7 +42,7 @@ export function Dust() {
   useLayoutEffect(() => {
     const seen = (el: Element) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.width > 0 }
     // Jamais ce que la personne est en train de remplir
-    const all = [...document.querySelectorAll('.dispo .rig, .dispo .dispo-strip button, .dispo .dispo-pills button, .dispo .act, .dispo .times, .dispo .ticket, .dispo .go, .dispo .dispo-dayname, .dispo .dispo-info, .dispo-form h2, .dispo .ask')].filter((el) => seen(el) && !el.contains(document.activeElement))
+    const all = [...document.querySelectorAll('.dispo .strap, .dispo .pass, .dispo .dispo-strip button, .dispo .dispo-pills button, .dispo .act, .dispo .times, .dispo .ticket, .dispo .go, .dispo .dispo-dayname, .dispo .dispo-info, .dispo-form h2, .dispo .ask')].filter((el) => seen(el) && !el.contains(document.activeElement))
     const half = all.map((el) => ({ el, r: Math.random() })).sort((a, b) => a.r - b.r).slice(0, Math.ceil(all.length / 2)).map((x) => x.el)
     const still = calm(), grains: Grain[] = [], page = getComputedStyle(document.documentElement).backgroundColor
     half.forEach((el, k) => {

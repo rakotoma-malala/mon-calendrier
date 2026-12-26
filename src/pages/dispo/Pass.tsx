@@ -1,10 +1,11 @@
 // Le pass paddock de la page partagée, objet à manipuler : le cordon se tire (le pass se balance,
-// trop fort il tombe), la carte se gratte, le trait rouge se presse longtemps (jeu des feux).
+// trop fort il tombe), l'en-tête se gratte, le trait rouge se presse longtemps (jeu des feux).
+// Tout ce qui est imprimé sur le pass (`under` : jours, créneaux, demande) pend au même cordon.
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type TouchEvent } from 'react'
 import { LINES, pick } from '../../fun'
 import { calm } from './takeover'
 
-const DEG = 0.09 // degrés par pixel tiré
+const DEG = 0.05, MAX = 7 // degrés par pixel tiré, et au plus : le pass est long, son pied part loin
 const BREAK = 150 // px : au-delà, le cordon lâche
 const HOLD = 550 // ms d'appui sur le trait rouge
 
@@ -28,11 +29,11 @@ function foil(w: number, h: number, dpr: number, text: string) {
   return c
 }
 
-export function Pass({ children, onTap, onGame, onPull, onScratch }: {
-  children: ReactNode; onTap: () => void; onGame: () => void; onPull: (broken: boolean) => void; onScratch: () => void
+export function Pass({ children, under, onTap, onGame, onPull, onScratch }: {
+  children: ReactNode; under: ReactNode; onTap: () => void; onGame: () => void; onPull: (broken: boolean) => void; onScratch: () => void
 }) {
   const rig = useRef<HTMLDivElement>(null)
-  const pass = useRef<HTMLElement>(null)
+  const card = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [won, setWon] = useState<string>()
   const timers = useRef<{ hold?: number; fade?: number; won?: number }>({})
@@ -56,12 +57,12 @@ export function Pass({ children, onTap, onGame, onPull, onScratch }: {
     s.raf = requestAnimationFrame(step)
   }
   const fall = () => {
-    const el = pass.current!
+    const el = card.current!
     if (calm()) return void el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600 })
     const down = el.animate([{ transform: 'none' }, { transform: 'translateY(110vh) rotate(38deg)' }], { duration: 750, easing: 'cubic-bezier(.5, 0, .9, .5)', fill: 'forwards' })
     down.onfinish = () => {
       down.cancel()
-      el.animate([{ transform: 'translateY(-130%)' }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.2, .9, .3, 1.15)' })
+      el.animate([{ transform: 'translateY(-110vh)' }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.2, .9, .3, 1.15)' })
     }
   }
   const strap = {
@@ -76,7 +77,7 @@ export function Pass({ children, onTap, onGame, onPull, onScratch }: {
       const dx = e.clientX - g.x, dy = e.clientY - g.y
       g.far = Math.max(g.far, Math.hypot(dx, dy))
       if (g.far > BREAK) { pull.current = undefined; swing(); fall(); return onPull(true) }
-      s.a = Math.max(-14, Math.min(14, g.a0 - dx * DEG))
+      s.a = Math.max(-MAX, Math.min(MAX, g.a0 - dx * DEG))
       s.y = Math.max(-6, g.y0 + dy * 0.5) // retenu par le cordon
       s.va = (-(e.clientX - g.lastX) * DEG * 1000) / Math.max(8, e.timeStamp - g.lastT); s.vy = 0
       g.lastX = e.clientX; g.lastT = e.timeStamp
@@ -150,12 +151,15 @@ export function Pass({ children, onTap, onGame, onPull, onScratch }: {
   return (
     <div className="rig" ref={rig}>
       <div className="strap" aria-hidden="true" {...strap} />
-      <section className="pass" ref={pass} onClick={onTap} {...scratch}>
-        <button type="button" className="kerb" aria-label="Jouer au départ arrêté" {...kerb} />
-        <div className="pass-in">{children}</div>
-        <canvas className="ink" ref={canvas} aria-hidden="true" />
-        {won && <p className="scratched" role="status" onClick={(e) => { e.stopPropagation(); setWon(undefined) }}>{won}</p>}
-      </section>
+      <div className="grand" ref={card}>
+        <section className="pass" onClick={onTap} {...scratch}>
+          <button type="button" className="kerb" aria-label="Jouer au départ arrêté" {...kerb} />
+          <div className="pass-in">{children}</div>
+          <canvas className="ink" ref={canvas} aria-hidden="true" />
+          {won && <p className="scratched" role="status" onClick={(e) => { e.stopPropagation(); setWon(undefined) }}>{won}</p>}
+        </section>
+        {under}
+      </div>
     </div>
   )
 }

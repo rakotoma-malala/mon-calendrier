@@ -80,7 +80,7 @@ export function createStage(canvas: HTMLCanvasElement, { onCity, onLost }: { onC
   function scroll() {
     const s = Math.round(scene?.kind === 'ciel' ? 0 : Math.min(window.scrollY, innerHeight * 1.1)), y = window.scrollY
     // Une longue page : l'écran entier finit par s'assombrir
-    m.setVeil(scene?.kind === 'ciel' ? .82 : Math.min(1, Math.max(0, y) / VEIL) + Math.min(1, Math.max(0, (y - VEIL) / 320)))
+    m.setVeil(scene?.kind === 'ciel' ? scene.veil ?? .82 : Math.min(1, Math.max(0, y) / VEIL) + Math.min(1, Math.max(0, (y - VEIL) / 320)))
     m.setScroll(Math.max(0, s))
     if (s === scrolled) return false
     scrolled = s
@@ -107,7 +107,7 @@ export function createStage(canvas: HTMLCanvasElement, { onCity, onLost }: { onC
       else { m.overCity(() => false); m.loadCity().then(open, () => {}) }
     } else if (next.kind === 'section') { m.diveTo(next.lot, .575); object(next.object, last?.kind === 'ville' ? .5 : .1) }
     else if (next.kind === 'objet') { m.onWater(.5, true); object(next.object) }
-    else m.onWater(.06, false)
+    else m.onWater(next.horizon ?? .06, false)
     paintSky()
     m.setWord(wordOf(word(), Date.now()), font, true)
     scroll()
