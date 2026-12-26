@@ -281,6 +281,8 @@ export interface City { name: string; lat: number; lon: number }
 
 export interface Layout { hide: string[]; order: string[]; sections: SectionId[] }
 
+export interface MusicAccount { user: string; key: string; /** Jour d'inscription : rien à lire avant */ since?: string }
+
 export interface AppData {
   version: 1
   events: UserEvent[]
@@ -328,6 +330,8 @@ export interface AppData {
   /** Achats habituels : nom → nombre de fois acheté */
   usuals: Record<string, number>
   city?: City
+  /** Compte Last.fm (`src/music.ts`) ; la clé ne sert qu'à lire */
+  lastfm?: MusicAccount
   /** Affichage choisi : cartes de l'accueil masquées et leur ordre (`src/homeCards.ts`), sections masquées */
   layout?: Layout
   /** Couleurs de l'app (`src/livery.ts`) ; absent = Paddock */

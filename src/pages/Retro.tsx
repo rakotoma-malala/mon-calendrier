@@ -9,12 +9,13 @@ import { addDays, dayKey, dayLabel, mondayOf } from '../dates'
 import { useToday } from '../clock'
 import type { WorkTask } from '../types'
 import MonthRecap from './MonthRecap'
+import Music from './Music'
 import YearRecap from './YearRecap'
 import Trophies from './Trophies'
 import { useNav } from '../nav'
 import { useItemEditor } from '../ItemEditor'
 
-const VIEWS = [['semaine', 'Semaine'], ['mois', 'Mois'], ['annee', 'Année'], ['trophees', 'Trophées']] as const
+const VIEWS = [['semaine', 'Semaine'], ['mois', 'Mois'], ['annee', 'Année'], ['musique', 'Musique'], ['trophees', 'Trophées']] as const
 type View = (typeof VIEWS)[number][0]
 
 export default function Retro() {
@@ -51,7 +52,7 @@ export default function Retro() {
       <Space word={hero.word} />
       <div className="ev"><h2>{hero.title}</h2>{hero.sub && <p>{hero.sub}</p>}</div>
       <Tabs options={VIEWS} value={view} onChange={setView} />
-      {view === 'trophees' ? <Trophies /> : view === 'annee' ? <YearRecap /> : view === 'mois' ? <MonthRecap /> : <>
+      {view === 'trophees' ? <Trophies /> : view === 'musique' ? <Music /> : view === 'annee' ? <YearRecap /> : view === 'mois' ? <MonthRecap /> : <>
         <button className="add-wide" onClick={() => create('semaine')}>Voir la semaine sur une page</button>
         {parts.map((p) => (
         <section key={p.title} className="card recap">

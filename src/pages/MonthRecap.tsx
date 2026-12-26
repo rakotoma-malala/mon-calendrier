@@ -6,6 +6,8 @@ import { dayKey, keyToDate, monthLabel, today } from '../dates'
 import { useToday } from '../clock'
 import { euros0 } from '../budget/logic'
 import { monthRecap } from '../monthRecap'
+import { useMusic } from '../useMusic'
+import { listens } from '../music'
 
 const s = (n: number) => (n > 1 ? 's' : '')
 
@@ -16,12 +18,14 @@ export default function MonthRecap() {
   const [month, setMonth] = useState(() => { const d = keyToDate(today()); if (d.getDate() <= 3) d.setDate(0); return dayKey(d).slice(0, 7) })
   const go = (n: number) => { const [y, m] = month.split('-').map(Number); setMonth(dayKey(new Date(y, m - 1 + n, 1)).slice(0, 7)) }
   const r = monthRecap(data, sports, month, day)
+  const { tops, error } = useMusic([month]), artist = tops?.artists[0], song = tops?.tracks[0]
   const { films, series, livres, best } = r.medias
   const seen = films + series + livres
   const diff = r.money?.before ? Math.round((r.money.spent / r.money.before - 1) * 100) : undefined
 
   const cards = [
     r.perfume && { k: 'parfum', big: r.perfume.name, text: `Parfum du mois, porté ${r.perfume.days} jour${s(r.perfume.days)}${r.perfume.different > 1 ? ` sur ${r.perfume.different} parfums différents` : ''}${r.compliments ? `. ${r.compliments.count} compliment${s(r.compliments.count)}, surtout avec ${r.compliments.top}` : ''}` },
+    artist && song && { k: 'musique', big: artist[0], text: `Artiste du mois, ${listens(artist[1])} sur ${tops!.plays}. Le son en boucle : «\u00a0${song[0]}\u00a0»${song[1] === artist[0] ? '' : ` de ${song[1]}`}, ${song[2]} fois` },
     r.psg && { k: 'psg', big: `${r.psg.v}V\u00a0${r.psg.n}N\u00a0${r.psg.d}D`, text: `Le PSG : ${r.psg.gf} but${s(r.psg.gf)} marqué${s(r.psg.gf)}, ${r.psg.ga} encaissé${s(r.psg.ga)}` },
     r.money && { k: 'budget', big: euros0(r.money.spent), text: [`Dépensé`, r.money.top && `surtout en ${r.money.top.name} (${euros0(r.money.top.total)})`, diff !== undefined && (month < day.slice(0, 7) ? `${diff > 0 ? '+' : ''}${diff} % par rapport au mois d’avant` : undefined)].filter(Boolean).join(', ') },
     r.outings.total > 0 && { k: 'sorties', big: String(r.outings.total), text: `Sortie${s(r.outings.total)}${r.outings.rdv ? `, dont ${r.outings.rdv} RDV pris depuis ton lien` : ''}` },
@@ -42,6 +46,7 @@ export default function MonthRecap() {
       {cards.length ? <div className="month">{cards.map((x) => (
         <section key={x.k} className="month-card"><b>{x.big}</b><p>{x.text}</p></section>
       ))}</div> : <p className="empty">Rien de noté ce mois-là.</p>}
+      {error && !tops && <p className="muted">Tes écoutes manquent : {error}</p>}
     </>
   )
 }

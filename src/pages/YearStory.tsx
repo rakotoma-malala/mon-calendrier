@@ -8,6 +8,8 @@ import { Icon } from '../icons'
 import { keyToDate } from '../dates'
 import { euros0 } from '../budget/logic'
 import { yearRecap } from '../monthRecap'
+import { listens, monthsOf } from '../music'
+import { useMusic } from '../useMusic'
 import { drawYear, drawYearPoster, recapRows, type Poster } from '../yearPoster'
 import { sendImage } from '../sendLink'
 import type { StatsFile } from '../types'
@@ -21,11 +23,15 @@ export function useYearPosters(year: number): Poster[] {
   const { data: stats } = useDataFile<StatsFile>('stats.json')
   const r = yearRecap(data, sports, year, useToday(), stats?.foot?.psg?.years)
   const { films, series, livres, best } = r.medias, seen = films + series + livres
+  const { acc, tops, whole } = useMusic(monthsOf(year)), artist = whole ? tops?.artists[0] : undefined, song = tops?.tracks[0]
+  // Compte ouvert en cours d'année : on le dit, au lieu de laisser croire à douze mois d'écoutes
+  const late = acc?.since && acc.since > `${year}-01-31` ? ` depuis le ${keyToDate(acc.since).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}` : ''
   return [
     r.perfume && { k: 'parfum', c: '#d6409f', emoji: '🌸', title: `Ton parfum de ${year}`, big: r.perfume.name, text: `Porté ${r.perfume.days} jour${s(r.perfume.days)}${r.perfume.different > 1 ? `, sur ${r.perfume.different} parfums différents` : ''}.${r.compliments ? ` ${r.compliments.count} compliment${s(r.compliments.count)} noté${s(r.compliments.count)}, surtout avec ${r.compliments.top}.` : ''}` },
     r.shoes && { k: 'paire', c: '#6a5cf0', emoji: '👟', title: 'Ta paire la plus portée', big: r.shoes.name, text: `${r.shoes.days} jour${s(r.shoes.days)} aux pieds.${r.piece ? ` Côté fringues : ${r.piece.name}, ${r.piece.days} fois.` : ''}` },
     !r.shoes && r.piece && { k: 'piece', c: '#6a5cf0', emoji: '👕', title: 'Ta pièce la plus portée', big: r.piece.name, text: `Portée ${r.piece.days} jour${s(r.piece.days)}.` },
     r.psg && { k: 'psg', c: '#3e63dd', emoji: '⚽', title: `Le PSG en ${year}`, big: `${r.psg.v} victoire${s(r.psg.v)}`, text: `${r.psg.n} nul${s(r.psg.n)}, ${r.psg.d} défaite${s(r.psg.d)}, ${r.psg.gf} buts marqués et ${r.psg.ga} encaissés en match officiel.` },
+    artist && song && { k: 'musique', c: '#c2298a', emoji: '🎧', title: `Ton artiste de ${year}`, big: artist[0], text: `${listens(artist[1])} sur ${tops!.plays.toLocaleString('fr-FR')}${late}. Le son en boucle : « ${song[0]} »${song[1] === artist[0] ? '' : ` de ${song[1]}`}, ${song[2]} fois.` },
     r.pronos && { k: 'pronos', c: '#8e4ec6', emoji: '🔮', title: 'Tes pronos', big: r.pronos.title ?? `${r.pronos.points} point${s(r.pronos.points)}`, text: `${r.pronos.points} point${s(r.pronos.points)} en ${r.pronos.played} prono${s(r.pronos.played)}.` },
     r.money && (r.money.months > 1
       ? { k: 'budget', own: true as const, c: '#0090ff', emoji: '💸', title: 'Ton mois le plus cher', big: monthName(r.money.worst.month), text: `${euros0(r.money.worst.spent)} dépensés ce mois-là, ${euros0(r.money.spent)} sur les ${r.money.months} mois notés. Le plus gros poste : ${r.money.top.name} (${euros0(r.money.top.total)}).` }

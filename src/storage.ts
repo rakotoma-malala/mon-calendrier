@@ -14,6 +14,7 @@ const BROKEN = 'mon-calendrier:illisible'
 const LAST_EXPORT = 'mon-calendrier:dernier-export'
 const SNOOZE = 'mon-calendrier:rappel'
 const WEATHER = 'mon-calendrier:meteo'
+const MUSIC = 'mon-calendrier:musique'
 const KEEP = 3
 
 /** Faut-il rappeler de sauvegarder ? Jamais fait, ou il y a 15 jours et plus, sauf si repoussé */
@@ -58,6 +59,8 @@ export function dataStorage(given?: Box, today: () => string = () => dayKey(new 
     save(data: AppData): boolean {
       const raw = JSON.stringify(data)
       if (box().getItem(KEY) === raw || tryPut(KEY, raw)) return true
+      box().removeItem(MUSIC) // se relit sur Last.fm : à sacrifier avant une copie
+      if (tryPut(KEY, raw)) return true
       for (const old of copies().reverse()) {
         box().removeItem(COPY + old)
         if (tryPut(KEY, raw)) return true
@@ -75,6 +78,9 @@ export function dataStorage(given?: Box, today: () => string = () => dayKey(new 
     /** Dernière météo lue (affichée tout de suite à l'ouverture) */
     get weather(): unknown { try { return JSON.parse(box().getItem(WEATHER) ?? 'null') } catch { return null } },
     saveWeather(x: unknown) { tryPut(WEATHER, JSON.stringify(x)) },
+    /** Totaux des écoutes déjà lues (`src/useMusic.ts`) */
+    get music(): unknown { try { return JSON.parse(box().getItem(MUSIC) ?? 'null') } catch { return null } },
+    saveMusic(x: unknown) { tryPut(MUSIC, JSON.stringify(x)) },
     exported() { tryPut(LAST_EXPORT, today()) },
   }
 }
