@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useShare } from './ShareProvider'
-import { shareUrl, SHARE_LIMITS } from './share'
+import { clashes, shareUrl, SHARE_LIMITS } from './share'
 import { requestHeadline, vipFirst, vipName } from './fun'
+import { useAgenda } from './useAgenda'
 import { sendLink } from './sendLink'
 import { useItemEditor } from './ItemEditor'
 
@@ -11,9 +12,12 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: 
 /** Bandeau « 📩 N demandes » : accepter / refuser (pas de notification) */
 export function RequestsBanner() {
   const share = useShare()
+  const agenda = useAgenda()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState<string>()
   if (!share.pending.length) return null
+  /** Déjà prévu à cette heure-là (un VIP peut demander un créneau pris) */
+  const already = (start: string, end: string) => [...new Set(clashes(agenda.items, start, end).map((i) => i.title))].join(', ')
   const act = async (id: string, fn: () => Promise<void>) => {
     setBusy(id)
     try { await fn() } catch (e) { alert((e as Error).message) } finally { setBusy(undefined) }
@@ -25,17 +29,19 @@ export function RequestsBanner() {
       </button>
       {open && (
         <ul className="tasks">
-          {vipFirst(share.pending).map((r) => (
-            <li key={r.id} style={{ flexWrap: 'wrap' }}>
-              <span className="grow">
+          {vipFirst(share.pending).map((r) => {
+            const plans = already(r.start_at, r.end_at)
+            return <li key={r.id} style={{ flexWrap: 'wrap' }}>
+              <span className="grow" style={{ flexBasis: '100%' }}>
                 <b>{requestHeadline(r.name, r.motif)}</b>{vipName(r.name) && <small className="muted"> · 👑 VIP</small>}{r.edited && <small className="muted"> · ✏️ modifiée</small>}
                 <small className="muted" style={{ display: 'block' }}>{fmt(r.start_at)} → {time(r.end_at)}</small>
+                {plans && <small style={{ display: 'block' }}>⚠️ Déjà prévu : {plans}</small>}
                 {r.message && <small className="muted" style={{ display: 'block', whiteSpace: 'pre-wrap' }}>« {r.message} »</small>}
               </span>
               <button className="primary" disabled={busy === r.id} onClick={() => act(r.id, () => share.accept(r))}>Let’s go 🚀</button>
               <button className="link danger" disabled={busy === r.id} onClick={() => act(r.id, () => share.refuse(r))}>Flemme 😴</button>
             </li>
-          ))}
+          })}
         </ul>
       )}
     </div>

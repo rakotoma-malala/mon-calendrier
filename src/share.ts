@@ -145,6 +145,18 @@ export function dayBlocks(slots: Slot[], key: string, now = new Date()) {
   }
   return out
 }
+/**
+ * Mode VIP : les mêmes blocs, sauf que ceux qui sont pris se demandent aussi (entiers, toujours marqués occupés).
+ * Ce n'est qu'une demande : la réponse reste au propriétaire.
+ */
+export function vipBlocks(slots: Slot[], key: string, now = new Date()) {
+  const open = openBlocks(slots, key, now)
+  return openBlocks(slots.filter((x) => x.k !== 'busy'), key, now).map((x) => open.find((o) => o.h === x.h) ?? { ...x, k: 'busy' as const })
+}
+/** Ce qui est déjà prévu, et publié « occupé », pendant une demande. Côté propriétaire seulement : garde les titres. */
+export function clashes<T extends Parameters<typeof busySlots>[0][number]>(items: T[], start: string, end: string, now = new Date()): T[] {
+  return items.filter((i) => i.dispo === 'busy' && slotState(busySlots([i], now), new Date(start), new Date(end)) === 'busy')
+}
 /** Plages occupées du jour, fusionnées quand elles se touchent (en minutes depuis minuit) */
 export function busySpans(slots: Slot[], key: string) {
   const seg = daySegments(slots, key).filter((x) => x.k === 'busy').sort((x, y) => x.a - y.a)

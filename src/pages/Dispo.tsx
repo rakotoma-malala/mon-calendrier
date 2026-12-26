@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useDispoFun } from './useDispoFun'
 import { addDays, dayKey, keyToDate, mondayOf } from '../dates'
-import { blockHours, dayBlocks, daySegments, hourLabel, workLikeSpan, openBlocks, SHARE_DAYS, slotState } from '../share'
+import { blockHours, dayBlocks, daySegments, hourLabel, workLikeSpan, openBlocks, SHARE_DAYS, slotState, vipBlocks } from '../share'
 import { backend, type VisitorRequest } from '../shareClient'
 import { useRemote } from '../useRemote'
 import { visitorMemory } from '../visitorMemory'
@@ -24,7 +24,7 @@ const hm = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute:
 
 const LEGEND: Record<string, string> = { free: 'libre', maybe: 'peut-être', busy: 'occupé', pending: 'déjà demandé' }
 const LEGEND_GP: Record<string, string> = { free: 'piste libre', maybe: 'drapeau jaune', busy: 'au stand', pending: 'en qualif' }
-const LEGEND_VIP: Record<string, string> = { free: 'pour toi', maybe: 'peut-être', busy: 'complet', pending: 'déjà demandé' }
+const LEGEND_VIP: Record<string, string> = { free: 'pour toi', maybe: 'peut-être', busy: 'forcer 👑', pending: 'déjà demandé' }
 
 export default function Dispo({ id }: { id: string }) {
   const formRef = useRef<HTMLFormElement>(null)
@@ -89,6 +89,8 @@ export default function Dispo({ id }: { id: string }) {
   const e = date ? new Date(`${date}T${end}`) : null
   const valid = s && e && e > s && s > new Date()
   const state = valid ? slotState(slots, s!, e!) : null
+  /** Créneau pris : personne ne peut l'envoyer, sauf un VIP */
+  const blocked = state === 'busy' && !vip
   const weekOf = (d: Date) => dayKey(mondayOf(d))
   const sameWeek = s ? mine.filter((r) => (r.status === 'pending' || r.status === 'accepted') && weekOf(new Date(r.start_at)) === weekOf(s)).length : 0
   const joke = date ? tease({ name, message, start: valid ? s! : undefined, sameWeek }) : null
@@ -107,7 +109,7 @@ export default function Dispo({ id }: { id: string }) {
   const todayRace = raceNote(sports, today, nick)
 
   const send = async () => {
-    if (sending || !valid || state === 'busy' || !name.trim()) return
+    if (sending || !valid || blocked || !name.trim()) return
     setSending(true) // un double appui n'envoie pas deux demandes
     try {
       memory.setName(name.trim())
@@ -133,7 +135,7 @@ export default function Dispo({ id }: { id: string }) {
             <span aria-hidden="true">→</span>
             <input type="time" step={60} aria-label="Fin" value={end} onChange={(ev) => setEnd(ev.target.value)} />
           </div>
-          {state === 'busy' && <small className="danger">{line(lines.busy)}</small>}
+          {state === 'busy' && (vip ? <p className="dispo-maybe">{line(lines.busy)}</p> : <small className="danger">{line(lines.busy)}</small>)}
           {state === 'pending' && <small className="muted">{line(lines.pending)}</small>}
           {state === 'maybe' && <p className="dispo-maybe">{line(lines.maybe)}</p>}
           {!valid && <small className="muted">{lines.invalid[0]}</small>}
@@ -150,7 +152,7 @@ export default function Dispo({ id }: { id: string }) {
           <textarea maxLength={500} value={message} onChange={(ev) => setMessage(ev.target.value)} placeholder="Un petit mot ? (facultatif)" />
           {race && <small className="muted">{race}</small>}
           {fun.pit || (tip && <small className="tease">{tip}</small>)}
-          <button className="go" disabled={sending || !valid || state === 'busy' || !name.trim()}>{fun.quake ? 'Demande refusée ❌' : fun.om ? 'Mais non, je rigole. Envoyer 😌' : editing ? '✏️ Enregistrer la modification' : line(lines.send)}</button>
+          <button className="go" disabled={sending || !valid || blocked || !name.trim()}>{fun.quake ? 'Demande refusée ❌' : fun.om ? 'Mais non, je rigole. Envoyer 😌' : editing ? '✏️ Enregistrer la modification' : line(lines.send)}</button>
         </form>
   )
   return (
@@ -184,19 +186,20 @@ export default function Dispo({ id }: { id: string }) {
       <h2 className="dispo-dayname">{fmtDay.format(keyToDate(sel))}</h2>
       {raceNote(sports, sel, nick) && <p className="dispo-info">{raceNote(sports, sel, nick)}</p>}
       {(() => {
-        const blocks = dayBlocks(slots, sel)
+        const blocks = vip ? vipBlocks(slots, sel) : dayBlocks(slots, sel)
         return blocks.some((x) => !('taken' in x)) ? (
           <>
+            {vip && blocks.every((x) => x.k === 'busy') && <p className="dispo-info">{line(lines.fullDay(nick))}</p>}
             <div className="dispo-pills">{blocks.map((x) => 'taken' in x ? (
               <button key={x.h} className="busy" aria-disabled="true" aria-label={`${x.title} ${legend.busy}`} onClick={() => fun.insist(`${sel}${x.h}`)}><b>{x.title}</b><small>{legend.busy}</small></button>
             ) : (
-              <button key={x.h} className={`${x.k}${date === sel && start === x.start ? ' on' : ''}`} onClick={() => { fun.hesitate(`${sel}${x.start}`); choose(sel, x.start, x.end) }}>
+              <button key={x.h} className={`${x.k}${date === sel && start === x.start ? ' on' : ''}`} onClick={() => { fun.hesitate(`${sel}${x.start}`); if (x.k === 'busy') fun.insist(`${sel}${x.h}`); choose(sel, x.start, x.end) }}>
                 <b>{x.title}</b><span>{x.label}</span><small>{legend[x.k]}</small>
               </button>
             ))}</div>
             {(() => { const w = workLikeSpan(slots, sel); return w && <p className="dispo-work">{line(lines.atWork(nick, hourLabel(w[0]), hourLabel(w[1])))}</p> })()}
           </>
-        ) : <p className="dispo-empty">😴 {line(lines.fullDay(nick))}</p>
+        ) : <p className="dispo-empty">😴 {vip ? 'Trop tard pour aujourd’hui. Même le videur est rentré.' : line(lines.fullDay(nick))}</p>
       })()}
       <p className="dispo-info">{line(lines.intro)}{updated && ` Mis à jour le ${new Date(updated).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`}</p>
       {date && formNode}

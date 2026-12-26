@@ -918,6 +918,8 @@ a.do { display: grid; place-items: center; color: var(--fg); text-decoration: no
 .vip .greet { text-wrap: balance; }
 /* Billets de concert : deux encoches sur la ligne à détacher */
 .vip .ticket { -webkit-mask: radial-gradient(circle at 62px 0, transparent 8px, #000 8.5px) top / 100% 51% no-repeat, radial-gradient(circle at 62px 100%, transparent 8px, #000 8.5px) bottom / 100% 50% no-repeat; mask: radial-gradient(circle at 62px 0, transparent 8px, #000 8.5px) top / 100% 51% no-repeat, radial-gradient(circle at 62px 100%, transparent 8px, #000 8.5px) bottom / 100% 50% no-repeat; }
+/* Créneau pris, mais demandable : l'heure se lit aussi grand que les autres */
+.vip .dispo-pills .busy b { font-size: 22px; }
 /* Bracelet de festival en travers de la page */
 .wristband { margin: 6px -50vw 22px; padding: 7px 0; transform: rotate(-1.6deg); background: var(--brand); color: #fff; font: var(--face) 16px/1.2 var(--display); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; text-align: center; }
 /* Petrouchka : les créneaux dansent */

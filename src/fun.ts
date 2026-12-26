@@ -366,7 +366,10 @@ export const VIP_LINES: typeof LINES = {
   form: (n) => [`Ta date avec ${n}`, 'La loge, c’est pour quand ?', 'On te garde quelle place ?'],
   send: ['Passer devant tout le monde 👑', 'Couper la file 👑'],
   sent: (n) => [`Demande envoyée tout en haut de la pile 👑 ${n} la verra en premier.`, `C’est noté sur la liste. ${n} déroule le tapis rouge.`],
-  insist: ['Occupé. Même pour la liste VIP.', 'Toujours occupé. Le carré or a ses limites.', 'Tu veux que j’appelle ton agent ?', 'Ton agent ne répond pas non plus.', 'Bon, tu cliques pour le plaisir. Je respecte.'],
+  // Un VIP peut demander même un créneau pris : la page ne promet que l'envoi, pas la réponse
+  busy: ['Créneau occupé. Pour toi, la demande part quand même : reste à voir si ça se décale.', 'Il y a déjà quelque chose ici. Toi, tu peux demander quand même. Au pire, on te dit flemme.'],
+  fullDay: () => ['Journée complète, sauf pour toi.', 'Tout est pris. Toi, tu peux forcer l’entrée.'],
+  insist: ['On pousse les murs pour toi 👑', 'Oui, c’est bien noté.', 'Trois fois ? À ce stade, c’est toi le videur.', 'Le créneau a compris le message.', 'Bon, tu cliques pour le plaisir. Je respecte.'],
   mine: ['Tes places', 'Tes entrées'],
 }
 export const VIP_GREET = ['T’es sur la liste. Entre, le videur te connaît.', 'Pas de file d’attente pour toi.', 'Ta loge est prête, il manque juste la date.'] as const

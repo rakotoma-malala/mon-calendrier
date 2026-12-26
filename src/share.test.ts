@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { describe, expect, it } from 'vitest'
 import { buildAgenda } from './agenda'
-import { blockHours, busySlots, dayBlocks, openBlocks, slotState, workLikeSpan } from './share'
+import { blockHours, busySlots, clashes, dayBlocks, openBlocks, slotState, vipBlocks, workLikeSpan } from './share'
 import { defaultWork, workItems } from './work'
 
 describe('partage occupé / libre', () => {
@@ -132,5 +132,33 @@ describe('journée de travail vue par le visiteur', () => {
   it('le bloc de 12h affiche toute la plage « 09h–18h »', () => {
     const b = dayBlocks(work('2027-01-08'), '2027-01-08', new Date('2027-01-08T00:00'))
     expect(b.find((x) => x.h === 12)).toMatchObject({ title: '09h–18h' })
+  })
+})
+
+describe('mode VIP : tout se demande', () => {
+  const key = '2026-12-18', now = new Date(`${key}T06:00`), at = (h: string) => new Date(`${key}T${h}`).toISOString()
+  const all = [{ s: at('00:00'), e: new Date('2026-12-19T00:00').toISOString(), k: 'busy' as const }]
+  it('journée complète : fermée aux autres, chaque bloc reste demandable et marqué occupé', () => {
+    expect(openBlocks(all, key, now)).toEqual([])
+    const b = vipBlocks(all, key, now)
+    expect(b.map((x) => [x.start, x.end, x.k])).toEqual([['06:00', '08:00', 'busy'], ['08:00', '12:00', 'busy'], ['12:00', '16:00', 'busy'], ['16:00', '20:00', 'busy'], ['20:00', '23:59', 'busy']])
+  })
+  it('bloc en partie libre : on propose d’abord ce qui est libre, comme aux autres', () => {
+    const slots = [{ s: at('09:00'), e: at('18:00'), k: 'busy' as const }]
+    const same = openBlocks(slots, key, now)
+    expect(vipBlocks(slots, key, now).filter((x) => x.k !== 'busy')).toEqual(same)
+    expect(vipBlocks(slots, key, now).find((x) => x.h === 12)).toMatchObject({ start: '12:00', end: '16:00', k: 'busy' })
+  })
+  it('côté propriétaire : ce qui est déjà prévu pendant la demande, jamais le télétravail ni ce qui se touche', () => {
+    const items = [
+      { title: 'Travail', start: at('09:00'), end: at('18:00'), dispo: 'busy' as const },
+      { title: 'Télétravail', start: at('09:00'), end: at('18:00'), dispo: 'maybe' as const },
+      { title: 'Resto', start: at('20:00'), dispo: 'busy' as const }, // sans fin : une heure
+      { title: 'Match', start: at('17:00') },
+    ]
+    const titles = (a: string, b: string) => clashes(items, at(a), at(b), now).map((i) => i.title)
+    expect(titles('17:00', '19:00')).toEqual(['Travail'])
+    expect(titles('18:00', '20:00')).toEqual([])
+    expect(titles('20:30', '22:00')).toEqual(['Resto'])
   })
 })
