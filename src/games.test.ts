@@ -1,7 +1,7 @@
 // Règles des scènes plein écran de la page partagée.
 import { describe, expect, it } from 'vitest'
 import { SCENES, SECRETS, TRICKS, typed, withReaction, wordEgg } from './fun'
-import { aim, captchas, catchChance, chatter, clutchVerdict, crawl, credits, dive, FIELD, goalsVerdict, makeWish, meals, newSnake, nextSpot, pace, PITY, QUEUE, queueAt, queueLine, shoot, SHOTS, wildTurn, withClutch, withGoals, withSnake, withWish, type Snake, type Wild } from './games'
+import { aim, award, biteLine, captchas, catchChance, caught, chatter, clutchVerdict, crawl, credits, dish, dive, drive, driveVerdict, FIELD, gear, goalsVerdict, HIDE, makeWish, meals, newSnake, nextSpot, pace, PITY, QUEUE, queueAt, queueLine, shoot, SHOTS, slice, sold, starsLeft, TOP_SPEED, wildTurn, withClutch, withGoals, withSnake, withWish, type Snake, type Wild } from './games'
 
 describe('scènes plein écran', () => {
   it('les mots, au pluriel et avec accent ; jamais un mot qui leur ressemble', () => {
@@ -102,5 +102,33 @@ describe('scènes plein écran', () => {
     let low: Wild = w
     for (let i = 0; i < 20; i++) low = wildTurn(low, 'cafe', 'Mololo', () => 0.5).next
     expect(low.lazy).toBe(4)
+  })
+})
+
+describe('petits jeux', () => {
+  it('recherché : une étoile de moins par temps sans toucher, puis on l’a perdu de vue', () => {
+    expect([0, HIDE - 1, HIDE, HIDE * 3, HIDE * 5, HIDE * 50].map(starsLeft)).toEqual([5, 5, 4, 2, 0, 0])
+    expect([caught(8, 1000), caught(9, 1000), caught(0, 19000)]).toEqual([false, true, true])
+  })
+  it('disque : or, platine, diamant, dans cet ordre', () => {
+    expect([sold(0), award(sold(11))?.id, award(sold(12))?.id, award(sold(17))?.id, award(sold(38))?.id]).toEqual([0, undefined, 'or', 'platine', 'diamant'])
+  })
+  it('ligne droite : la vitesse de pointe s’atteint pied au plancher, et retombe à zéro', () => {
+    let v = 0, t = 0
+    while (v < TOP_SPEED && t < 20) { v = drive(v, true, 1 / 60); t += 1 / 60 }
+    expect(v).toBe(TOP_SPEED)
+    expect(t).toBeLessThan(9)
+    for (let i = 0; i < 600; i++) v = drive(v, false, 1 / 60)
+    expect(v).toBe(0)
+    expect([gear(0), gear(20), gear(TOP_SPEED)]).toEqual(['N', '1', '8'])
+    expect(new Set([0, 100, 200, 320, TOP_SPEED].map(driveVerdict)).size).toBe(5)
+  })
+  it('roue : la part sous la flèche, dans les deux sens et après plusieurs tours', () => {
+    expect([0, -1, -59, -61, 1, 359, -360 * 4 - 61].map((a) => slice(a, 6))).toEqual([0, 0, 0, 1, 5, 0, 1])
+    for (let a = -900; a < 900; a += 7) { expect(slice(a, 4)).toBeGreaterThanOrEqual(0); expect(slice(a, 4)).toBeLessThan(4) }
+  })
+  it('repas : le dernier plat cité est servi', () => {
+    expect([dish('un Kebab'), dish('kebab, ou plutôt TACOS'), dish('sushi'), dish('')]).toEqual(['🥙', '🌮', '🍣', '🥙'])
+    expect(new Set([1, 0.6, 0.3, 0.1].map(biteLine)).size).toBe(4)
   })
 })

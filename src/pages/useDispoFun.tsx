@@ -1,20 +1,38 @@
 // Tous les easter eggs de la page partagée : gestes, minuteries, pluie, mode GP, mascotte.
 // La page fournit ce qui est saisi et l'humeur de base ; elle reçoit des éléments prêts à afficher.
-import { useEffect, useRef, useState, type PointerEvent, type TouchEvent } from 'react'
-import { ACTIVITIES, comeback, dateEgg, fanEgg, KONAMI_LENGTH, konamiStep, lampTime, LINES, marathon, MASCOT, mirror, nb, pick, politeEgg, rollMask, room140, SCENES, SECRET_TOTAL, secretCount, SECRETS, swipe, timeEggs, TRICKS, typed, UNICORN, VIP_LINES, vipName, withReaction, wordEgg, type Mood, type SceneId, type SecretId, type Show, type Trick } from '../fun'
+import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent, type TouchEvent } from 'react'
+import { ACTIVITIES, comeback, dateEgg, fanEgg, fanSmoke, KONAMI_LENGTH, konamiStep, lampTime, LINES, marathon, MASCOT, mirror, nb, politeEgg, rollMask, room140, SCENES, SECRET_TOTAL, secretCount, SECRETS, swipe, timeEggs, TRICKS, typed, UNICORN, VIP_LINES, vipName, withReaction, wordEgg, type Mood, type SceneId, type SecretId, type Show, type Trick } from '../fun'
+import { GAMES } from '../games'
+import { juggleLine, type Toss } from '../toys'
 import type { visitorMemory } from '../visitorMemory'
+import { Doodle } from './dispo/Doodle'
+import { Fingertip, type Finger } from './dispo/Fingertip'
+import { Hanging } from './dispo/Hanging'
+import { Eyes, HideSeek } from './dispo/HideSeek'
+import { Mirror } from './dispo/Mirror'
 import { PitStop } from './dispo/PitStop'
+import { Radio } from './dispo/Radio'
 import { LightsOut } from './dispo/Stage'
 import { StartGame } from '../StartGame'
 import { useSideways } from '../useSideways'
-import { Fireworks, Lamp } from './dispo/Nights'
-import { GAMES, Scene } from './dispo/Scenes'
-import { Chat, Dust, Sea, type Hidden } from './dispo/Tricks'
+import { Fireworks, Howl, Lamp } from './dispo/Nights'
+import type { SceneProps } from './dispo/Scenes'
+import { calm, hiddenNow, type Hidden } from './dispo/takeover'
+import { Toys } from './dispo/Toys'
+import { Chat, Dust, Sea } from './dispo/Tricks'
+import { Wanted } from './dispo/Wanted'
+import type { Plan } from './dispo/Wheel'
 import { Rain } from '../Rain'
 
-/** Hauteur cachée par le clavier (iOS ne redimensionne pas la page) : la bulle se pose au-dessus */
-const keyboard = () => { const v = window.visualViewport; return v ? Math.max(0, innerHeight - v.height - v.offsetTop) : 0 }
-const hiddenNow = (): Hidden => ({ top: window.visualViewport?.offsetTop ?? 0, up: keyboard() })
+/** Les scènes arrivent à part, dès qu'un jour est choisi. Réseau perdu : la scène se referme, rien d'autre ne se passe */
+const loadScenes = () => import('./dispo/Scenes')
+const Scene = lazy(() => loadScenes().catch(() => ({ default: function Lost({ onClose }: SceneProps & { id: SceneId }) { useEffect(onClose, []); return null } }))) // eslint-disable-line react-hooks/exhaustive-deps
+
+/** Ce qui se pose par-dessus la page, une chose à la fois : ampoule, araignée, cache-cache, étoiles de recherche, miroir, dessin */
+type Prop = 'bulb' | 'spider' | 'seek' | 'ghost' | 'wanted' | 'mirror' | 'doodle'
+const MAGIC: Finger = { kind: 'magic', colors: ['#ffe27a', '#fff', '#c9a6ff', '#8fe3ff'] }, GOLD: Finger = { kind: 'gold', colors: ['#ffd37a', '#fff3cf', '#ffb14a'] }, HAZE: Finger = { kind: 'smoke', colors: ['#b9e8a8', '#f2fff0', '#7fc98a'] }
+/** Moments spéciaux à l'ouverture : ce que chacun pose sur la page */
+const MOMENTS: Partial<Record<SecretId, Finger | Prop>> = { minuit: GOLD, quatre20: HAZE, vendredi13: 'spider', revenant: 'ghost' }
 
 export function useDispoFun({ name, message, motif, when, nick, date, start, end, away, memory, setMessage }: {
   name: string; message: string; motif: string; /** Jour et heure choisis, en toutes lettres */ when?: string; nick: string; date?: string; start: string; end: string
@@ -25,13 +43,18 @@ export function useDispoFun({ name, message, motif, when, nick, date, start, end
   const [gp, setGp] = useState(false)
   const [mood, setMood] = useState<Mood>()
   const [mask, setMask] = useState<string>()
-  const [drop, setDrop] = useState(0)
   const [asleep, setAsleep] = useState(false)
   const [toast, setToast] = useState<{ msg: string; sub?: string; up: number }>()
   const [found, setFound] = useState<ReadonlySet<SecretId>>(() => new Set(memory.secrets()))
   const [game, setGame] = useState(false)
   const [best, setBest] = useState(memory.bestReaction)
   const [trick, setTrick] = useState<{ id: Trick; n: number; hidden: Hidden; mid: number }>()
+  const [toss, setToss] = useState<{ toss: Toss; onThud?: () => void; onEnd?: (n: number) => void }>()
+  const [finger, setFinger] = useState<Finger>()
+  const [prop, setProp] = useState<{ id: Prop; n: number; hidden: Hidden; /** Miroir cassé : la page se remet à l'endroit, les éclats tombent encore */ broken?: boolean }>()
+  const [howl, setHowl] = useState<'on' | 'over'>()
+  const [startled, setStartled] = useState(false)
+  const [peering, setPeering] = useState(false)
   const [show, setShow] = useState<Show & { n: number; hidden: Hidden }>()
   const [stamped, setStamped] = useState<ReadonlySet<string>>(new Set())
   const [scene, setScene] = useState<SceneId>()
@@ -41,10 +64,9 @@ export function useDispoFun({ name, message, motif, when, nick, date, start, end
   const [review, setReview] = useState<{ id: string; done: boolean }>()
   const [reviewed, setReviewed] = useState<ReadonlySet<string>>(new Set())
   const hush = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const curtain = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const trickEnd = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const busy = useRef({ key: '', n: 0 })
-  const picks = useRef({ key: '', n: 0 })
+  const picks = useRef<{ key: string; n: number; plans: Plan[] }>({ key: '', n: 0, plans: [] })
   const played = useRef(false)
   const taps = useRef(0)
   const konami = useRef(0)
@@ -54,19 +76,20 @@ export function useDispoFun({ name, message, motif, when, nick, date, start, end
   const maskN = useRef(0)
   const press = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   /** Doigt sur la mascotte : départ, dernier virage, et nombre de va-et-vient */
-  const rub = useRef<{ y: number; x: number; dir: number; turns: number } | undefined>(undefined)
+  const rub = useRef<{ x0: number; y: number; x: number; dir: number; turns: number } | undefined>(undefined)
+  const face = useRef<HTMLDivElement>(null), eyes = useRef<HTMLDivElement>(null)
+  const howled = useRef(false)
   const firedWord = useRef<string | undefined>(undefined)
   const firedScene = useRef<SceneId | undefined>(undefined)
   /** La scène ouverte : a-t-on joué, et gagné un secret en plus ? */
   const run = useRef<{ played: boolean; extra?: SecretId }>({ played: false })
 
   const party = (emoji: string) => { setRain({ emoji, n: Date.now() }); setTimeout(() => setRain(undefined), 3500) }
-  /** Lumières éteintes, trois secondes (la durée est aussi dans `.lights-out`) */
-  const play = (s: Show) => {
-    setShow({ ...s, n: Date.now(), hidden: hiddenNow() })
-    clearTimeout(curtain.current)
-    curtain.current = setTimeout(() => setShow(undefined), 3400)
-  }
+  /** Des objets à attraper ; un nouveau lâcher remplace le précédent */
+  const scatter = (t: Toss, more?: { onThud?: () => void; onEnd?: (n: number) => void }) => setToss({ toss: t, ...more })
+  const put = (id: Prop) => setProp({ id, n: Date.now(), hidden: hiddenNow() })
+  /** Lumières éteintes : quelques secondes, plus si on allume les téléphones de la salle */
+  const play = (s: Show) => setShow({ ...s, n: Date.now(), hidden: hiddenNow() })
   /** Un tour joué par la page elle-même ; un nouveau mot remplace celui en cours */
   const perform = (id: Trick) => {
     const hidden = hiddenNow()
@@ -86,19 +109,25 @@ export function useDispoFun({ name, message, motif, when, nick, date, start, end
       if (!s.rare && n === SECRET_TOTAL) { msg = `Tout est trouvé. Tu connais cette page mieux que ${nick} 🕵️`; party('🏆') }
     }
     if (!msg && !sub) return
-    setToast({ msg: msg ?? sub!, sub: msg ? sub : undefined, up: keyboard() })
+    setToast({ msg: msg ?? sub!, sub: msg ? sub : undefined, up: hiddenNow().up })
     clearTimeout(hush.current)
     hush.current = setTimeout(() => setToast(undefined), sub ? 5500 : 4000)
   }
   const find = (id: SecretId) => say(undefined, id)
+  const clear = () => setProp(undefined)
 
   /** Fin d'une scène : le secret n'est annoncé que là, la bulle serait cachée derrière */
   const leave = (id: SceneId, msg?: string) => {
     setScene(undefined)
     if (GAMES.has(id) && !run.current.played) return
+    if (word?.id === id && word.gp) setGp(true)
     say(msg, id)
     if (run.current.extra) say(msg, run.current.extra)
   }
+
+  const open = (id: SceneId) => { run.current = { played: false }; setScene(id) }
+  // Un jour est choisi, le formulaire va s'ouvrir : c'est le moment de charger les scènes
+  useEffect(() => { if (date) loadScenes().catch(() => {}) }, [date])
 
   // Mots magiques : effet une seule fois par mot
   const text = `${name} ${typed(message)}`
@@ -107,8 +136,9 @@ export function useDispoFun({ name, message, motif, when, nick, date, start, end
   useEffect(() => {
     if (!word || firedWord.current === word.msg) return
     firedWord.current = word.msg
-    if (word.rain) party(word.rain)
-    if (word.gp) setGp(true)
+    if (word.toss) { const t = word.toss, onEnd = t.kind === 'juggle' ? (n: number) => { if (n) say(juggleLine(n)) } : undefined; setTimeout(() => scatter(t, { onEnd }), word.after ?? 0) }
+    if (word.gp && !act) setGp(true)
+    if (word.id === 'gta') put('wanted')
     if (word.show) play(word.show)
     if (word.trick) perform(word.trick)
     if (!act) find(word.id)
@@ -119,11 +149,10 @@ export function useDispoFun({ name, message, motif, when, nick, date, start, end
   useEffect(() => {
     if (!act) { firedScene.current = undefined; return }
     if (firedScene.current === act) return
-    if (!document.activeElement?.matches('input, textarea')) { firedScene.current = act; return }
+    if (!document.activeElement?.matches('input, textarea')) { firedScene.current = act; if (word?.gp) setGp(true); return }
     const t = setTimeout(() => {
       firedScene.current = act
-      run.current = { played: false }
-      setScene(act)
+      open(act)
     }, 700)
     return () => clearTimeout(t)
   }, [act, name, message]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -152,16 +181,16 @@ export function useDispoFun({ name, message, motif, when, nick, date, start, end
   const birthday = !!dateEgg(date, '', nick)?.startsWith('🎂')
   useEffect(() => { if (long) find('marathon') }, [long]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (room) find('chambre') }, [room]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (me) find('moi') }, [me]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (fan) find('fan') }, [fan]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (polite) say(polite, 'poli') }, [polite]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (me) { find('moi'); put('mirror') } }, [me]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (fan) { find('fan'); setFinger({ kind: 'smoke', colors: fanSmoke(text) }) } }, [fan]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (polite) { say(polite, 'poli'); setFinger(MAGIC) } }, [polite]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (twin) find('miroir') }, [twin]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (birthday) find('anniv') }, [birthday]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // À l'ouverture : moment spécial, retour après une longue absence
   const [hello] = useState(() => { const t = timeEggs(new Date()), c = comeback(away); return { msg: c ?? t[0]?.msg, ids: [...t.map((x) => x.id), ...(c ? ['revenant' as const] : [])] } })
   // Plusieurs à la fois (minuit un 1er janvier) : une annonce après l'autre
-  useEffect(() => { const all = hello.ids.map((id, i) => setTimeout(() => find(id), i * 5600)); return () => all.forEach(clearTimeout) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const all = hello.ids.map((id, i) => setTimeout(() => { find(id); const m = MOMENTS[id]; if (typeof m === 'string') put(m); else if (m) setFinger(m) }, i * 5600)); return () => all.forEach(clearTimeout) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const wolf = hello.ids.includes('lune')
   const [sky, setSky] = useState(() => (hello.ids.includes('annee') ? new Date().getFullYear() : undefined))
 
@@ -180,9 +209,10 @@ export function useDispoFun({ name, message, motif, when, nick, date, start, end
       if (told || Date.now() - left < 2000 || document.querySelector('dialog[open]')) return
       told = true
       say('Ah, te revoilà. Je n’ai pas du tout attendu.', 'absent')
+      put('seek')
     }
     const theme = matchMedia('(prefers-color-scheme: dark)')
-    const flip = () => say(theme.matches ? 'Qui a éteint ? J’étais en train de lire.' : 'Aïe, mes yeux. Préviens, la prochaine fois.', 'sombre')
+    const flip = () => { say(theme.matches ? 'Qui a éteint ? J’étais en train de lire.' : 'Aïe, mes yeux. Préviens, la prochaine fois.', 'sombre'); put('bulb') }
     document.addEventListener('visibilitychange', go); theme.addEventListener('change', flip)
     return () => { document.removeEventListener('visibilitychange', go); theme.removeEventListener('change', flip) }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -199,37 +229,57 @@ export function useDispoFun({ name, message, motif, when, nick, date, start, end
     return () => { clearTimeout(t); evs.forEach((e) => window.removeEventListener(e, wake)) }
   }, [])
 
-  /** Gestes sur toute la page : code tactile, tirer en haut */
+  /** Gestes sur toute la page : code tactile, tirer en haut, creuser en bas */
   const pageTouch = {
-    onTouchStart: (ev: TouchEvent) => { const p = ev.touches[0]; touch.current = { x: p.clientX, y: p.clientY, bottom: scrollY + innerHeight >= document.documentElement.scrollHeight - 4 } },
+    onTouchStart: (ev: TouchEvent) => { const p = ev.touches[0]; touch.current = (ev.target as Element).closest('.dispo-face') ? undefined : { x: p.clientX, y: p.clientY, bottom: scrollY + innerHeight >= document.documentElement.scrollHeight - 4 } },
+    onTouchMove: (ev: TouchEvent) => {
+      const a = touch.current, p = ev.touches[0]
+      if (!a || scrollY > 0 || a.y >= 220) return
+      if (!peering && Math.abs(p.clientX - a.x) > Math.max(20, p.clientY - a.y)) { touch.current = { ...a, y: 220 }; return } // de côté : on gratte le pass, on ne tire pas
+      if (p.clientY - a.y < 24) return
+      // Quelque chose descend avec la page, et regarde le doigt
+      if (!peering) setPeering(true)
+      eyes.current?.style.setProperty('--pull', `${Math.min(150, (p.clientY - a.y) * 0.62).toFixed(0)}px`)
+      eyes.current?.style.setProperty('--look', ((p.clientX / innerWidth) * 2 - 1).toFixed(2))
+    },
     onTouchEnd: (ev: TouchEvent) => {
       const a = touch.current, p = ev.changedTouches[0]
+      if (peering) { eyes.current?.style.setProperty('--pull', '0px'); setTimeout(() => setPeering(false), 420) }
       if (!a) return
       if (window.scrollY <= 0 && a.y < 220 && p.clientY - a.y > 140) say('Tu cherches quoi là-haut ? 👀', 'haut')
-      // Déjà tout en bas, et on tire encore : à la troisième fois, on trouve quelque chose
+      // Déjà tout en bas, et on tire encore : la terre vole ; à la troisième fois, on trouve quelque chose
       if (a.bottom && a.y - p.clientY > 110 && Math.abs(p.clientX - a.x) < 90) {
-        digs.current++
-        say(['Il n’y a plus rien en dessous.', 'Vraiment rien. Range cette pelle.', 'Bon, un os 🦴 Il est à toi, personne ne le réclame.'][Math.min(digs.current, 3) - 1], digs.current >= 3 ? 'fond' : undefined)
+        const bone = ++digs.current >= 3, at = [{ x: Math.max(40, Math.min(innerWidth - 40, p.clientX)), y: innerHeight - 30 }]
+        say(['Il n’y a plus rien en dessous.', 'Vraiment rien. Range cette pelle.', 'Bon, un os 🦴 Il est à toi, personne ne le réclame.'][Math.min(digs.current, 3) - 1], bone ? 'fond' : undefined)
+        scatter(bone ? { kind: 'bone', faces: ['🦴'], size: 30, at } : { kind: 'pile', faces: ['🟤'], n: 9 * digs.current, size: 8, at, stay: 700, loose: true })
       }
       konami.current = konamiStep(konami.current, swipe(p.clientX - a.x, p.clientY - a.y))
-      if (konami.current === KONAMI_LENGTH) { konami.current = 0; setGp((g) => !g); party('🏁'); find('konami') }
+      if (konami.current === KONAMI_LENGTH) { konami.current = 0; setGp((g) => !g); say('+30 vies. Fais-en bon usage.', 'konami'); scatter({ kind: 'pile', faces: Object.values(MASCOT), n: 30, size: 17 }) }
     },
   }
 
-  /** 7 taps sur l'en-tête */
-  const tapHero = () => { if (++taps.current % 7 === 0) { party(pick(['⭐', '🏎️', '🧱', '🌸', '💙'])); find('taps') } }
-
-  /** Créneau occupé touché quand même */
-  const insist = (key: string) => {
-    const n = busy.current.key === key ? busy.current.n + 1 : 1
-    busy.current = { key, n }
-    say(lines.insist[Math.min(n, lines.insist.length) - 1], n >= 3 ? 'insiste' : undefined)
+  /** L'en-tête encaisse de plus en plus fort ; au septième coup, il s'ouvre comme une piñata */
+  const tapHero = (x: number, y: number) => {
+    const n = ++taps.current % 7
+    if (n) return n
+    scatter({ kind: 'pile', faces: ['⭐', '🏎️', '🧱', '🌸', '💙'], n: 14, size: 19, at: [{ x, y }] }); find('taps')
+    return 9
   }
-  /** Créneau choisi ; au 6e changement d'avis… */
-  const hesitate = (key: string) => {
-    if (picks.current.key === key) return
-    picks.current = { key, n: picks.current.n + 1 }
-    if (picks.current.n % 6 === 0) say('Stratégie Ferrari en cours… On passe au plan F 🤌', 'indecis')
+
+  /** Créneau occupé touché quand même : il secoue la tête, de plus en plus fort */
+  const insist = (key: string, el?: Element) => {
+    const n = busy.current.key === key ? busy.current.n + 1 : 1, far = Math.min(3 + n * 3, 16), msg = lines.insist[Math.min(n, lines.insist.length) - 1]
+    busy.current = { key, n }
+    if (!calm()) el?.animate([0, -1, 1, -1, 1, -0.5, 0].map((k) => ({ transform: `translateX(${k * far}px) rotate(${k * Math.min(n, 5) * 0.5}deg)` })), { duration: 260 + n * 40, easing: 'ease-in-out' })
+    if (msg.includes('le dessin')) put('doodle')
+    say(msg, n >= 3 ? 'insiste' : undefined)
+  }
+  /** Créneau choisi ; au 6e changement d'avis, la roue décide entre ceux qu'on a essayés */
+  const hesitate = (key: string, label: string, take: () => void) => {
+    const p = picks.current
+    if (p.key === key) return
+    picks.current = { key, n: p.n + 1, plans: [...p.plans.filter((x) => x.key !== key), { key, label, take: () => { picks.current.key = key; take() } }].slice(-6) }
+    if (picks.current.n % 6 === 0) setTimeout(() => open('indecis'), 420)
   }
   /** Billet validé : coup de tampon */
   const stamp = (id: string) => {
@@ -253,33 +303,55 @@ export function useDispoFun({ name, message, motif, when, nick, date, start, end
     setEncore(false); setCheer(Date.now())
     setTimeout(() => { setCheer(0); if (again) say('Rappel accordé. Le public repart sans voix.', 'rappel'); else find('foule') }, 3600)
   }
-  /** Une activité essayée ; toutes, sans rien choisir ? */
-  const tryOut = (label: string) => { tried.add(label); if (tried.size === ACTIVITIES.length) { tried.clear(); say('Tout, donc. Prévois un bon mois.', 'tout') } }
-  /** Le bandeau des jours, poussé jusqu'au bout */
-  const strip = (ev: { currentTarget: HTMLElement }) => { const el = ev.currentTarget; if (!found.has('bout') && el.scrollLeft + el.clientWidth >= el.scrollWidth - 6) say('Fin du calendrier. Après, même moi je ne sais pas.', 'bout') }
+  /** Une activité essayée ; toutes, sans rien choisir ? Elles sautent de leurs boutons */
+  const tryOut = (label: string) => {
+    tried.add(label)
+    if (tried.size < ACTIVITIES.length) return
+    tried.clear(); say('Tout, donc. Prévois un bon mois.', 'tout')
+    const at = [...document.querySelectorAll('.acts .act span')].slice(0, ACTIVITIES.length).map((el) => { const r = el.getBoundingClientRect(); return { x: Math.max(24, Math.min(innerWidth - 24, r.left + r.width / 2)), y: r.top + r.height / 2 } })
+    scatter({ kind: 'pile', faces: ACTIVITIES.map((a) => a.emoji), size: 21, at })
+  }
+  /** Le bandeau des jours, poussé jusqu'au bout : la boule de cristal arrive à l'écran, sa scène aussi */
+  const strip = (ev: { currentTarget: HTMLElement }) => { const el = ev.currentTarget; if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 90) loadScenes().catch(() => {}) }
 
-  /** Mascotte : appui long = masque (licorne rare), glisser vers le bas = chute, frotter = chatouilles, toucher = réveil */
+  /** La mascotte n'est plus à sa place : dans une main, en l'air, ou cachée au bord de l'écran */
+  const out = toss?.toss.kind === 'home' || toss?.toss.kind === 'rainbow' || prop?.id === 'seek'
+  /** Mascotte : appui long = le masque se décolle (licorne rare, un soir de pleine lune elle hurle), tirée vers le bas = elle se détache, frotter = chatouilles, toucher = réveil */
   // Fonction de rendu (pas un composant) : l'élément n'est pas recréé à chaque rendu, l'appui long survit
   const mascot = (base: Mood) => {
     const now = mood ?? base
     const calmFace = now === 'idle' || now === 'free'
-    const face = giggle ? '😂' : asleep ? '😴' : mask ?? (wolf && calmFace ? '🐺' : vip && now === 'idle' ? '😎' : MASCOT[now])
+    const look = startled ? '🙀' : giggle ? '😂' : asleep ? '😴' : trick?.id === 'blush' ? '😳' : howl ? '🐺' : mask ?? (wolf && calmFace ? '🐺' : vip && now === 'idle' ? '😎' : MASCOT[now])
+    const nudge = (x = 0, y = 0) => { const s = face.current?.style; if (s) { s.transition = x || y ? 'none' : ''; s.translate = x || y ? `${x}px ${y}px` : '' } }
+    const letGo = () => { clearTimeout(press.current); rub.current = undefined; nudge(); if (howl === 'on') { setHowl('over'); setTimeout(() => setHowl(undefined), 900) } }
     return (
-      <div key={drop} className={`dispo-face${drop ? ' drop' : ''}${wolf ? ' moon' : ''}${giggle ? ' giggle' : ''}`}
+      <div ref={face} className={`dispo-face${wolf ? ' moon' : ''}${giggle ? ' giggle' : ''}${startled ? ' startled' : ''}${howl === 'on' ? ' howling' : ''}${out ? ' gone' : ''}`}
         onPointerDown={(ev: PointerEvent<HTMLDivElement>) => {
           ev.stopPropagation()
+          if (out) return
           ev.currentTarget.setPointerCapture(ev.pointerId)
-          rub.current = { y: ev.clientY, x: ev.clientX, dir: 0, turns: 0 }
-          if (asleep) find('sieste')
+          const at = { x: ev.clientX, y: ev.clientY, id: ev.pointerId }
+          rub.current = { x0: at.x, y: at.y, x: at.x, dir: 0, turns: 0 }
+          if (asleep) { find('sieste'); setStartled(true); setTimeout(() => setStartled(false), 900) }
           press.current = setTimeout(() => {
+            if (wolf && !howled.current) { howled.current = true; setHowl('on'); return }
+            // L'ancien visage reste au bout du doigt : on peut le jeter
             const m = rollMask(maskN.current++)
-            setMask(m)
-            if (m === UNICORN) { say('Tu as trouvé la licorne, fais une capture ! 🦄✨', 'licorne'); party('🦄') } else find('masque')
+            rub.current = undefined; nudge()
+            if (m === UNICORN) { say('Tu as trouvé la licorne, fais une capture ! 🦄✨', 'licorne'); scatter({ kind: 'rainbow', faces: [UNICORN], size: 34, hold: at }, { onEnd: () => setMask(UNICORN) }); return }
+            setMask(m); scatter({ kind: 'pile', faces: [look], n: 1, size: 27, hold: at }); find('masque')
           }, 500)
         }}
         onPointerMove={(ev) => {
           const r = rub.current, dx = ev.clientX - (r?.x ?? 0)
-          if (!r) return
+          if (!r || howl === 'on') return
+          const down = ev.clientY - r.y
+          if (down > 14) clearTimeout(press.current) // elle vient avec le doigt : ce n'est plus un appui long
+          nudge(Math.max(-16, Math.min(16, (ev.clientX - r.x0) * 0.4)), Math.max(-6, Math.min(26, down * 0.42))) // elle suit le doigt, retenue par sa place
+          if (down > 60) {
+            clearTimeout(press.current); rub.current = undefined; nudge()
+            return scatter({ kind: 'home', faces: [look], size: 28, hurt: '🤕', hold: { x: ev.clientX, y: ev.clientY, id: ev.pointerId } }, { onThud: () => say('Aïe 🤕', 'chute') })
+          }
           if (r.dir && Math.sign(dx) === r.dir) { r.x = ev.clientX; return } // toujours du même côté : on suit le doigt
           if (Math.abs(dx) < 12) return
           clearTimeout(press.current) // il bouge : ce n'est plus un appui long
@@ -291,15 +363,11 @@ export function useDispoFun({ name, message, motif, when, nick, date, start, end
           setGiggle(true); setTimeout(() => setGiggle(false), 2200)
           say('Arrête, arrête, pas là ! 🤣', 'chatouille')
         }}
-        onPointerUp={(ev) => {
-          clearTimeout(press.current)
-          if (rub.current && ev.clientY - rub.current.y > 60) { setDrop(Date.now()); say('Aïe 🤕', 'chute') }
-          rub.current = undefined
-        }}
-        onPointerCancel={() => { clearTimeout(press.current); rub.current = undefined }}
+        onPointerUp={letGo} onPointerCancel={letGo}
         onContextMenu={(e) => e.preventDefault()}
         onClick={(e) => { e.stopPropagation(); setAsleep(false) }}>
-        {face}{asleep && <small className="zzz">💤</small>}
+        {!out && look}{asleep && !out && <small className="zzz">💤</small>}
+        {howl && <Howl on={howl === 'on'} />}
       </div>
     )
   }
@@ -310,12 +378,17 @@ export function useDispoFun({ name, message, motif, when, nick, date, start, end
     crowd: { chant: encore ? 'Une autre' : cheer && vip ? vip : undefined, loop: encore },
     /** Tour que la page joue en ce moment : une classe sur la page */
     trick: trick?.id, mid: trick?.mid,
+    /** De l'autre côté du miroir : la page est à l'envers tant qu'il n'est pas cassé */
+    mirrored: prop?.id === 'mirror' && !prop.broken,
     /** Côté où la page a glissé (0 : redressée ; undefined : jamais penchée) */
     lean,
     /** Prénom VIP, tel qu'il est écrit : toute la page passe en salle de concert */
     vip,
     /** Remarque sur la durée choisie */
     long: long ?? twin ?? room,
+    /** Scène proposée par le choix qu'on vient de faire : un bouton à côté de la remarque, jamais une surprise en pleine saisie */
+    offer: birthday ? 'anniv' as const : word ? undefined : long ? 'marathon' as const : twin ? 'miroir' as const : room ? 'chambre' as const : undefined,
+    open,
     complete: secretCount(found) === SECRET_TOTAL,
     om: word?.id === 'om',
     /** Phrase d'accueil spéciale (retour, minuit pile…) */
@@ -327,13 +400,22 @@ export function useDispoFun({ name, message, motif, when, nick, date, start, end
       onScratch: () => find('gratter'),
     },
     /** Demande envoyée : on repart de zéro */
-    sent: () => { picks.current = { key: '', n: 0 }; if (vip) { setEncore(true); say('Une autre ! Une autre ! Le public s’est levé, tout en haut.') } },
-    pit: word?.id === 'boxbox' && <PitStop face={MASCOT.busy} />,
+    sent: () => { picks.current = { key: '', n: 0, plans: [] }; if (vip) { setEncore(true); say('Une autre ! Une autre ! Le public s’est levé, tout en haut.') } },
+    pit: word?.id === 'boxbox' ? <PitStop face={MASCOT.busy} /> : word?.id === 'pilote' && <Radio intro={word.msg} nick={nick} face={MASCOT.busy} />,
     /** Message du mot magique tapé (à afficher sous le formulaire) */
-    wordMsg: word?.id === 'boxbox' ? undefined : word?.msg,
+    wordMsg: word?.id === 'boxbox' || word?.id === 'pilote' ? undefined : word?.msg,
     overlay: (
       <>
-        {show && <LightsOut key={show.n} show={show} hidden={show.hidden} />}
+        {show && <LightsOut key={show.n} show={show} hidden={show.hidden} onEnd={() => setShow(undefined)} />}
+        {finger && <Fingertip finger={finger} onEnd={() => setFinger(undefined)} />}
+        {toss && <Toys toss={toss.toss} home={() => face.current?.getBoundingClientRect()} onThud={toss.onThud} onEnd={(n) => { setToss((t) => (t === toss ? undefined : t)); toss.onEnd?.(n) }} />}
+        {peering && <Eyes ref={eyes} />}
+        {(prop?.id === 'bulb' || prop?.id === 'spider') && <Hanging key={prop.n} what={prop.id} onEnd={clear} />}
+        {prop?.id === 'seek' && <HideSeek key={prop.n} face="🫣" laugh="😆" onEnd={clear} />}
+        {prop?.id === 'ghost' && <HideSeek key={prop.n} face="👻" laugh="😱" onEnd={clear} />}
+        {prop?.id === 'wanted' && <Wanted key={prop.n} hidden={prop.hidden} onEnd={clear} />}
+        {prop?.id === 'mirror' && <Mirror key={prop.n} hidden={prop.hidden} onBreak={() => setProp({ ...prop, broken: true })} onEnd={clear} />}
+        {prop?.id === 'doodle' && <Doodle key={prop.n} onEnd={clear} />}
         {rain && <Rain key={rain.n} emoji={rain.emoji} />}
         {toast && <div className="snack-zone egg" role="status" style={{ '--up': `${toast.up}px` } as React.CSSProperties}><p className="snack">{nb(toast.msg)}{toast.sub && <small>{toast.sub}</small>}</p></div>}
         {trick?.id === 'sink' && <Sea key={trick.n} hidden={trick.hidden} />}
@@ -342,9 +424,10 @@ export function useDispoFun({ name, message, motif, when, nick, date, start, end
         {lamp && <Lamp onOff={lightUp} />}
         {sky && <Fireworks year={sky} onEnd={() => setSky(undefined)} />}
         {scene && (
-          <Scene id={scene} nick={nick} name={name} motif={motif} when={when} memory={memory} onClose={() => leave(scene)}
+          <Suspense fallback={null}><Scene id={scene} nick={nick} name={name} motif={motif} when={when} start={start} end={end} text={text} plans={picks.current.plans} memory={memory}
+            onClose={() => leave(scene, scene === 'bout' ? 'Fin du calendrier. Après, même moi je ne sais pas.' : scene === 'indecis' ? 'Stratégie Ferrari en cours… On passe au plan F 🤌' : undefined)}
             onPlay={(extra) => { run.current = { played: true, extra: extra ?? run.current.extra } }}
-            onNote={(write, done) => { setMessage(write); leave(scene, done) }} />
+            onNote={(write, done) => { setMessage(write); leave(scene, done) }} /></Suspense>
         )}
         {game && (
           <StartGame best={best}

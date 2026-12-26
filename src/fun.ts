@@ -1,6 +1,8 @@
 // Ton de la page partagée : phrases tirées au hasard, taquineries, easter eggs.
 // Règle : les taquineries ne parlent que de ce que la personne a tapé ou choisi, jamais de l'agenda.
 
+import type { Toss } from './toys'
+
 export const DEFAULT_NICK = 'Mololo'
 
 /** Choix « On fait quoi ? » : `motif` envoyé = `${emoji} ${label}` */
@@ -77,15 +79,18 @@ export const STATUS_FUN: Record<'pending' | 'accepted' | 'refused' | 'cancelled'
 export const nb = (t: string) => t.replace(/ ([:;!?»])/g, '\u00a0$1').replace(/« /g, '«\u00a0')
 
 /** Une passion de la maison citée par la personne */
-const FANS: [RegExp, string][] = [
-  [/\bpsg\b|paris/, 'Ici c’est Paris ⭐⭐'],
-  [/\bkc\b|karmine/, 'KCORP KCORP KCORP 💙'],
-  [/gentlemates|\bm8\b/, 'Gentlemates gang 🎩'],
-  [/\bf1\b|verstappen|hamilton|leclerc/, 'Lights out and away we go 🏎️'],
-  [/lego/, 'Attention à pas marcher sur une brique 🧱'],
-  [/parfum|perfume|\bnez\b/, 'Ça sent la bonne idée 🌸'],
+const FANS: [RegExp, string, smoke: readonly string[]][] = [
+  [/\bpsg\b|paris/, 'Ici c’est Paris ⭐⭐', ['#1f4fd8', '#e3172c', '#1f4fd8']],
+  [/\bkc\b|karmine/, 'KCORP KCORP KCORP 💙', ['#2f9bff', '#0d5bff', '#e8f4ff']],
+  [/gentlemates|\bm8\b/, 'Gentlemates gang 🎩', ['#ff5fb0', '#ffd0e8', '#7d4dff']],
+  [/\bf1\b|verstappen|hamilton|leclerc/, 'Lights out and away we go 🏎️', ['#ff2a2a', '#f4f4f6', '#ff7a1a']],
+  [/lego/, 'Attention à pas marcher sur une brique 🧱', ['#ffd000', '#e3172c', '#1f6fe0']],
+  [/parfum|perfume|\bnez\b/, 'Ça sent la bonne idée 🌸', ['#ffb9d8', '#e7c9ff', '#fff0f6']],
 ]
-export const fanEgg = (text: string): string | null => FANS.find(([re]) => re.test(text.toLowerCase()))?.[1] ?? null
+const fanOf = (text: string) => FANS.find(([re]) => re.test(text.toLowerCase()))
+export const fanEgg = (text: string): string | null => fanOf(text)?.[1] ?? null
+/** Couleurs du fumigène de cette passion-là */
+export const fanSmoke = (text: string) => fanOf(text)?.[2] ?? []
 
 /** Taquinerie à partir de ce que la personne a saisi (null = rien à dire) */
 export function tease(p: { name: string; message?: string; start?: Date; sameWeek?: number }): string | null {
@@ -185,9 +190,10 @@ export function newAnswers(mine: { id: string; status: string }[], seen: Record<
 
 // --- Easter eggs, saison 2 ------------------------------------------------------------------
 
-type Egg = { id: SecretId; msg: string; rain?: string; gp?: boolean; trick?: Trick; show?: Show }
+/** `toss` : des objets à attraper tombent sur la page (`src/toys.ts`) */
+type Egg = { id: SecretId; msg: string; toss?: Toss; /** Ils n'arrivent qu'après le tour de la page (ms) */ after?: number; gp?: boolean; trick?: Trick; show?: Show }
 /** Tours joués par la page elle-même, et leur durée (ms ; aussi dans `src/index.css`) */
-export const TRICKS = { quake: 2400, dance: 3400, spin: 1500, sink: 6400, dust: 4800, chat: 7600 } as const
+export const TRICKS = { quake: 2400, dance: 3400, spin: 1500, sink: 6400, dust: 4800, chat: 7600, blush: 7000 } as const
 export type Trick = keyof typeof TRICKS
 /** Extinction des lumières plein écran : un nom en grand, une ligne dessous (`src/pages/dispo/Stage.tsx`) */
 export interface Show { title: string; sub: string }
@@ -196,22 +202,22 @@ const EGGS: [RegExp, (nick: string) => Egg][] = [
   [/\bmarseille\b/i, () => ({ id: 'om', msg: 'Ce mot fait trembler la page. Littéralement.', trick: 'quake' })],
   [/\bOM\b/, () => ({ id: 'om', msg: 'Ce mot fait trembler la page. Littéralement.', trick: 'quake' })],
   [/\bbox,? ?box\b/i, () => ({ id: 'boxbox', msg: 'Box, box !' })],
-  [/\bgta(\b|\d|v)/i, (nick) => ({ id: 'gta', msg: `Niveau de recherche ⭐⭐⭐⭐⭐ ${nick} se planque à Vice City, réponse dès que ça se calme.`, rain: '🌴' })],
-  [/je t'?aime|jtm|je t’aime/i, (nick) => ({ id: 'amour', msg: `${nick} rougit 😳`, rain: '💖' })],
-  [/\bvroum|\bdrs\b/i, () => ({ id: 'vroum', msg: 'DRS ouvert, mode GP activé 🏎️💨', rain: '🏁', gp: true })],
-  [/siu+\b/i, () => ({ id: 'siu', msg: 'SIUUUU 🐐', rain: '⚽' })],
+  [/\bgta(\b|\d|v)/i, (nick) => ({ id: 'gta', msg: `Niveau de recherche ⭐⭐⭐⭐⭐ ${nick} se planque à Vice City, réponse dès que ça se calme.` })],
+  [/je t'?aime|jtm|je t’aime/i, (nick) => ({ id: 'amour', msg: `${nick} rougit 😳`, trick: 'blush', toss: { kind: 'rise', faces: ['💖', '💗', '💘'], n: 9, size: 25 } })],
+  [/\bvroum|\bdrs\b/i, () => ({ id: 'vroum', msg: 'DRS ouvert, mode GP activé 🏎️💨', gp: true })],
+  [/siu+\b/i, () => ({ id: 'siu', msg: 'SIUUUU 🐐', toss: { kind: 'juggle', faces: ['⚽'], size: 36 } })],
   [/kebab|tacos|sushi/i, () => ({ id: 'faim', msg: 'Bonne idée, ça c’est un vrai motif 🤤' })],
   [/flemme/i, () => ({ id: 'flemme', msg: 'Toi aussi ? On est pareils 😴' })],
   // PLK : son nom et ses titres
   [/\bplk\b/i, (nick) => ({ id: 'plk', msg: `PLK dans les enceintes : ${nick} vient de couper toutes ses notifs.`, show: { title: 'PLK', sub: 'Lumières éteintes. Téléphones en l’air.' } })],
-  [/petrouchka/i, () => ({ id: 'petrouchka', msg: 'Petrouchka : même les créneaux se mettent à danser 🪆', rain: '🪆', trick: 'dance' })],
-  [/\bpilote\b/i, () => ({ id: 'pilote', msg: 'Pilote, avec Hamza à la radio. Mode GP activé 🏎️', rain: '🎧', gp: true })],
-  [/\benna\b|grand gar[cç]on|chambre 140|\b2069\b|\bt[ée]n[ée]breux\b/i, () => ({ id: 'disque', msg: 'Tu connais la discographie. Cette demande passe disque d’or 💿', rain: '💿' })],
+  [/petrouchka/i, () => ({ id: 'petrouchka', msg: 'Petrouchka : même les créneaux se mettent à danser 🪆', trick: 'dance', toss: { kind: 'split', faces: ['🪆'], n: 3, size: 36 } })],
+  [/\bpilote\b/i, () => ({ id: 'pilote', msg: 'Pilote, avec Hamza à la radio. Mode GP activé 🏎️', gp: true })],
+  [/\benna\b|grand gar[cç]on|chambre 140|\b2069\b|\bt[ée]n[ée]breux\b/i, () => ({ id: 'disque', msg: 'Tu connais la discographie. Cette demande passe disque d’or 💿' })],
   // Ceux qui jouent un tour à la page (TRICKS)
   [/rocket ?league|what a save/i, () => ({ id: 'save', msg: 'What a save! What a save! What a save! 🚗', trick: 'chat' })],
   [/titanic|iceberg/i, () => ({ id: 'naufrage', msg: 'Cette page est insubmersible. C’est ce qu’ils disaient aussi 🧊', trick: 'sink' })],
   [/\bthanos\b/i, () => ({ id: 'poussiere', msg: 'La moitié de la page est partie. L’autre moitié fait semblant de rien 🫰', trick: 'dust' })],
-  [/\btonneaux?\b/i, () => ({ id: 'tonneau', msg: 'Tonneau validé. Vérifie que rien n’est tombé de tes poches 🛩️', trick: 'spin' })],
+  [/\btonneaux?\b/i, () => ({ id: 'tonneau', msg: 'Tonneau validé. Vérifie que rien n’est tombé de tes poches 🛩️', trick: 'spin', toss: { kind: 'pile', faces: ['🔑', '🪙', '📱', '🪙', '🧾'], n: 11, size: 18 }, after: 900 })],
   // Ceux qui prennent tout l'écran (SCENES)
   [/\bl[ée]gos?\b/i, () => ({ id: 'lego', msg: 'Attention à pas marcher sur une brique 🧱' })],
   [/genshin/i, (nick) => ({ id: 'voeu', msg: `Un vœu est parti. ${nick} décline toute responsabilité sur le tirage 🌠` })],
@@ -231,16 +237,21 @@ export const wordEgg = (text: string, nick: string): Egg | null =>
   EGGS.map(([re, egg]) => ({ at: text.search(re), egg })).filter((x) => x.at >= 0).sort((a, b) => b.at - a.at)[0]?.egg(nick) ?? null
 
 /** Mots qui ouvrent une scène plein écran (`src/pages/dispo/`) */
-export const SCENES = ['lego', 'voeu', 'penalty', 'brume', 'captcha', 'generique', 'file', 'clutch', 'serpent', 'sauvage'] as const
-export type SceneId = (typeof SCENES)[number]
+export const SCENES = ['lego', 'voeu', 'penalty', 'brume', 'captcha', 'generique', 'file', 'clutch', 'serpent', 'sauvage', 'vroum', 'faim', 'flemme', 'disque'] as const
+/** Scènes ouvertes autrement qu'avec un mot : un choix du formulaire (un bouton la propose), un geste, la dernière case du bandeau */
+export const PLAYS = ['marathon', 'chambre', 'miroir', 'anniv', 'indecis', 'bout'] as const
+export type SceneId = (typeof SCENES)[number] | (typeof PLAYS)[number]
+/** Bouton qui ouvre la scène, à côté de la remarque sur ce choix */
+export const OFFERS = { marathon: 'Signer le contrat', chambre: 'Prendre la clé', miroir: 'Passer de l’autre côté', anniv: 'Souffler les bougies' } as const
 
 /** Rendez-vous d'1 h 40 pile (« HH:MM ») : 140, comme la chambre */
 export const room140 = (start: string, end: string): string | null =>
   minutes(end) - minutes(start) === 100 ? '1 h 40 pile. Chambre 140, voilà ta clé 🔑' : null
 
 /** Heure miroir (« 11:11 »). Pas minuit pile : c'est le début d'un créneau, tout le monde tomberait dessus */
+export const mirrorTime = (start: string, end: string) => [start, end].find((x) => /^(\d\d):\1$/.test(x) && x !== '00:00')
 export function mirror(start: string, end: string): string | null {
-  const t = [start, end].find((x) => /^(\d\d):\1$/.test(x) && x !== '00:00')
+  const t = mirrorTime(start, end)
   return t ? `${t.slice(0, 2)} h ${t.slice(3)} : heure miroir. Quelqu’un pense à toi, sûrement ton banquier 🕚` : null
 }
 

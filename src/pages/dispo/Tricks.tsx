@@ -1,19 +1,16 @@
 // Les tours que la page joue toute seule : l'eau du naufrage, la poussière du claquement, le chat de Rocket League.
-// Posés par-dessus, ils ne prennent jamais le doigt : on peut continuer à écrire dessous.
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+// Posés par-dessus, ils ne prennent pas le doigt (sauf le bouton du chat) : on peut continuer à écrire dessous.
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { TRICKS } from '../../fun'
 import { chatter } from '../../games'
-import { calm, screenCanvas } from './takeover'
+import { calm, roomVars, screenCanvas, type Hidden } from './takeover'
 
-/** Pixels de l'écran cachés en haut et en bas (clavier ouvert) */
-export interface Hidden { top: number; up: number }
-const room = (h: Hidden) => ({ '--top': `${h.top}px`, '--up': `${h.up}px` }) as CSSProperties
 
 const WAVE = `M0 14${Array.from({ length: 12 }, (_, i) => `q20 ${i % 2 ? 14 : -14} 40 0`).join('')}V400H0Z`
 /** L'iceberg passe, la page penche et coule, l'eau monte (`.dispo.sink` pour la page) */
 export function Sea({ hidden }: { hidden: Hidden }) {
   return (
-    <div className="sea" aria-hidden="true" style={room(hidden)}>
+    <div className="sea" aria-hidden="true" style={roomVars(hidden)}>
       <svg className="iceberg" viewBox="0 0 160 120"><path d="M8 78L34 40L52 50L78 8L104 34L118 28L152 78Z" /><path className="shade" d="M78 8L104 34L96 78H66L84 44Z" /><path className="shade" d="M118 28L152 78H124Z" /><path className="under" d="M8 78H152L128 112H40Z" /></svg>
       <svg className="wave back" viewBox="0 0 480 400" preserveAspectRatio="none"><path d={WAVE} /></svg>
       <svg className="wave" viewBox="0 0 480 400" preserveAspectRatio="none"><path d={WAVE} /></svg>
@@ -22,15 +19,21 @@ export function Sea({ hidden }: { hidden: Hidden }) {
   )
 }
 
-/** « What a save! », de plus en plus vite, jusqu'à la coupure du chat */
+/** Répondre plus de fois que ça coupe le chat tout de suite, comme dans le jeu */
+const SPAM = 6
+/** « What a save! », de plus en plus vite, jusqu'à la coupure du chat ; un bouton pour répondre pareil */
 export function Chat({ nick, name, hidden }: { nick: string; name: string; hidden: Hidden }) {
   const [lines] = useState(() => chatter(nick, name))
+  const [said, setSaid] = useState<typeof lines>([])
   const [n, setN] = useState(0)
-  useEffect(() => { const all = lines.map((l, i) => setTimeout(() => setN(i + 1), l.at)); return () => all.forEach(clearTimeout) }, [lines])
+  const mine = useRef(0)
+  useEffect(() => { const all = lines.map((l, i) => setTimeout(() => { setN(i + 1); if (mine.current < SPAM) setSaid((s) => [...s, l]) }, l.at)); return () => all.forEach(clearTimeout) }, [lines])
+  const muted = n === lines.length || mine.current >= SPAM
+  const reply = () => { if (muted) return; mine.current++; setSaid((s) => [...s, { at: 0, me: true, who: name.trim() || 'Toi', text: 'What a save!' }]) }
   return (
-    <div className="banter" aria-hidden="true" style={room(hidden)}>
-      <ul>{lines.slice(0, n).map((l, i) => <li key={i} className={l.me ? 'me' : ''}><b>{l.who}</b> {l.text}</li>)}</ul>
-      {n === lines.length && <p>Chat désactivé pendant 3 secondes.</p>}
+    <div className="banter" style={roomVars(hidden)}>
+      <ul aria-hidden="true">{said.map((l, i) => <li key={i} className={l.me ? 'me' : ''}><b>{l.who}</b> {l.text}</li>)}</ul>
+      {muted ? <p>Chat désactivé pendant 3 secondes.</p> : <button type="button" onPointerDown={(e) => { e.preventDefault(); reply() }} onClick={(e) => { if (e.detail === 0) reply() }}>What a save!</button>}
     </div>
   )
 }

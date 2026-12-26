@@ -30,7 +30,7 @@ function foil(w: number, h: number, dpr: number, text: string) {
 }
 
 export function Pass({ children, under, onTap, onGame, onPull, onScratch }: {
-  children: ReactNode; under: ReactNode; onTap: () => void; onGame: () => void; onPull: (broken: boolean) => void; onScratch: () => void
+  children: ReactNode; under: ReactNode; /** En-tête touché, et où ; rend la force du coup */ onTap: (x: number, y: number) => number; onGame: () => void; onPull: (broken: boolean) => void; onScratch: () => void
 }) {
   const rig = useRef<HTMLDivElement>(null)
   const card = useRef<HTMLDivElement>(null)
@@ -55,6 +55,13 @@ export function Pass({ children, under, onTap, onGame, onPull, onScratch }: {
       s.raf = requestAnimationFrame(step)
     }
     s.raf = requestAnimationFrame(step)
+  }
+  /** Un coup sur l'en-tête : le pass encaisse, un peu plus à chaque fois */
+  const jolt = (e: React.MouseEvent) => {
+    const k = onTap(e.clientX, e.clientY)
+    cancelAnimationFrame(s.raf)
+    s.va += (e.clientX < innerWidth / 2 ? 1 : -1) * k * 1.7; s.vy += k * 44
+    swing()
   }
   const fall = () => {
     const el = card.current!
@@ -138,9 +145,10 @@ export function Pass({ children, under, onTap, onGame, onPull, onScratch }: {
   }
 
   // --- Trait rouge : appui long ---
-  const release = () => clearTimeout(timers.current.hold)
+  const release = () => clearTimeout(timers.current.hold), laid = useRef({ x: 0, y: 0 })
   const kerb = {
-    onPointerDown: (e: PointerEvent) => { e.stopPropagation(); release(); timers.current.hold = window.setTimeout(onGame, HOLD) },
+    onPointerDown: (e: PointerEvent) => { e.stopPropagation(); release(); laid.current = { x: e.clientX, y: e.clientY }; timers.current.hold = window.setTimeout(onGame, HOLD) },
+    onPointerMove: (e: PointerEvent) => { if (Math.hypot(e.clientX - laid.current.x, e.clientY - laid.current.y) > 16) release() }, // le doigt s'en va : il gratte, ou il tire la page
     onPointerUp: release, onPointerCancel: release, onPointerLeave: release,
     onClick: (e: React.MouseEvent) => { e.stopPropagation(); if (e.detail === 0) onGame() }, // clavier et lecteur d'écran
     onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
@@ -152,7 +160,7 @@ export function Pass({ children, under, onTap, onGame, onPull, onScratch }: {
     <div className="rig" ref={rig}>
       <div className="strap" aria-hidden="true" {...strap} />
       <div className="grand" ref={card}>
-        <section className="pass" onClick={onTap} {...scratch}>
+        <section className="pass" onClick={jolt} {...scratch}>
           <button type="button" className="kerb" aria-label="Jouer au départ arrêté" {...kerb} />
           <div className="pass-in">{children}</div>
           <canvas className="ink" ref={canvas} aria-hidden="true" />

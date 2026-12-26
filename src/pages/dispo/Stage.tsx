@@ -1,7 +1,8 @@
 // Salle de concert (mode VIP, mot « PLK ») : projecteurs, foule de dos, téléphones levés.
 // Les projecteurs cherchent la scène une fois, puis s'arrêtent : rien ne bouge au repos.
-import type { CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import type { Show } from '../../fun'
+import { roomVars, type Hidden } from './takeover'
 
 const W = 360, H = 104
 
@@ -37,8 +38,8 @@ const [BACK, FRONT] = crowd()
 /** Projecteurs : où ils sont accrochés (% de la largeur), où ils finissent (degrés), couleur */
 const BEAMS = [[8, -24, 0], [29, 13, 1], [50, 0, 0], [71, -13, 1], [92, 24, 0]] as const
 
-const Phones = ({ list, r }: { list: Phone[]; r: number }) => list.map((p, k) => (
-  <g key={k} className="phone" transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.tilt.toFixed(0)})`}>
+const Phones = ({ list, r }: { list: Phone[]; r: number }) => list.map((p) => (
+  <g key={p.x} className="phone" transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.tilt.toFixed(0)})`}>
     <circle r={r * 2.6} /><rect x={-r * 0.42} y={-r * 0.75} width={r * 0.84} height={r * 1.5} rx={r * 0.2} />
   </g>
 ))
@@ -46,8 +47,11 @@ const Phones = ({ list, r }: { list: Phone[]; r: number }) => list.map((p, k) =>
 /** D'où partent les cris (% de la largeur, hauteur en px, penché de) : jamais deux fois le même coin de suite */
 const CHANTS = [[24, 36, -6], [74, 42, 5], [44, 48, 3], [78, 32, -4], [24, 44, 6], [60, 38, -3]] as const
 
-/** `chant` : ce que le public scande en levant ses téléphones ; `loop` : il ne s'arrête pas tout seul */
-export function Stage({ chant, loop }: { chant?: string; loop?: boolean }) {
+/** Tous les téléphones de la salle, repérés par leur place : ceux déjà levés, puis ceux qu'il reste à allumer */
+const LIT = [BACK, FRONT].flatMap((c) => c.phones), DARK = [BACK, FRONT].flatMap((c) => c.more)
+
+/** `chant` : ce que le public scande en levant ses téléphones ; `loop` : il ne s'arrête pas tout seul ; `raised` : ceux qu'un doigt a allumés */
+export function Stage({ chant, loop, raised }: { chant?: string; loop?: boolean; raised?: ReadonlySet<Phone> }) {
   return (
     <div className={`stage${chant ? ' chant' : ''}${loop ? ' loop' : ''}`} aria-hidden="true">
       {BEAMS.map(([x, r, red], i) => <i key={x} className={red ? 'beam red' : 'beam'} style={{ left: `${x}%`, '--r': `${r}deg`, '--from': `${(i % 2 ? -1 : 1) * 46}deg`, animationDelay: `${i * 90}ms` } as CSSProperties} />)}
@@ -58,6 +62,7 @@ export function Stage({ chant, loop }: { chant?: string; loop?: boolean }) {
             <path className="arms" d={c.arms} strokeWidth={c.r * 0.85} />
             <path d={c.bodies} />
             <Phones list={c.phones} r={c.r} />
+            {raised && !chant && <g className="raised"><Phones list={c.more.filter((p) => raised.has(p))} r={c.r} /></g>}
             {chant && <g className="more"><path className="arms" d={c.up} strokeWidth={c.r * 0.85} /><Phones list={c.more} r={c.r} /></g>}
           </g>
         ))}
@@ -70,11 +75,35 @@ export function Stage({ chant, loop }: { chant?: string; loop?: boolean }) {
 /** Un nom en tête d'affiche : la taille suit la longueur du nom */
 export const headline = (text: string) => ({ '--n': Math.max(3, text.length) }) as CSSProperties
 
-/** Extinction des lumières : tout l'écran devient la salle, trois secondes. Ne prend ni le doigt ni le clavier. */
-export function LightsOut({ show, hidden }: { show: Show; /** Pixels de l'écran cachés en haut et en bas (clavier ouvert) */ hidden: { top: number; up: number } }) {
+const SHORT = 3100, LONG = 12000, AFTER = 2600 // ms : sans y toucher, au plus, après le dernier doigt
+
+/** Extinction des lumières : tout l'écran devient la salle. Un doigt promené allume les téléphones ; tous allumés, le public chante. */
+export function LightsOut({ show, hidden, onEnd }: { show: Show; hidden: Hidden; onEnd: () => void }) {
+  const [raised, setRaised] = useState<ReadonlySet<Phone>>(new Set())
+  const [bye, setBye] = useState(false)
+  const box = useRef<HTMLDivElement>(null), down = useRef(false), until = useRef(0), end = useRef(onEnd)
+  const full = raised.size === DARK.length
+  useEffect(() => { end.current = onEnd })
+  useEffect(() => {
+    const born = performance.now()
+    until.current = born + SHORT
+    const t = setInterval(() => { const now = performance.now(); if (!down.current && now > until.current || now > born + LONG) { clearInterval(t); setBye(true); setTimeout(() => end.current(), 300) } }, 80)
+    return () => clearInterval(t)
+  }, [])
+  const wave = (e: PointerEvent) => {
+    if (!down.current) return
+    until.current = performance.now() + AFTER
+    // Seule la largeur compte : on peut promener son doigt n'importe où, même clavier ouvert
+    const m = box.current?.querySelector('svg')?.getScreenCTM()
+    if (!m || full) return
+    const x = (e.clientX - m.e) / m.a, more = DARK.filter((p) => Math.abs(p.x - x) < 13 && !raised.has(p))
+    if (more.length) setRaised(new Set([...raised, ...more]))
+  }
+  const share = useMemo(() => (LIT.length + raised.size) / (LIT.length + DARK.length), [raised])
   return (
-    <div className="lights-out" role="status" style={{ '--top': `${hidden.top}px`, '--up': `${hidden.up}px` } as CSSProperties}>
-      <Stage />
+    <div className={`lights-out${full ? ' full' : ''}${bye ? ' bye' : ''}`} ref={box} role="status" style={{ ...roomVars(hidden), '--share': share.toFixed(2) } as CSSProperties}
+      onPointerDown={(e) => { e.stopPropagation(); down.current = true; wave(e) }} onPointerMove={wave} onPointerUp={() => { down.current = false }} onPointerCancel={() => { down.current = false }} onClick={(e) => e.stopPropagation()}>
+      <Stage raised={raised} chant={full ? show.title : undefined} />
       <p><b className="headline" style={headline(show.title)}>{show.title}</b><span>{show.sub}</span></p>
     </div>
   )

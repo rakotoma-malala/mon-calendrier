@@ -1,8 +1,11 @@
 // Règles et textes des scènes plein écran de la page partagée (dessins et gestes : `src/pages/dispo/`).
 // Tout est calculé ici, sans écran : le hasard se passe en paramètre (`rnd`), les tests rejouent chaque partie.
-import { pick, withLine } from './fun'
+import { pick, withLine, type SceneId } from './fun'
 
 type Rnd = () => number
+
+/** Un jeu ouvert puis refermé sans jouer ne compte pas comme trouvé */
+export const GAMES: ReadonlySet<SceneId> = new Set<SceneId>(['penalty', 'captcha', 'clutch', 'serpent', 'sauvage'])
 
 // --- Séance de tirs au but -------------------------------------------------------------------
 
@@ -232,3 +235,76 @@ export function wildTurn(w: Wild, act: WildAct, nick: string, rnd: Rnd = Math.ra
   else lines.push(`${nick} utilise ${pick(['« Vu à 14 h 02 »', '« On verra »', '« Je te redis »', '« J’ai pas vu l’heure »'], rnd)}. ${pick(['Tu perds patience.', 'Le doute s’installe.', 'Il ne se passe rien, comme d’habitude.'], rnd)}`)
   return { next: { lazy: Math.min(100, Math.max(4, Math.round(lazy))), caught: false }, lines }
 }
+
+// --- Recherché --------------------------------------------------------------------------------
+
+/** Étoiles restantes après `idle` ms sans toucher l'écran */
+export const HIDE = 900
+export const starsLeft = (idle: number) => Math.max(0, 5 - Math.floor(idle / HIDE))
+/** Trop de doigts sur l'écran, ou trop longtemps : ils t'ont */
+export const caught = (touches: number, ms: number) => touches >= 9 || ms > 18000
+
+// --- La radio de bord ---------------------------------------------------------------------------
+
+/** Ce que répond le stand, dans l'ordre, puis on recommence */
+export const radio = (nick: string): string[] => [
+  'Copié. On n’a rien compris, mais copié.',
+  `${nick} demande si c’est urgent. On a dit non.`,
+  'On passe au plan B. Personne ici ne connaît le plan B.',
+  'Hamza a repris le micro. Ça va être long.',
+  'Laisse-le tranquille, il sait ce qu’il fait. Enfin, on espère.',
+]
+
+// --- Le disque ----------------------------------------------------------------------------------
+
+/** Ventes selon les tours de platine : lent au début, puis tout le monde l'a */
+export const sold = (turns: number) => Math.round(turns * turns * 350)
+export const AWARDS = [
+  { at: 50_000, id: 'or', name: 'Disque d’or', line: 'Tu connais la discographie. Et maintenant, elle te connaît.' },
+  { at: 100_000, id: 'platine', name: 'Disque de platine', line: 'Ta voisine l’a acheté. Deux fois.' },
+  { at: 500_000, id: 'diamant', name: 'Disque de diamant', line: 'Il ne reste plus personne à qui le vendre.' },
+] as const
+export const award = (sales: number) => AWARDS.findLast((a) => sales >= a.at)
+
+// --- La ligne droite ----------------------------------------------------------------------------
+
+export const TOP_SPEED = 372
+/** Vitesse (km/h) après `dt` secondes, pied dessus ou pied levé */
+export const drive = (v: number, gas: boolean, dt: number) =>
+  gas ? Math.min(TOP_SPEED, v + (96 * (1 - (v / 420) ** 2) + 6) * dt) : Math.max(0, v - (60 + v * 0.35) * dt)
+export const gear = (v: number) => (v < 3 ? 'N' : `${Math.min(8, 1 + Math.floor(v / 43))}`)
+export const driveVerdict = (v: number) =>
+  v >= TOP_SPEED ? 'Et tu arriveras quand même en retard.' : v > 300 ? 'Le radar a cru à un avion.' : v > 180 ? 'Correct. Pour une voie d’insertion.' : v > 60 ? 'Il y a un tracteur derrière qui s’impatiente.' : 'Tu as calé ?'
+
+// --- La roue de l'indécision --------------------------------------------------------------------
+
+export const PLANS = 'ABCDEF'
+/** Part sous la flèche (en haut) quand la roue de `n` parts a tourné de `angle` degrés */
+export const slice = (angle: number, n: number) => Math.floor(((((-angle % 360) + 360) % 360) / 360) * n) % n
+
+// --- La boule de cristal --------------------------------------------------------------------------
+
+/** Ce qu'on voit, et ce que ça veut dire */
+export const fortunes = (nick: string): [seen: string, text: string][] => [
+  ['🛋️', `Je vois ${nick}… sur un canapé. C’est flou. Non, c’est net.`],
+  ['🐌', 'Je vois un « j’arrive ». Je ne vois personne arriver.'],
+  ['👀', 'Je vois un message lu, à 23 h 41. Je vois la réponse, trois jours plus tard.'],
+  ['💨', 'Je vois un créneau libre. Je vois quelqu’un d’autre le prendre.'],
+  ['🥙', 'Je vois un kebab. C’est peut-être juste moi qui ai faim.'],
+  ['⏰', `Je vois ${nick}, à l’heure. Pardon, la boule était sale.`],
+]
+
+// --- Le repas ---------------------------------------------------------------------------------------
+
+/** Ce qui est servi, selon le mot tapé en dernier */
+export const dish = (text: string) => ({ sushi: '🍣', tacos: '🌮', kebab: '🥙' })[(text.toLowerCase().match(/kebab|tacos|sushi/g)?.at(-1) ?? 'kebab') as 'sushi' | 'tacos' | 'kebab']
+export const biteLine = (left: number) => (left > 0.72 ? 'Croque dedans.' : left > 0.45 ? 'Encore.' : left > 0.2 ? 'La sauce coule. Dépêche-toi.' : 'Une dernière bouchée.')
+
+// --- Le contrat --------------------------------------------------------------------------------------
+
+export const contract = (nick: string, name: string) => ({
+  who: `Entre ${nick}, qui n’a rien demandé, et ${name.trim() || 'toi'}, qui a réservé la journée.`,
+  clauses: ['Durée du travail : jusqu’à ce que l’un des deux s’endorme.', 'Pauses : non.', 'Rémunération : un kebab, à partager.', 'Tenue exigée : confortable.'],
+})
+/** Une vraie signature a un peu de longueur (px) */
+export const SIGNED = 260

@@ -49,9 +49,9 @@ describe('chaleur', () => {
 
 describe('easter eggs saison 2', () => {
   it('mots magiques', () => {
-    expect(wordEgg("Sam, je t'aime", 'Mololo')?.rain).toBe('💖')
+    expect(wordEgg("Sam, je t'aime", 'Mololo')?.toss?.kind).toBe('rise')
     expect(wordEgg('vroum vroum', 'Mololo')?.gp).toBe(true)
-    expect(wordEgg('SIUUUU', 'Mololo')?.rain).toBe('⚽')
+    expect(wordEgg('SIUUUU', 'Mololo')?.toss?.faces).toEqual(['⚽'])
     expect(wordEgg('Sam', 'Mololo')).toBeNull()
   })
   it('moments', () => {

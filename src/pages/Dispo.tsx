@@ -13,7 +13,7 @@ import { headline, Stage } from './dispo/Stage'
 import { Var } from './dispo/Var'
 import { habit, liveMatch, nb } from '../fun'
 import { badge, dateEgg, greeting, raceNote, type FollowedEvent, type Mood } from '../fun'
-import { ACTIVITIES, activityMotif, DEFAULT_NICK, pick, STATUS_FUN, tease, VIP_GREET, VIP_STATUS } from '../fun'
+import { ACTIVITIES, activityMotif, DEFAULT_NICK, OFFERS, pick, STATUS_FUN, tease, VIP_GREET, VIP_STATUS } from '../fun'
 
 // Page publique ouverte par le lien partagé : occupé / peut-être / libre, et demande de rendez-vous.
 // Aucune donnée de Paddock ici : seulement les créneaux publiés (sans texte).
@@ -151,9 +151,9 @@ export default function Dispo({ id }: { id: string }) {
 
   const blocks = vip ? vipBlocks(slots, sel) : dayBlocks(slots, sel), w = workLikeSpan(slots, sel), selRace = raceNote(sports, sel, nick)
   const slot = (x: (typeof blocks)[number]) => 'taken' in x ? (
-    <button type="button" key={x.h} className="busy" aria-disabled="true" aria-label={`${x.title} ${legend.busy}`} onClick={() => fun.insist(`${sel}${x.h}`)}><b>{x.title}</b><small>{legend.busy}</small></button>
+    <button type="button" key={x.h} className="busy" aria-disabled="true" aria-label={`${x.title} ${legend.busy}`} onClick={(ev) => fun.insist(`${sel}${x.h}`, ev.currentTarget)}><b>{x.title}</b><small>{legend.busy}</small></button>
   ) : (
-    <button type="button" key={x.h} className={`${x.k}${picked && date === sel && start === x.start ? ' on' : ''}`} onClick={() => { fun.hesitate(`${sel}${x.start}`); if (x.k === 'busy') fun.insist(`${sel}${x.h}`); choose(sel, x.start, x.end) }}>
+    <button type="button" key={x.h} className={`${x.k}${picked && date === sel && start === x.start ? ' on' : ''}`} onClick={(ev) => { const take = () => choose(sel, x.start, x.end); fun.hesitate(`${sel}${x.start}`, `${fmtDay.format(keyToDate(sel))}, ${x.title}`, take); if (x.k === 'busy') fun.insist(`${sel}${x.h}`, ev.currentTarget); take() }}>
       <b>{x.title}</b><span>{x.label}</span><small>{legend[x.k]}</small>
     </button>
   )
@@ -184,7 +184,7 @@ export default function Dispo({ id }: { id: string }) {
       {other && <input maxLength={80} enterKeyHint="next" autoCapitalize="sentences" value={motif} onChange={(ev) => setMotif(ev.target.value)} placeholder="Dis-moi tout" autoFocus />}
       <textarea rows={1} maxLength={500} value={message} onChange={(ev) => setMessage(ev.target.value)} placeholder="Un petit mot ? (facultatif)" />
       {race && <small className="muted">{race}</small>}
-      {fun.pit || (tip && <small className="tease">{tip}</small>)}
+      {fun.pit || (tip && <small className="tease">{tip}{fun.offer && <button type="button" className="link" onClick={() => fun.open(fun.offer!)}>{OFFERS[fun.offer]}</button>}</small>)}
       {/* L'erreur se lit juste au-dessus du bouton qu'on vient de toucher */}
       {fail && <p className="wrong" role="alert">{fail}</p>}
       <button className="go" disabled={sending || !valid || blocked}>{fun.trick === 'quake' ? 'Demande refusée ❌' : fun.om ? 'Mais non, je rigole. Envoyer 😌' : editing ? '✏️ Enregistrer la modification' : line(lines.send)}</button>
@@ -247,6 +247,7 @@ export default function Dispo({ id }: { id: string }) {
               </button>
             )
           })}
+          <button type="button" className="beyond" aria-label="La suite du calendrier" onClick={() => fun.open('bout')}><b aria-hidden="true">🔮</b></button>
         </div>
         <h2 className="dispo-dayname">{fmtDay.format(keyToDate(sel))}</h2>
         {selRace && <p className="dispo-info">{selRace}</p>}
@@ -265,7 +266,7 @@ export default function Dispo({ id }: { id: string }) {
   return (
     <>
       <Sky scene={{ kind: 'ciel', veil: .1, horizon: .3 }} night={!!vip} />
-      <main className={`dispo${gp ? ' gp' : ''}${fun.trick ? ` ${fun.trick}` : ''}${vip ? ' vip' : ''}${fun.lean === undefined ? '' : ' lean'}`} style={{ '--lean': fun.lean ?? 0, '--mid': fun.mid && `${fun.mid}px` } as CSSProperties} {...fun.pageTouch}>
+      <main className={`dispo${gp ? ' gp' : ''}${fun.trick ? ` ${fun.trick}` : ''}${vip ? ' vip' : ''}${fun.mirrored ? ' mirrored' : ''}${fun.lean === undefined ? '' : ' lean'}`} style={{ '--lean': fun.lean ?? 0, '--mid': fun.mid && `${fun.mid}px` } as CSSProperties} {...fun.pageTouch}>
         <Pass {...fun.pass} under={under}>
           {vip && <Stage {...fun.crowd} />}
           {vip && <button type="button" className="crowd" aria-label="Faire chanter le public" onClick={(ev) => { ev.stopPropagation(); fun.chant() }} />}
