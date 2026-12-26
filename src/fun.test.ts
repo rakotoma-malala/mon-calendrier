@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aim, dive, goalsVerdict, makeWish, PITY, SCENES, shoot, SHOTS, withGoals, withWish, nameHash, room140, vipFirst, vipName, ACTIVITIES, activityMotif, konamiStep, KONAMI_LENGTH, requestHeadline, swipe, tease, type Move, raceNote, badge, dateEgg, newAnswers, wordEgg, timeEgg, liveMatch, habit, rollMask, UNICORN, comeback, fanEgg, fmtReaction, marathon, secretCount, SECRET_IDS, SECRET_TOTAL, SECRETS, startVerdict, withReaction } from './fun'
+import { fullMoon, lampTime, mirror, politeEgg, TRICKS, typed, nameHash, room140, vipFirst, vipName, ACTIVITIES, activityMotif, konamiStep, KONAMI_LENGTH, requestHeadline, swipe, tease, type Move, raceNote, badge, dateEgg, newAnswers, wordEgg, timeEggs, liveMatch, habit, rollMask, UNICORN, comeback, fanEgg, fmtReaction, marathon, secretCount, SECRET_IDS, SECRET_TOTAL, SECRETS, startVerdict, withReaction } from './fun'
 
 describe('page partagée fun', () => {
   it('code tactile : la bonne séquence gagne, une erreur repart de zéro', () => {
@@ -55,9 +55,12 @@ describe('easter eggs saison 2', () => {
     expect(wordEgg('Sam', 'Mololo')).toBeNull()
   })
   it('moments', () => {
-    expect(timeEgg(new Date('2026-12-16T00:00:30'))?.msg).toMatch(/Minuit/)
-    expect(timeEgg(new Date('2026-11-13T12:00'))?.msg).toMatch(/hantée/)
-    expect(timeEgg(new Date('2026-12-16T12:00'))).toBeNull()
+    const ids = (t: string) => timeEggs(new Date(t)).map((e) => e.id)
+    expect(ids('2026-12-16T00:00:30')).toEqual(['minuit'])
+    expect(ids('2026-11-13T12:00')).toEqual(['vendredi13'])
+    expect(ids('2026-12-16T12:00')).toEqual([])
+    expect(ids('2027-01-01T00:00:30')).toEqual(['annee', 'minuit'])
+    expect(timeEggs(new Date('2027-01-01T15:00'))[0].msg).toMatch(/2027/)
   })
   it('match en direct', () => {
     const ev = [{ section: 'foot', title: 'PSG – OM', start: '2026-12-16T20:00:00' }]
@@ -125,11 +128,12 @@ describe('easter eggs saison 3', () => {
   it('carnet : les rares ne comptent pas, chaque secret à trouver a un indice', () => {
     expect(secretCount(['feux', 'licorne'])).toBe(1)
     expect(SECRET_IDS.filter((id) => !SECRETS[id].rare && !SECRETS[id].hint)).toEqual([])
-    expect(SECRET_TOTAL).toBe(32)
+    expect(SECRET_TOTAL).toBe(50)
+    expect(SECRET_IDS.filter((id) => SECRETS[id].rare)).toHaveLength(15)
   })
   it('PLK : son nom éteint les lumières, un titre a son propre effet, le dernier tapé l’emporte', () => {
     expect(wordEgg('on écoute PLK ?', 'Mololo')?.show?.title).toBe('PLK')
-    expect(wordEgg('Petrouchka', 'Mololo')?.dance).toBe(true)
+    expect(wordEgg('Petrouchka', 'Mololo')?.trick).toBe('dance')
     expect(wordEgg('petrouchka de plk', 'Mololo')?.id).toBe('plk')
     expect(wordEgg('plk petrouchka', 'Mololo')?.id).toBe('petrouchka')
     expect(wordEgg('Pilote', 'Mololo')?.gp).toBe(true)
@@ -151,46 +155,37 @@ describe('easter eggs saison 3', () => {
   })
 })
 
-describe('scènes plein écran', () => {
-  it('les mots, au pluriel et avec accent ; jamais un mot qui leur ressemble', () => {
-    const id = (t: string) => wordEgg(t, 'Mololo')?.id
-    expect(['on monte un Lego ?', 'des légos', 'Genshin ce soir', 'un pénalty', 'penalties', 'ton parfum'].map(id)).toEqual(['lego', 'lego', 'voeu', 'penalty', 'penalty', 'brume'])
-    expect(['Legolas', 'allegro', 'une pénalité', 'un nez'].map(id)).toEqual([undefined, undefined, undefined, undefined])
+describe('easter eggs saison 4', () => {
+  const id = (t: string) => wordEgg(t, 'Mololo')?.id
+  it('les mots, et ceux qui leur ressemblent', () => {
+    expect(['on regarde un film ?', 'je suis pas un robot', 'des sneakers', 'une game de valo', 'Valorant', 'rocket league', 'un pokémon', 'snake', 'Titanic', 'thanos', 'un tonneau'].map(id))
+      .toEqual(['generique', 'captcha', 'file', 'clutch', 'clutch', 'save', 'sauvage', 'serpent', 'naufrage', 'poussiere', 'tonneau'])
+    expect(['filmer', 'robotique', 'Valon', 'valoriser', 'tonne', 'snakebite'].map(id)).toEqual(Array(6).fill(undefined))
   })
-  it('plusieurs mots magiques : le dernier tapé l’emporte, dans les deux sens', () => {
-    expect(wordEgg('vroum, puis un lego', 'Mololo')?.id).toBe('lego')
-    expect(wordEgg('un lego, puis vroum', 'Mololo')?.id).toBe('vroum')
+  it('politesse : comptée en plus du mot magique, sans lui prendre sa place', () => {
+    expect(['stp', 'S’il te plaît', "s'il vous plait", 'svp'].every((t) => politeEgg(t))).toBe(true)
+    expect(politeEgg('il te plaît ce film ?')).toBeNull()
+    expect(id('un lego stp')).toBe('lego')
   })
-  it('les lignes ajoutées au petit mot ne déclenchent rien et se remplacent chacune la leur', () => {
-    const lots = [0.01, 0.1, 0.9].flatMap((r) => Array.from({ length: 40 }, () => makeWish(0, 'Mololo', () => r)))
-    for (const w of lots) expect([w.lot, wordEgg(withWish(withGoals('', 5), w), 'Mololo'), fanEgg(w.lot)]).toEqual([w.lot, null, null])
-    const a = withGoals(withReaction('Salut', 196), 3)
-    expect(a).toBe('Salut\n🚦 Mon départ : 0,196 s\n🥅 Mes tirs au but : 3 sur 5')
-    expect(withGoals(a, 5)).toBe('Salut\n🚦 Mon départ : 0,196 s\n🥅 Mes tirs au but : 5 sur 5')
-    expect(withGoals('x'.repeat(500), 2)).toHaveLength(500)
-    expect(SCENES.every((id) => SECRETS[id].word)).toBe(true)
+  it('heure miroir : début ou fin, jamais minuit pile', () => {
+    expect(mirror('11:11', '13:00')).toMatch(/^11 h 11/)
+    expect(mirror('20:00', '22:22')).toMatch(/^22 h 22/)
+    expect([mirror('00:00', '04:00'), mirror('12:21', '13:31'), mirror('', '')]).toEqual([null, null, null])
   })
-  it('tir : le ballon suit le doigt, la vitesse le lève ; un geste vers le bas ne tire pas', () => {
-    expect(aim(0, 200, 200, 2)).toMatchObject({ x: 0 })
-    expect(aim(-60, 200, 200, 2)!.x).toBeCloseTo(-0.6)
-    expect(aim(0, 200, 100, 2)!.y).toBeGreaterThan(aim(0, 200, 300, 2)!.y)
-    expect(aim(0, 300, 40, 2)!.y).toBeGreaterThan(1)
-    expect(aim(80, -50, 200, 2)).toBeNull()
+  it('pleine lune : la bonne nuit, pas en plein jour ni une semaine après', () => {
+    // Pleines lunes connues : 7 octobre 2025, 24 décembre 2026, 22 janvier 2027
+    expect(['2025-10-06T23:00', '2026-12-23T23:00', '2027-01-22T20:00'].map((t) => fullMoon(new Date(t)))).toEqual([true, true, true])
+    expect(['2026-12-24T13:00', '2026-12-31T23:00', '2027-01-07T23:00'].map((t) => fullMoon(new Date(t)))).toEqual([false, false, false])
   })
-  it('gardien : arrête de son côté, jamais la lucarne ; dehors et poteau ne sont pas des buts', () => {
-    expect(shoot({ x: -0.5, y: 0.4 }, -1)).toBe('saved')
-    expect(shoot({ x: -0.5, y: 0.4 }, 1)).toBe('goal')
-    expect(shoot({ x: 0.9, y: 0.9 }, 1)).toBe('goal')
-    expect(shoot({ x: 0, y: 0.4 }, 0)).toBe('saved')
-    expect(shoot({ x: 0, y: 0.4 }, 1)).toBe('goal')
-    expect(shoot({ x: 1, y: 0.4 }, 0)).toBe('post')
-    expect(shoot({ x: 0, y: 1.4 }, 1)).toBe('out')
-    expect([dive({ x: 0.7, y: 0 }, () => 0.1), dive({ x: 0.7, y: 0 }, () => 0.5), dive(undefined, () => 0.99)]).toEqual([1, 0, 1])
-    expect(Array.from({ length: SHOTS + 1 }, (_, n) => !!goalsVerdict(n)).every(Boolean)).toBe(true)
+  it('lampe torche : de 2 h à 5 h', () => {
+    expect([1, 2, 4, 5].map((h) => lampTime(new Date(2026, 11, 16, h, 30)))).toEqual([false, true, true, false])
   })
-  it('vœu : trois raretés, et un 5 étoiles garanti au 40e', () => {
-    expect([0.01, 0.1, 0.9].map((r) => makeWish(0, 'Mololo', () => r).stars)).toEqual([5, 4, 3])
-    expect(makeWish(PITY - 2, 'Mololo', () => 0.9).stars).toBe(3)
-    expect(makeWish(PITY - 1, 'Mololo', () => 0.9).stars).toBe(5)
+  it('les tours joués par la page se terminent tous', () => {
+    expect(Object.values(TRICKS).every((ms) => ms > 1000 && ms < 8000)).toBe(true)
+  })
+  it('ce que la personne a écrit, sans les lignes des jeux', () => {
+    expect(typed('un film\n🚦 Mon départ : 0,243 s\nce soir')).toBe('un film\nce soir')
+    expect(typed('🌠 Mon vœu : ★★★★ le droit de choisir le film')).toBe('')
+    expect(typed('Mon vœu : un film')).toBe('Mon vœu : un film')
   })
 })

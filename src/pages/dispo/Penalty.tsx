@@ -1,6 +1,7 @@
 // « Penalty » : cinq tirs. On glisse du ballon vers le but ; la direction vise, la vitesse lève le ballon.
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
-import { aim, dive, goalsVerdict, pick, shoot, SHOT_LINES, SHOTS, type Shot, type ShotResult, type Side } from '../../fun'
+import { pick } from '../../fun'
+import { aim, dive, goalsVerdict, shoot, SHOT_LINES, SHOTS, type Shot, type ShotResult, type Side } from '../../games'
 import { useTakeover } from './takeover'
 
 // Repères du dessin : but de 260 de large, ballon au point de penalty

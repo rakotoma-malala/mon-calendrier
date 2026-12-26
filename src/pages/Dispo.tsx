@@ -53,7 +53,7 @@ export default function Dispo({ id }: { id: string }) {
     fetch(`${import.meta.env.BASE_URL}data/sports.json`).then((r) => r.json()).then((d: { events: FollowedEvent[] }) => setSports(d.events)).catch(() => {})
   }, [])
   const [visits] = useState(memory.visit)
-  const fun = useDispoFun({ name, message, nick, date, start, end, away, memory, setMessage })
+  const fun = useDispoFun({ name, message, motif, when: date && `${fmtDay.format(keyToDate(date))}, ${start.replace(':', ' h ').replace(' h 00', ' h')}`, nick, date, start, end, away, memory, setMessage })
   const { gp, party, flash, vip, lines } = fun
   const [t] = useState(() => ({ seed: Math.random() }))
   const line = <T,>(l: readonly T[]) => l[Math.floor(t.seed * l.length)]
@@ -145,7 +145,7 @@ export default function Dispo({ id }: { id: string }) {
           <div className="acts">
             {ACTIVITIES.map((a) => {
               const m = activityMotif(a), on = !other && motif === m
-              return <button type="button" key={a.label} className={`act${on ? ' on' : ''}`} aria-pressed={on} onClick={() => { setOther(false); setMotif(motif === m ? '' : m) }}><span aria-hidden="true">{a.emoji}</span>{a.label}</button>
+              return <button type="button" key={a.label} className={`act${on ? ' on' : ''}`} aria-pressed={on} onClick={() => { fun.tryOut(a.label); setOther(false); setMotif(motif === m ? '' : m) }}><span aria-hidden="true">{a.emoji}</span>{a.label}</button>
             })}
             <button type="button" className={`act${other ? ' on' : ''}`} aria-pressed={other} onClick={() => { setOther(!other); setMotif('') }}><span aria-hidden="true">✏️</span>Autre</button>
           </div>
@@ -153,14 +153,14 @@ export default function Dispo({ id }: { id: string }) {
           <textarea maxLength={500} value={message} onChange={(ev) => setMessage(ev.target.value)} placeholder="Un petit mot ? (facultatif)" />
           {race && <small className="muted">{race}</small>}
           {fun.pit || (tip && <small className="tease">{tip}</small>)}
-          <button className="go" disabled={sending || !valid || blocked || !name.trim()}>{fun.quake ? 'Demande refusée ❌' : fun.om ? 'Mais non, je rigole. Envoyer 😌' : editing ? '✏️ Enregistrer la modification' : line(lines.send)}</button>
+          <button className="go" disabled={sending || !valid || blocked || !name.trim()}>{fun.trick === 'quake' ? 'Demande refusée ❌' : fun.om ? 'Mais non, je rigole. Envoyer 😌' : editing ? '✏️ Enregistrer la modification' : line(lines.send)}</button>
         </form>
   )
   return (
     <>
-    <main className={`dispo${gp ? ' gp' : ''}${fun.quake ? ' quake' : ''}${fun.dance ? ' dance' : ''}${vip ? ' vip' : ''}${fun.lean === undefined ? '' : ' lean'}`} style={{ '--lean': fun.lean ?? 0 } as React.CSSProperties} {...fun.pageTouch}>
+    <main className={`dispo${gp ? ' gp' : ''}${fun.trick ? ` ${fun.trick}` : ''}${vip ? ' vip' : ''}${fun.lean === undefined ? '' : ' lean'}`} style={{ '--lean': fun.lean ?? 0, '--mid': fun.mid && `${fun.mid}px` } as React.CSSProperties} {...fun.pageTouch}>
       <Pass {...fun.pass}>
-          {vip && <Stage chant={fun.cheer ? vip : undefined} />}
+          {vip && <Stage {...fun.crowd} />}
           {vip && <button type="button" className="crowd" aria-label="Faire chanter le public" onClick={(ev) => { ev.stopPropagation(); fun.chant() }} />}
           {fun.mascot(baseMood)}
           {vip ? <h1><span className="headline" style={headline(vip)}>{vip}</span><small>en tête d’affiche chez {nick}</small></h1>
@@ -172,7 +172,7 @@ export default function Dispo({ id }: { id: string }) {
       {answer && <p className="card answer">{answer}</p>}
       {topEgg && <p className="card">{topEgg}</p>}
       {todayRace && sel !== today && <p className="dispo-info">Aujourd’hui · {todayRace}</p>}
-      <div className="dispo-strip">
+      <div className="dispo-strip" onScroll={fun.strip}>
         {days.map((k) => {
           const d = keyToDate(k)
           const n = blockHours(openBlocks(slots, k))

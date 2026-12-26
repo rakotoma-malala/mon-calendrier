@@ -185,13 +185,16 @@ export function newAnswers(mine: { id: string; status: string }[], seen: Record<
 
 // --- Easter eggs, saison 2 ------------------------------------------------------------------
 
-type Egg = { id: SecretId; msg: string; rain?: string; gp?: boolean; dance?: boolean; show?: Show }
+type Egg = { id: SecretId; msg: string; rain?: string; gp?: boolean; trick?: Trick; show?: Show }
+/** Tours joués par la page elle-même, et leur durée (ms ; aussi dans `src/index.css`) */
+export const TRICKS = { quake: 2400, dance: 3400, spin: 1500, sink: 6400, dust: 4800, chat: 7600 } as const
+export type Trick = keyof typeof TRICKS
 /** Extinction des lumières plein écran : un nom en grand, une ligne dessous (`src/pages/dispo/Stage.tsx`) */
 export interface Show { title: string; sub: string }
 /** Mots magiques tapés par la personne. Majuscules indifférentes, sauf « OM » : quelqu'un qui tape « Omar » ne déclenche rien */
 const EGGS: [RegExp, (nick: string) => Egg][] = [
-  [/\bmarseille\b/i, () => ({ id: 'om', msg: 'Ce mot fait trembler la page. Littéralement.' })],
-  [/\bOM\b/, () => ({ id: 'om', msg: 'Ce mot fait trembler la page. Littéralement.' })],
+  [/\bmarseille\b/i, () => ({ id: 'om', msg: 'Ce mot fait trembler la page. Littéralement.', trick: 'quake' })],
+  [/\bOM\b/, () => ({ id: 'om', msg: 'Ce mot fait trembler la page. Littéralement.', trick: 'quake' })],
   [/\bbox,? ?box\b/i, () => ({ id: 'boxbox', msg: 'Box, box !' })],
   [/\bgta(\b|\d|v)/i, (nick) => ({ id: 'gta', msg: `Niveau de recherche ⭐⭐⭐⭐⭐ ${nick} se planque à Vice City, réponse dès que ça se calme.`, rain: '🌴' })],
   [/je t'?aime|jtm|je t’aime/i, (nick) => ({ id: 'amour', msg: `${nick} rougit 😳`, rain: '💖' })],
@@ -201,34 +204,63 @@ const EGGS: [RegExp, (nick: string) => Egg][] = [
   [/flemme/i, () => ({ id: 'flemme', msg: 'Toi aussi ? On est pareils 😴' })],
   // PLK : son nom et ses titres
   [/\bplk\b/i, (nick) => ({ id: 'plk', msg: `PLK dans les enceintes : ${nick} vient de couper toutes ses notifs.`, show: { title: 'PLK', sub: 'Lumières éteintes. Téléphones en l’air.' } })],
-  [/petrouchka/i, () => ({ id: 'petrouchka', msg: 'Petrouchka : même les créneaux se mettent à danser 🪆', rain: '🪆', dance: true })],
+  [/petrouchka/i, () => ({ id: 'petrouchka', msg: 'Petrouchka : même les créneaux se mettent à danser 🪆', rain: '🪆', trick: 'dance' })],
   [/\bpilote\b/i, () => ({ id: 'pilote', msg: 'Pilote, avec Hamza à la radio. Mode GP activé 🏎️', rain: '🎧', gp: true })],
   [/\benna\b|grand gar[cç]on|chambre 140|\b2069\b|\bt[ée]n[ée]breux\b/i, () => ({ id: 'disque', msg: 'Tu connais la discographie. Cette demande passe disque d’or 💿', rain: '💿' })],
+  // Ceux qui jouent un tour à la page (TRICKS)
+  [/rocket ?league|what a save/i, () => ({ id: 'save', msg: 'What a save! What a save! What a save! 🚗', trick: 'chat' })],
+  [/titanic|iceberg/i, () => ({ id: 'naufrage', msg: 'Cette page est insubmersible. C’est ce qu’ils disaient aussi 🧊', trick: 'sink' })],
+  [/\bthanos\b/i, () => ({ id: 'poussiere', msg: 'La moitié de la page est partie. L’autre moitié fait semblant de rien 🫰', trick: 'dust' })],
+  [/\btonneaux?\b/i, () => ({ id: 'tonneau', msg: 'Tonneau validé. Vérifie que rien n’est tombé de tes poches 🛩️', trick: 'spin' })],
   // Ceux qui prennent tout l'écran (SCENES)
   [/\bl[ée]gos?\b/i, () => ({ id: 'lego', msg: 'Attention à pas marcher sur une brique 🧱' })],
   [/genshin/i, (nick) => ({ id: 'voeu', msg: `Un vœu est parti. ${nick} décline toute responsabilité sur le tirage 🌠` })],
   [/\bp[ée]nalt(y|ys|ies)\b/i, () => ({ id: 'penalty', msg: 'Tout le stade retient son souffle ⚽' })],
   [/parfum|perfume/i, () => ({ id: 'brume', msg: 'Ça sent la bonne idée 🌸' })],
+  [/\brobots?\b|captcha/i, () => ({ id: 'captcha', msg: 'Il va falloir prouver que tu existes 🤖' })],
+  [/\bfilms?\b/i, (nick) => ({ id: 'generique', msg: `Silence, ${nick} tourne 🎬` })],
+  [/\bsneakers?\b|\bsnkrs\b/i, () => ({ id: 'file', msg: 'La file d’attente est ouverte. C’est bien la seule chose qui l’est 👟' })],
+  [/\bvalo(rant)?\b|\bclutch\b/i, () => ({ id: 'clutch', msg: 'Tous tes mates sont au sol. À toi 🎯' })],
+  [/\bsnake\b|\bnokia\b/i, () => ({ id: 'serpent', msg: 'Une époque où la batterie tenait une semaine 🐍' })],
+  [/pok[ée]mon|pikachu/i, () => ({ id: 'sauvage', msg: 'Les hautes herbes ont bougé 🐾' })],
 ]
+/** La politesse : trouvée même quand un autre mot fait son effet */
+export const politeEgg = (text: string): string | null => /s['’ ]?il (te|vous) pla[iî]t|\bstp\b|\bsvp\b/i.test(text) ? 'Enfin quelqu’un de bien élevé. C’est noté dans ton dossier 🪄' : null
 /** Le dernier mot tapé l'emporte : « Petrouchka de PLK » fait donc les deux au fil de la frappe */
 export const wordEgg = (text: string, nick: string): Egg | null =>
   EGGS.map(([re, egg]) => ({ at: text.search(re), egg })).filter((x) => x.at >= 0).sort((a, b) => b.at - a.at)[0]?.egg(nick) ?? null
 
 /** Mots qui ouvrent une scène plein écran (`src/pages/dispo/`) */
-export const SCENES = ['lego', 'voeu', 'penalty', 'brume'] as const
+export const SCENES = ['lego', 'voeu', 'penalty', 'brume', 'captcha', 'generique', 'file', 'clutch', 'serpent', 'sauvage'] as const
 export type SceneId = (typeof SCENES)[number]
 
 /** Rendez-vous d'1 h 40 pile (« HH:MM ») : 140, comme la chambre */
 export const room140 = (start: string, end: string): string | null =>
   minutes(end) - minutes(start) === 100 ? '1 h 40 pile. Chambre 140, voilà ta clé 🔑' : null
 
-/** Moments spéciaux à l'ouverture */
-export function timeEgg(now: Date): { id: SecretId; msg: string } | null {
-  const h = now.getHours(), m = now.getMinutes()
-  if (h === 0 && m === 0) return { id: 'minuit', msg: 'Minuit pile, fais un vœu ✨' }
-  if ((h === 4 || h === 16) && m === 20) return { id: 'quatre20', msg: '4h20… on ne juge pas 🌿' }
-  if (now.getDate() === 13 && now.getDay() === 5) return { id: 'vendredi13', msg: 'Vendredi 13… cette page est peut-être hantée 👻' }
-  return null
+/** Heure miroir (« 11:11 »). Pas minuit pile : c'est le début d'un créneau, tout le monde tomberait dessus */
+export function mirror(start: string, end: string): string | null {
+  const t = [start, end].find((x) => /^(\d\d):\1$/.test(x) && x !== '00:00')
+  return t ? `${t.slice(0, 2)} h ${t.slice(3)} : heure miroir. Quelqu’un pense à toi, sûrement ton banquier 🕚` : null
+}
+
+/** Nuit de pleine lune (de 18 h à 7 h), à une demi-journée près : lunaison moyenne depuis une nouvelle lune connue */
+export function fullMoon(now: Date): boolean {
+  const MONTH = 29.530588853, age = ((now.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5) % MONTH, h = now.getHours()
+  return (h >= 18 || h < 7) && Math.abs(age - MONTH / 2) < 0.75
+}
+/** Au cœur de la nuit, la page est éteinte : on l'éclaire au doigt */
+export const lampTime = (now: Date) => now.getHours() >= 2 && now.getHours() < 5
+
+/** Moments spéciaux à l'ouverture, le plus rare d'abord */
+export function timeEggs(now: Date): { id: SecretId; msg: string }[] {
+  const h = now.getHours(), m = now.getMinutes(), out: { id: SecretId; msg: string }[] = []
+  if (now.getMonth() === 0 && now.getDate() === 1) out.push({ id: 'annee', msg: `Bonne année ${now.getFullYear()} ! Résolution numéro 1 : répondre plus vite. Résolution numéro 2 : oublier la 1 🎆` })
+  if (h === 0 && m === 0) out.push({ id: 'minuit', msg: 'Minuit pile, fais un vœu ✨' })
+  if ((h === 4 || h === 16) && m === 20) out.push({ id: 'quatre20', msg: '4h20… on ne juge pas 🌿' })
+  if (now.getDate() === 13 && now.getDay() === 5) out.push({ id: 'vendredi13', msg: 'Vendredi 13… cette page est peut-être hantée 👻' })
+  if (fullMoon(now)) out.push({ id: 'lune', msg: 'Pleine lune ce soir. Ne caresse pas la mascotte 🐺' })
+  return out
 }
 
 /** Match du PSG en cours (de l'heure de début à +2 h) */
@@ -255,7 +287,10 @@ export const rollMask = (i: number, rnd = Math.random) => (rnd() < 0.02 ? UNICOR
 export type SecretId = 'feux' | 'gratter' | 'cordon' | 'taps' | 'masque' | 'chute' | 'sieste' | 'haut' | 'konami' | 'insiste' | 'indecis' | 'marathon'
   | 'moi' | 'fan' | 'vroum' | 'boxbox' | 'om' | 'gta' | 'siu' | 'amour' | 'faim' | 'flemme' | 'plk' | 'petrouchka' | 'pilote' | 'disque' | 'chambre'
   | 'lego' | 'voeu' | 'penalty' | 'brume' | 'penche'
+  | 'captcha' | 'generique' | 'file' | 'save' | 'clutch' | 'serpent' | 'sauvage' | 'naufrage' | 'poussiere' | 'tonneau' | 'poli'
+  | 'chatouille' | 'fond' | 'absent' | 'sombre' | 'tout' | 'miroir' | 'bout'
   | 'licorne' | 'tampon' | 'revenant' | 'minuit' | 'quatre20' | 'vendredi13' | 'anniv' | 'vip' | 'cinq' | 'var' | 'foule'
+  | 'lampe' | 'rappel' | 'lune' | 'annee'
 interface Secret { emoji: string; name: string; hint: string; word?: boolean; rare?: boolean }
 
 /**
@@ -295,6 +330,24 @@ export const SECRETS: Record<SecretId, Secret> = {
   penalty: { emoji: '🥅', name: 'La séance', hint: 'Onze mètres, un ballon, et une seule personne en face.', word: true },
   brume: { emoji: '🌫️', name: 'Le pschitt', hint: 'Trois notes sans musique : une de tête, une de cœur, une de fond.', word: true },
   penche: { emoji: '🙃', name: 'La page penchée', hint: 'Elle ne tient droit que si toi aussi.' },
+  captcha: { emoji: '🤖', name: 'La preuve d’humanité', hint: 'Il sait tout faire, sauf prouver qu’il n’en est pas un.', word: true },
+  generique: { emoji: '🎬', name: 'Le générique', hint: 'Deux heures dans le noir, et personne ne lit les noms à la fin.', word: true },
+  file: { emoji: '👟', name: 'Le drop', hint: 'On dort devant la boutique, et on repart avec une boîte en carton. Ou sans.', word: true },
+  save: { emoji: '🚗', name: 'What a save!', hint: 'Pour ce foot-là, pas besoin de jambes. Il faut un moteur.', word: true },
+  clutch: { emoji: '🎯', name: 'Le clutch', hint: 'Tes mates sont au sol, et maintenant ils regardent ton écran.', word: true },
+  serpent: { emoji: '🐍', name: 'Le serpent', hint: 'Plus il mange, plus il risque de se mordre.', word: true },
+  sauvage: { emoji: '🐾', name: 'La rencontre sauvage', hint: 'Dans les hautes herbes, personne ne marche tranquille.', word: true },
+  naufrage: { emoji: '🚢', name: 'Le naufrage', hint: 'Il y avait de la place pour deux sur cette porte.', word: true },
+  poussiere: { emoji: '🫰', name: 'Le claquement', hint: 'Six pierres, deux doigts, et il en manque la moitié.', word: true },
+  tonneau: { emoji: '🛩️', name: 'La vrille', hint: 'Les avions le font dans le ciel, les vignerons le gardent à la cave.', word: true },
+  poli: { emoji: '🪄', name: 'Le mot magique', hint: 'Le seul que tes parents t’ont vraiment appris.', word: true },
+  chatouille: { emoji: '🤣', name: 'Les chatouilles', hint: 'Comme une lampe à génie, sauf que celui-là rigole.' },
+  fond: { emoji: '🦴', name: 'Les fouilles', hint: 'Quand tu touches le fond, continue.' },
+  absent: { emoji: '🚪', name: 'Les retrouvailles', hint: 'Fais comme si tu ne l’aimais plus. Puis viens voir s’il a tenu.' },
+  sombre: { emoji: '💡', name: 'L’interrupteur', hint: 'Il n’est pas sur la page. Et pourtant, elle change de tête.' },
+  tout: { emoji: '🛒', name: 'Touche-à-tout', hint: 'Quand tout te tente, ne choisis pas.' },
+  miroir: { emoji: '🕚', name: 'L’heure miroir', hint: 'La même chose, de chaque côté des deux points.' },
+  bout: { emoji: '🗓️', name: 'La dernière case', hint: 'Même le futur a une fin. Va voir où il s’arrête.' },
   licorne: { emoji: '🦄', name: 'La licorne', hint: '', rare: true },
   tampon: { emoji: '🎫', name: 'Le billet composté', hint: '', rare: true },
   revenant: { emoji: '👻', name: 'Le revenant', hint: '', rare: true },
@@ -306,6 +359,10 @@ export const SECRETS: Record<SecretId, Secret> = {
   cinq: { emoji: '🌟', name: 'Cinq étoiles', hint: '', rare: true },
   var: { emoji: '📺', name: 'L’assistance vidéo', hint: '', rare: true },
   foule: { emoji: '🙌', name: 'Le public', hint: '', rare: true },
+  lampe: { emoji: '🔦', name: 'La lampe torche', hint: '', rare: true },
+  rappel: { emoji: '📣', name: 'Le rappel', hint: '', rare: true },
+  lune: { emoji: '🐺', name: 'La pleine lune', hint: '', rare: true },
+  annee: { emoji: '🎆', name: 'Le feu d’artifice', hint: '', rare: true },
 }
 export const SECRET_IDS = Object.keys(SECRETS) as SecretId[]
 export const SECRET_TOTAL = SECRET_IDS.filter((id) => !SECRETS[id].rare).length
@@ -325,15 +382,17 @@ export function startVerdict(ms: number | null): string {
   return 'Le peloton est déjà au virage 3.'
 }
 
-/** Ligne de jeu dans le petit mot : une seule par jeu (remplacée si elle y est déjà), dans la limite de longueur */
-function withLine(message: string, mark: string, text: string, max: number): string {
-  const line = `${mark} : ${text}`
-  const rest = message.split('\n').filter((l) => !l.startsWith(`${mark} : `)).join('\n')
+/** Lignes que les jeux ajoutent au petit mot : ce qui les ouvre */
+const MARKS = { depart: '🚦 Mon départ', buts: '🥅 Mes tirs au but', voeu: '🌠 Mon vœu', clutch: '🎯 Mon clutch', serpent: '🐍 Mon serpent' } as const
+/** Une seule ligne par jeu (remplacée si elle y est déjà), dans la limite de longueur */
+export function withLine(message: string, game: keyof typeof MARKS, text: string, max = 500): string {
+  const mark = `${MARKS[game]} : `, line = mark + text
+  const rest = message.split('\n').filter((l) => !l.startsWith(mark)).join('\n')
   return `${rest.slice(0, max - line.length - 1)}${rest ? '\n' : ''}${line}`
 }
-export const withReaction = (message: string, ms: number, max = 500) => withLine(message, '🚦 Mon départ', fmtReaction(ms), max)
-export const withGoals = (message: string, goals: number, max = 500) => withLine(message, '🥅 Mes tirs au but', `${goals} sur ${SHOTS}`, max)
-export const withWish = (message: string, w: Wish, max = 500) => withLine(message, '🌠 Mon vœu', `${'★'.repeat(w.stars)} ${w.lot}`, max)
+export const withReaction = (message: string, ms: number, max?: number) => withLine(message, 'depart', fmtReaction(ms), max)
+/** Ce que la personne a vraiment écrit, sans les lignes des jeux : seul ce texte-là déclenche des secrets */
+export const typed = (message: string) => message.split('\n').filter((l) => !Object.values(MARKS).some((m) => l.startsWith(`${m} : `))).join('\n')
 
 /** Record lu dans un petit mot (ms), null s'il n'y en a pas */
 export function readReaction(message = ''): number | null {
@@ -399,62 +458,3 @@ export const VIP_STATUS: typeof STATUS_FUN = {
 /** Demandes reçues : la liste VIP passe vraiment devant (l'ordre du reste ne bouge pas) */
 export const vipFirst = <T extends { name: string }>(rows: readonly T[], list?: readonly number[]): T[] =>
   [...rows].sort((a, b) => +!!vipName(b.name, list) - +!!vipName(a.name, list))
-
-// --- Séance de tirs au but -------------------------------------------------------------------
-
-export const SHOTS = 5
-/** Où part le ballon : x de -1 (poteau gauche) à 1 (poteau droit), y de 0 (pelouse) à 1 (barre) */
-export interface Shot { x: number; y: number }
-/** Côté où plonge le gardien (-1 gauche, 0 au milieu, 1 droite), vu du tireur */
-export type Side = -1 | 0 | 1
-export type ShotResult = 'goal' | 'saved' | 'post' | 'out'
-
-/**
- * Le ballon part où pointe le doigt ; la vitesse du geste donne la hauteur.
- * `reach` = distance du ballon au but, en demi-largeurs de but. Null si le geste ne monte pas.
- */
-export function aim(dx: number, up: number, ms: number, reach: number): Shot | null {
-  if (up < 24) return null
-  return { x: (dx / up) * reach, y: Math.max(0.06, Math.hypot(dx, up) / Math.max(ms, 30) / 3.2) }
-}
-/** Le gardien retient ton dernier tir, une fois sur deux environ */
-export const dive = (last?: Shot, rnd: () => number = Math.random): Side =>
-  last && rnd() < 0.45 ? (Math.abs(last.x) < 0.3 ? 0 : last.x < 0 ? -1 : 1) : ([-1, 0, 1] as const)[Math.floor(rnd() * 3)]
-/** Les lucarnes et le ras du poteau restent hors de portée du gardien */
-export function shoot({ x, y }: Shot, side: Side): ShotResult {
-  const far = Math.max(Math.abs(x), y)
-  if (far > 1.06) return 'out'
-  if (far > 0.96) return 'post'
-  if (side === 0) return Math.abs(x) < 0.3 ? 'saved' : 'goal'
-  const d = x * side
-  return d > 0.12 && d < 0.82 && y < 0.8 ? 'saved' : 'goal'
-}
-export const SHOT_LINES: Record<ShotResult, string[]> = {
-  goal: ['Au fond.', 'Prise à contre-pied.', 'Imparable.', 'Le filet a tremblé.'],
-  saved: ['Arrêté. Il avait lu dans tes yeux.', 'Les gants ont parlé.', 'Trop gentil, ce tir.'],
-  post: ['Poteau. Ça ne compte pas, mais c’était beau.', 'Le montant dit non.'],
-  out: ['En tribune. Quelqu’un repart avec un ballon.', 'Il est parti voir la Lune.'],
-}
-export const goalsVerdict = (goals: number) => [
-  'Le gardien n’a même pas sali son maillot.', 'Un but. On va dire que le terrain était gras.', 'Deux. On garde ça entre nous.',
-  'Trois. Solide, sans plus.', 'Quatre. Le sélectionneur a noté ton nom.', 'Cinq sur cinq. Le gardien demande son transfert.',
-][goals]
-
-// --- Le vœu ----------------------------------------------------------------------------------
-
-export interface Wish { stars: 3 | 4 | 5; lot: string }
-/** Un 5 étoiles sur 40 vœux, garanti au 40e */
-export const PITY = 40
-const LOTS: Record<Wish['stars'], (nick: string) => string[]> = {
-  3: () => ['un café tiède', 'un « on verra » officiel', 'un parapluie en carton', 'une chaussette, la gauche', 'un ticket de caisse illisible', 'une place debout', 'un stylo qui ne marche plus'],
-  4: () => ['le droit de choisir le film', 'la dernière part, sans débat', 'la place côté fenêtre', 'dix minutes de retard pardonnées', 'le chargeur, le bon'],
-  5: (nick) => [`${nick}, à l’heure`, `une réponse de ${nick} dans la minute`],
-}
-/** `since` = vœux déjà faits depuis le dernier 5 étoiles */
-export function makeWish(since: number, nick: string, rnd: () => number = Math.random): Wish {
-  const r = rnd()
-  const stars = since + 1 >= PITY || r < 1 / PITY ? 5 : r < 0.2 ? 4 : 3
-  return { stars, lot: pick(LOTS[stars](nick)) }
-}
-export const wishVerdict = (stars: Wish['stars']) =>
-  ({ 3: 'Classique.', 4: 'Pas mal. Garde-le précieusement.', 5: 'Personne ne va te croire. Fais une capture.' })[stars]

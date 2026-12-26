@@ -46,10 +46,10 @@ const Phones = ({ list, r }: { list: Phone[]; r: number }) => list.map((p, k) =>
 /** D'où partent les cris (% de la largeur, hauteur en px, penché de) : jamais deux fois le même coin de suite */
 const CHANTS = [[24, 36, -6], [74, 42, 5], [44, 48, 3], [78, 32, -4], [24, 44, 6], [60, 38, -3]] as const
 
-/** `chant` : ce que le public scande en levant ses téléphones */
-export function Stage({ chant }: { chant?: string }) {
+/** `chant` : ce que le public scande en levant ses téléphones ; `loop` : il ne s'arrête pas tout seul */
+export function Stage({ chant, loop }: { chant?: string; loop?: boolean }) {
   return (
-    <div className={`stage${chant ? ' chant' : ''}`} aria-hidden="true">
+    <div className={`stage${chant ? ' chant' : ''}${loop ? ' loop' : ''}`} aria-hidden="true">
       {BEAMS.map(([x, r, red], i) => <i key={x} className={red ? 'beam red' : 'beam'} style={{ left: `${x}%`, '--r': `${r}deg`, '--from': `${(i % 2 ? -1 : 1) * 46}deg`, animationDelay: `${i * 90}ms` } as CSSProperties} />)}
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice">
         <defs><radialGradient id="torche"><stop offset="0" stopColor="#fff" stopOpacity=".75" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient></defs>

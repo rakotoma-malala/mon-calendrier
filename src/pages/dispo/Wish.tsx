@@ -1,6 +1,6 @@
 // « Genshin » : une étoile filante traverse la nuit, sa couleur annonce la rareté, puis le lot apparaît.
 import { useState } from 'react'
-import { wishVerdict, type Wish as Draw } from '../../fun'
+import { wishVerdict, type Wish as Draw } from '../../games'
 import { useTakeover } from './takeover'
 
 export function Wish({ draw, left, onAgain, onAdd, onClose }: {
