@@ -8,9 +8,10 @@ import { visitorMemory } from '../visitorMemory'
 import { Hunt } from './dispo/Hunt'
 import { Lights } from './dispo/Lights'
 import { Pass } from './dispo/Pass'
+import { headline, Stage } from './dispo/Stage'
 import { habit, liveMatch, nb } from '../fun'
 import { badge, dateEgg, greeting, raceNote, type FollowedEvent, type Mood } from '../fun'
-import { ACTIVITIES, activityMotif, DEFAULT_NICK, LINES, pick, STATUS_FUN, tease } from '../fun'
+import { ACTIVITIES, activityMotif, DEFAULT_NICK, pick, STATUS_FUN, tease, VIP_GREET, VIP_STATUS } from '../fun'
 
 // Page publique ouverte par le lien partagé : occupé / peut-être / libre, et demande de rendez-vous.
 // Aucune donnée de Paddock ici : seulement les créneaux publiés (sans texte).
@@ -23,6 +24,7 @@ const hm = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute:
 
 const LEGEND: Record<string, string> = { free: 'libre', maybe: 'peut-être', busy: 'occupé', pending: 'déjà demandé' }
 const LEGEND_GP: Record<string, string> = { free: 'piste libre', maybe: 'drapeau jaune', busy: 'au stand', pending: 'en qualif' }
+const LEGEND_VIP: Record<string, string> = { free: 'pour toi', maybe: 'peut-être', busy: 'complet', pending: 'déjà demandé' }
 
 export default function Dispo({ id }: { id: string }) {
   const formRef = useRef<HTMLFormElement>(null)
@@ -51,7 +53,7 @@ export default function Dispo({ id }: { id: string }) {
   }, [])
   const [visits] = useState(memory.visit)
   const fun = useDispoFun({ name, message, nick, date, start, end, away, memory, setMessage })
-  const { gp, party, flash } = fun
+  const { gp, party, flash, vip, lines } = fun
   const [t] = useState(() => ({ seed: Math.random() }))
   const line = <T,>(l: readonly T[]) => l[Math.floor(t.seed * l.length)]
   useEffect(() => {
@@ -67,11 +69,11 @@ export default function Dispo({ id }: { id: string }) {
     <main className="dispo-wait">
       <Lights out />
       <h1>{value === null ? 'Drapeau à damier' : 'Problème au stand'}</h1>
-      <p className="muted">{value === null ? line(LINES.dead) : `⚠️ ${error}`}</p>
+      <p className="muted">{value === null ? line(lines.dead) : `⚠️ ${error}`}</p>
       {value !== null && <button className="primary" onClick={() => void load()}>Réessayer</button>}
     </main>
   )
-  if (!value) return <main className="dispo-wait"><Lights /><p role="status">{line(LINES.loading)}</p></main>
+  if (!value) return <main className="dispo-wait"><Lights /><p role="status">{line(lines.loading)}</p></main>
 
   const { slots, note, updatedAt: updated, duel } = value
   const today = dayKey(new Date())
@@ -90,7 +92,7 @@ export default function Dispo({ id }: { id: string }) {
   const weekOf = (d: Date) => dayKey(mondayOf(d))
   const sameWeek = s ? mine.filter((r) => (r.status === 'pending' || r.status === 'accepted') && weekOf(new Date(r.start_at)) === weekOf(s)).length : 0
   const joke = date ? tease({ name, message, start: valid ? s! : undefined, sameWeek }) : null
-  const legend = gp ? LEGEND_GP : LEGEND
+  const legend = gp ? LEGEND_GP : vip ? LEGEND_VIP : LEGEND
   const egg = date ? dateEgg(date, name, nick) : null
   const lastReq = [...mine].sort((x, y) => x.start_at.localeCompare(y.start_at)).at(-1)?.start_at
   const habitNote = date && valid ? habit(lastReq, s!) : null
@@ -112,7 +114,7 @@ export default function Dispo({ id }: { id: string }) {
       const r = { motif: motif.trim(), message: message.trim(), start: s!.toISOString(), end: e!.toISOString() }
       if (editing) await backend.edit(id, memory.token(), editing, r)
       else await backend.request(id, memory.token(), { name: name.trim(), ...r })
-      setSent(editing ? `✏️ Demande modifiée : ${nick} va la (re)voir.` : pick(LINES.sent(nick)))
+      setSent(editing ? `✏️ Demande modifiée : ${nick} va la (re)voir.` : pick(lines.sent(nick)))
       setDate(undefined); setMotif(''); setMessage(''); setOther(false); setEditing(undefined); party('🎉'); flash('sent'); fun.sent()
       void load()
     } catch (err) {
@@ -124,17 +126,17 @@ export default function Dispo({ id }: { id: string }) {
 
   const formNode = (
         <form ref={formRef} className="card stack dispo-form" onSubmit={(ev) => (ev.preventDefault(), void send())}>
-          <h2>{editing ? '✏️ Modifier ta demande' : line(LINES.form(nick))}<small>{fmtDay.format(keyToDate(date ?? today))}</small></h2>
+          <h2>{editing ? '✏️ Modifier ta demande' : line(lines.form(nick))}<small>{fmtDay.format(keyToDate(date ?? today))}</small></h2>
           {editing && <small className="muted">Change le jour (bandeau du haut), les heures ou le motif. {mine.find((r) => r.id === editing)?.status === 'accepted' ? `Elle était acceptée : ${nick} devra la revalider.` : ''} <button type="button" className="link" onClick={() => { setEditing(undefined); setDate(undefined); setMotif(''); setMessage(''); setOther(false) }}>Annuler</button></small>}
           <div className="times">
             <input type="time" step={60} aria-label="Début" value={start} onChange={(ev) => setStart(ev.target.value)} />
             <span aria-hidden="true">→</span>
             <input type="time" step={60} aria-label="Fin" value={end} onChange={(ev) => setEnd(ev.target.value)} />
           </div>
-          {state === 'busy' && <small className="danger">{line(LINES.busy)}</small>}
-          {state === 'pending' && <small className="muted">{line(LINES.pending)}</small>}
-          {state === 'maybe' && <p className="dispo-maybe">{line(LINES.maybe)}</p>}
-          {!valid && <small className="muted">{LINES.invalid[0]}</small>}
+          {state === 'busy' && <small className="danger">{line(lines.busy)}</small>}
+          {state === 'pending' && <small className="muted">{line(lines.pending)}</small>}
+          {state === 'maybe' && <p className="dispo-maybe">{line(lines.maybe)}</p>}
+          {!valid && <small className="muted">{lines.invalid[0]}</small>}
           <label>C’est qui ? <input required maxLength={60} autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" value={name} onChange={(ev) => setName(ev.target.value)} placeholder="Ton prénom, ton blaze…" /></label>
           <span className="ask">On fait quoi ? <small className="muted">(facultatif)</small></span>
           <div className="acts">
@@ -148,18 +150,21 @@ export default function Dispo({ id }: { id: string }) {
           <textarea maxLength={500} value={message} onChange={(ev) => setMessage(ev.target.value)} placeholder="Un petit mot ? (facultatif)" />
           {race && <small className="muted">{race}</small>}
           {fun.pit || (tip && <small className="tease">{tip}</small>)}
-          <button className="go" disabled={sending || !valid || state === 'busy' || !name.trim()}>{fun.quake ? 'Demande refusée ❌' : fun.om ? 'Mais non, je rigole. Envoyer 😌' : editing ? '✏️ Enregistrer la modification' : line(LINES.send)}</button>
+          <button className="go" disabled={sending || !valid || state === 'busy' || !name.trim()}>{fun.quake ? 'Demande refusée ❌' : fun.om ? 'Mais non, je rigole. Envoyer 😌' : editing ? '✏️ Enregistrer la modification' : line(lines.send)}</button>
         </form>
   )
   return (
     <>
-    <main className={`dispo${gp ? ' gp' : ''}${fun.quake ? ' quake' : ''}`} {...fun.pageTouch}>
+    <main className={`dispo${gp ? ' gp' : ''}${fun.quake ? ' quake' : ''}${fun.dance ? ' dance' : ''}${vip ? ' vip' : ''}`} {...fun.pageTouch}>
       <Pass {...fun.pass}>
+          {vip && <Stage />}
           {fun.mascot(baseMood)}
-          <h1>{gp ? `🏁 Grille de départ de ${nick}` : line(LINES.title(nick))}</h1>
-          <p className="greet"><span>{greeting(new Date(), nick, name.trim(), accepted)}</span>{myBadge && <span className="badge">{myBadge}</span>}{visits >= 100 && <span className="badge">💯 Fan n°1</span>}{fun.complete && <span className="badge">🕵️ Grand commissaire</span>}</p>
+          {vip ? <h1><span className="headline" style={headline(vip)}>{vip}</span><small>en tête d’affiche chez {nick}</small></h1>
+            : <h1>{gp ? `🏁 Grille de départ de ${nick}` : line(lines.title(nick))}</h1>}
+          <p className="greet"><span>{vip ? line(VIP_GREET) : greeting(new Date(), nick, name.trim(), accepted)}</span>{myBadge && <span className="badge">{myBadge}</span>}{visits >= 100 && <span className="badge">💯 Fan n°1</span>}{fun.complete && <span className="badge">🕵️ Grand commissaire</span>}</p>
           {note && <p className="dispo-quote">« {nb(note)} »</p>}
       </Pass>
+      {vip && <p className="wristband" aria-hidden="true"><span>{'VIP · Accès total · '.repeat(6)}</span></p>}
       {answer && <p className="card answer">{answer}</p>}
       {topEgg && <p className="card">{topEgg}</p>}
       {todayRace && sel !== today && <p className="dispo-info">Aujourd’hui · {todayRace}</p>}
@@ -189,17 +194,17 @@ export default function Dispo({ id }: { id: string }) {
                 <b>{x.title}</b><span>{x.label}</span><small>{legend[x.k]}</small>
               </button>
             ))}</div>
-            {(() => { const w = workLikeSpan(slots, sel); return w && <p className="dispo-work">{line(LINES.atWork(nick, hourLabel(w[0]), hourLabel(w[1])))}</p> })()}
+            {(() => { const w = workLikeSpan(slots, sel); return w && <p className="dispo-work">{line(lines.atWork(nick, hourLabel(w[0]), hourLabel(w[1])))}</p> })()}
           </>
-        ) : <p className="dispo-empty">😴 {line(LINES.fullDay(nick))}</p>
+        ) : <p className="dispo-empty">😴 {line(lines.fullDay(nick))}</p>
       })()}
-      <p className="dispo-info">{line(LINES.intro)}{updated && ` Mis à jour le ${new Date(updated).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`}</p>
+      <p className="dispo-info">{line(lines.intro)}{updated && ` Mis à jour le ${new Date(updated).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`}</p>
       {date && formNode}
       {sent && <p className="sent" role="status">{sent}</p>}
 
       {mine.length > 0 && (
         <>
-          <h2 className="day">{line(LINES.mine)}</h2>
+          <h2 className="day">{line(lines.mine)}</h2>
           <ul className="tickets">
             {mine.map((r) => {
               const a = new Date(r.start_at), b = new Date(r.end_at)
@@ -210,7 +215,7 @@ export default function Dispo({ id }: { id: string }) {
                   <div className="ticket-in">
                     <strong>{r.motif || 'Rendez-vous'}</strong>
                     <span className="muted">{hm(a)} → {hm(b)}{r.moved && r.status === 'accepted' && ' · 🕒 horaire modifié'}</span>
-                    <span className={`st ${r.status}`}>{STATUS_FUN[r.status]}</span>
+                    <span className={`st ${r.status}`}>{(vip ? VIP_STATUS : STATUS_FUN)[r.status]}</span>
                     {open && <div className="ticket-acts">
                       <button className="link" onClick={() => {
                         setEditing(r.id); if (!name.trim()) setName(r.name); setMotif(r.motif); setMessage(r.message ?? ''); setOther(!!r.motif && !ACTIVITIES.some((x) => activityMotif(x) === r.motif))

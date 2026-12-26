@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ACTIVITIES, activityMotif, konamiStep, KONAMI_LENGTH, requestHeadline, swipe, tease, type Move, raceNote, badge, dateEgg, newAnswers, wordEgg, timeEgg, liveMatch, habit, rollMask, UNICORN, comeback, fanEgg, fmtReaction, marathon, secretCount, SECRET_IDS, SECRET_TOTAL, SECRETS, startVerdict, withReaction } from './fun'
+import { nameHash, room140, vipFirst, vipName, ACTIVITIES, activityMotif, konamiStep, KONAMI_LENGTH, requestHeadline, swipe, tease, type Move, raceNote, badge, dateEgg, newAnswers, wordEgg, timeEgg, liveMatch, habit, rollMask, UNICORN, comeback, fanEgg, fmtReaction, marathon, secretCount, SECRET_IDS, SECRET_TOTAL, SECRETS, startVerdict, withReaction } from './fun'
 
 describe('page partagée fun', () => {
   it('code tactile : la bonne séquence gagne, une erreur repart de zéro', () => {
@@ -125,6 +125,28 @@ describe('easter eggs saison 3', () => {
   it('carnet : les rares ne comptent pas, chaque secret à trouver a un indice', () => {
     expect(secretCount(['feux', 'licorne'])).toBe(1)
     expect(SECRET_IDS.filter((id) => !SECRETS[id].rare && !SECRETS[id].hint)).toEqual([])
-    expect(SECRET_TOTAL).toBe(22)
+    expect(SECRET_TOTAL).toBe(27)
+  })
+  it('PLK : son nom éteint les lumières, un titre a son propre effet, le dernier tapé l’emporte', () => {
+    expect(wordEgg('on écoute PLK ?', 'Mololo')?.show?.title).toBe('PLK')
+    expect(wordEgg('Petrouchka', 'Mololo')?.dance).toBe(true)
+    expect(wordEgg('petrouchka de plk', 'Mololo')?.id).toBe('plk')
+    expect(wordEgg('plk petrouchka', 'Mololo')?.id).toBe('petrouchka')
+    expect(wordEgg('Pilote', 'Mololo')?.gp).toBe(true)
+    expect(wordEgg('Grand garçon', 'Mololo')?.id).toBe('disque')
+    expect(wordEgg('je copilote, c’est mental', 'Mololo')).toBeNull()
+  })
+  it('chambre 140 : 1 h 40 pile, pas une minute de plus', () => {
+    expect(room140('12:00', '13:40')).toMatch(/140/)
+    expect(room140('12:00', '13:41')).toBeNull()
+    expect(room140('', '')).toBeNull()
+  })
+  it('VIP : le prénom suffit, quelles que soient les majuscules et les accents ; jamais un morceau de prénom', () => {
+    const list = [nameHash('zélie')]
+    expect(vipName(' zelie ', list)).toBe('zelie')
+    expect(vipName('C’est ZÉLIE B.', list)).toBe('ZÉLIE')
+    expect(vipName('Zélien', list)).toBeNull()
+    expect(vipName('', list)).toBeNull()
+    expect(vipFirst([{ name: 'Sam' }, { name: 'Léa' }, { name: 'Zélie' }], list).map((r) => r.name)).toEqual(['Zélie', 'Sam', 'Léa'])
   })
 })

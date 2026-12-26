@@ -65,7 +65,7 @@ export const LINES = {
   mine: ['Mes demandes', 'Mes tentatives', 'Le suivi de mes demandes'],
 }
 
-export const STATUS_FUN = {
+export const STATUS_FUN: Record<'pending' | 'accepted' | 'refused' | 'cancelled' | 'withdrawn', string> = {
   pending: '⏳ en délibération',
   accepted: '✅ validé, let’s go',
   refused: '😴 flemme (désolé)',
@@ -169,6 +169,8 @@ export function dateEgg(key: string | undefined, name: string, nick: string): st
   if (name.trim().toLowerCase() === nick.toLowerCase()) return 'Tu te prends pour qui ? 😂'
   const md = key?.slice(5)
   if (md === '04-26') return `🎂 C’est l’anniversaire de ${nick} ! Le cadeau est obligatoire.`
+  if (md === '04-15') return '15 avril : l’anniversaire de PLK. La playlist est déjà choisie 🎤'
+  if (md === '09-05') return 'Un 5 septembre, PLK remplissait le Stade de France. La barre est haute 🏟️'
   if (md === '12-25') return 'Le Père Noël a la priorité ce jour-là 🎅'
   if (md === '12-24') return 'Réveillon : prévois la bûche 🎄'
   if (md === '01-01') return 'Le 1er janvier ? Courage pour la gueule de bois 🥴'
@@ -183,8 +185,11 @@ export function newAnswers(mine: { id: string; status: string }[], seen: Record<
 
 // --- Easter eggs, saison 2 ------------------------------------------------------------------
 
-/** Mots magiques tapés par la personne : message, pluie éventuelle, mode GP */
-export function wordEgg(text: string, nick: string): { id: SecretId; msg: string; rain?: string; gp?: boolean } | null {
+type Egg = { id: SecretId; msg: string; rain?: string; gp?: boolean; dance?: boolean; show?: Show }
+/** Extinction des lumières plein écran : un nom en grand, une ligne dessous (`src/pages/dispo/Stage.tsx`) */
+export interface Show { title: string; sub: string }
+/** Mots magiques tapés par la personne : message, et l'effet éventuel (pluie, mode GP, créneaux qui dansent, lumières éteintes) */
+export function wordEgg(text: string, nick: string): Egg | null {
   const t = text.toLowerCase()
   // « OM » en majuscules seulement : quelqu'un qui tape « Omar » ne déclenche rien
   if (/\bmarseille\b/.test(t) || /\bOM\b/.test(text)) return { id: 'om', msg: 'Ce mot fait trembler la page. Littéralement.' }
@@ -195,8 +200,23 @@ export function wordEgg(text: string, nick: string): { id: SecretId; msg: string
   if (/siu+\b/.test(t)) return { id: 'siu', msg: 'SIUUUU 🐐', rain: '⚽' }
   if (/kebab|tacos|sushi/.test(t)) return { id: 'faim', msg: 'Bonne idée, ça c’est un vrai motif 🤤' }
   if (/flemme/.test(t)) return { id: 'flemme', msg: 'Toi aussi ? On est pareils 😴' }
-  return null
+  return plkEgg(t, nick)
 }
+
+/** PLK : son nom et ses titres. Le dernier tapé l'emporte, « Petrouchka de PLK » fait donc les deux au fil de la frappe */
+function plkEgg(t: string, nick: string): Egg | null {
+  const eggs: [RegExp, Egg][] = [
+    [/\bplk\b/, { id: 'plk', msg: `PLK dans les enceintes : ${nick} vient de couper toutes ses notifs.`, show: { title: 'PLK', sub: 'Lumières éteintes. Téléphones en l’air.' } }],
+    [/petrouchka/, { id: 'petrouchka', msg: 'Petrouchka : même les créneaux se mettent à danser 🪆', rain: '🪆', dance: true }],
+    [/\bpilote\b/, { id: 'pilote', msg: 'Pilote, avec Hamza à la radio. Mode GP activé 🏎️', rain: '🎧', gp: true }],
+    [/\benna\b|grand gar[cç]on|chambre 140|\b2069\b|\bt[ée]n[ée]breux\b/, { id: 'disque', msg: 'Tu connais la discographie. Cette demande passe disque d’or 💿', rain: '💿' }],
+  ]
+  return eggs.map(([re, egg]) => ({ at: t.search(re), egg })).filter((x) => x.at >= 0).sort((a, b) => b.at - a.at)[0]?.egg ?? null
+}
+
+/** Rendez-vous d'1 h 40 pile (« HH:MM ») : 140, comme la chambre */
+export const room140 = (start: string, end: string): string | null =>
+  minutes(end) - minutes(start) === 100 ? '1 h 40 pile. Chambre 140, voilà ta clé 🔑' : null
 
 /** Moments spéciaux à l'ouverture */
 export function timeEgg(now: Date): { id: SecretId; msg: string } | null {
@@ -229,8 +249,8 @@ export const rollMask = (i: number, rnd = Math.random) => (rnd() < 0.02 ? UNICOR
 // --- Saison 3 : le pass, le jeu des feux, le carnet de chasse ---------------------------------
 
 export type SecretId = 'feux' | 'gratter' | 'cordon' | 'taps' | 'masque' | 'chute' | 'sieste' | 'haut' | 'konami' | 'insiste' | 'indecis' | 'marathon'
-  | 'moi' | 'fan' | 'vroum' | 'boxbox' | 'om' | 'gta' | 'siu' | 'amour' | 'faim' | 'flemme'
-  | 'licorne' | 'tampon' | 'revenant' | 'minuit' | 'quatre20' | 'vendredi13' | 'anniv'
+  | 'moi' | 'fan' | 'vroum' | 'boxbox' | 'om' | 'gta' | 'siu' | 'amour' | 'faim' | 'flemme' | 'plk' | 'petrouchka' | 'pilote' | 'disque' | 'chambre'
+  | 'licorne' | 'tampon' | 'revenant' | 'minuit' | 'quatre20' | 'vendredi13' | 'anniv' | 'vip'
 interface Secret { emoji: string; name: string; hint: string; word?: boolean; rare?: boolean }
 
 /**
@@ -260,6 +280,11 @@ export const SECRETS: Record<SecretId, Secret> = {
   amour: { emoji: '💖', name: 'La déclaration', hint: 'Dis-le, et quelqu’un changera de couleur.', word: true },
   faim: { emoji: '🌮', name: 'Le vrai motif', hint: 'Emballé, roulé ou à la broche : trois façons de me convaincre.', word: true },
   flemme: { emoji: '😴', name: 'La flemme', hint: 'Rien que l’écrire, c’est déjà trop d’effort.', word: true },
+  plk: { emoji: '🎤', name: 'Lumières éteintes', hint: 'Trois lettres, et tout le stade sort son téléphone.', word: true },
+  petrouchka: { emoji: '🪆', name: 'Tout le monde danse', hint: 'Un ballet russe, mais avec des basses.', word: true },
+  pilote: { emoji: '🎧', name: 'La radio de bord', hint: 'D’une main il tient le volant, de l’autre un couplet.', word: true },
+  disque: { emoji: '💿', name: 'Disque d’or', hint: 'Un enfant devenu grand, une année lointaine, un numéro de porte. Un seul suffit.', word: true },
+  chambre: { emoji: '🔑', name: 'La chambre 140', hint: 'Ni l’heure ni le jour : ici, c’est la durée qui ouvre la porte.' },
   licorne: { emoji: '🦄', name: 'La licorne', hint: '', rare: true },
   tampon: { emoji: '🎫', name: 'Le billet composté', hint: '', rare: true },
   revenant: { emoji: '👻', name: 'Le revenant', hint: '', rare: true },
@@ -267,6 +292,7 @@ export const SECRETS: Record<SecretId, Secret> = {
   quatre20: { emoji: '🌿', name: '4h20', hint: '', rare: true },
   vendredi13: { emoji: '🕸️', name: 'Vendredi 13', hint: '', rare: true },
   anniv: { emoji: '🎂', name: 'L’anniversaire', hint: '', rare: true },
+  vip: { emoji: '👑', name: 'Accès total', hint: '', rare: true },
 }
 export const SECRET_IDS = Object.keys(SECRETS) as SecretId[]
 export const SECRET_TOTAL = SECRET_IDS.filter((id) => !SECRETS[id].rare).length
@@ -309,12 +335,48 @@ export function rivals(rows: { name: string; message?: string }[]): { name: stri
 export const pitVerdict = (s: number) =>
   s > 4 ? 'Un écrou coincé. Ferrari prend des notes.' : s < 2 ? 'Record du monde en danger.' : 'Propre. Elle repart en tendres.'
 
+const minutes = (hhmm: string) => +hhmm.slice(0, 2) * 60 + +hhmm.slice(3, 5)
 /** Rendez-vous de plus de 8 h (« HH:MM ») */
 export function marathon(start: string, end: string): string | null {
-  const m = (x: string) => +x.slice(0, 2) * 60 + +x.slice(3, 5)
-  return m(end) - m(start) > 8 * 60 ? 'C’est un rendez-vous ou un CDI ?' : null
+  return minutes(end) - minutes(start) > 8 * 60 ? 'C’est un rendez-vous ou un CDI ?' : null
 }
 
 /** Retour après une longue absence */
 export const comeback = (days: number): string | null =>
   days >= 30 ? `Un revenant 👻 ${days} jours sans nouvelles, on allait donner ton baquet à quelqu’un d’autre.` : null
+
+// --- VIP : un prénom de la liste, et toute la page devient une salle de concert ----------------
+
+/** Empreinte d'un prénom (minuscules, sans accents). Le dépôt est public : les prénoms n'y sont pas écrits en clair. */
+export function nameHash(word: string): number {
+  let h = 0x811c9dc5
+  for (const c of word.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0
+  return h
+}
+/** Pour ajouter quelqu'un : son `nameHash('prénom')` */
+const VIPS = [0x963a4cf1]
+/** Prénom VIP trouvé dans ce que la personne a tapé (tel quel), null sinon */
+export const vipName = (name: string, list: readonly number[] = VIPS): string | null =>
+  name.split(/[^\p{L}]+/u).find((w) => w && list.includes(nameHash(w))) ?? null
+
+/** Les phrases de la page, version VIP : mêmes clés que LINES, le reste ne change pas */
+export const VIP_LINES: typeof LINES = {
+  ...LINES,
+  intro: ['Cette version de la page n’existe que pour toi. Les autres ont la normale.', 'Touche une date, choisis ton créneau. Le videur s’occupe du reste.'],
+  form: (n) => [`Ta date avec ${n}`, 'La loge, c’est pour quand ?', 'On te garde quelle place ?'],
+  send: ['Passer devant tout le monde 👑', 'Couper la file 👑'],
+  sent: (n) => [`Demande envoyée tout en haut de la pile 👑 ${n} la verra en premier.`, `C’est noté sur la liste. ${n} déroule le tapis rouge.`],
+  insist: ['Occupé. Même pour la liste VIP.', 'Toujours occupé. Le carré or a ses limites.', 'Tu veux que j’appelle ton agent ?', 'Ton agent ne répond pas non plus.', 'Bon, tu cliques pour le plaisir. Je respecte.'],
+  mine: ['Tes places', 'Tes entrées'],
+}
+export const VIP_GREET = ['T’es sur la liste. Entre, le videur te connaît.', 'Pas de file d’attente pour toi.', 'Ta loge est prête, il manque juste la date.'] as const
+export const VIP_STATUS: typeof STATUS_FUN = {
+  pending: '👑 en haut de la pile',
+  accepted: '✅ entrée des artistes',
+  refused: '😴 flemme, avec les honneurs',
+  cancelled: '🚫 concert annulé',
+  withdrawn: '↩️ place rendue',
+}
+/** Demandes reçues : la liste VIP passe vraiment devant (l'ordre du reste ne bouge pas) */
+export const vipFirst = <T extends { name: string }>(rows: readonly T[], list?: readonly number[]): T[] =>
+  [...rows].sort((a, b) => +!!vipName(b.name, list) - +!!vipName(a.name, list))

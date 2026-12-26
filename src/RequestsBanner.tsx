@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useShare } from './ShareProvider'
 import { shareUrl, SHARE_LIMITS } from './share'
-import { requestHeadline } from './fun'
+import { requestHeadline, vipFirst, vipName } from './fun'
 import { sendLink } from './sendLink'
 import { useItemEditor } from './ItemEditor'
 
@@ -25,10 +25,10 @@ export function RequestsBanner() {
       </button>
       {open && (
         <ul className="tasks">
-          {share.pending.map((r) => (
+          {vipFirst(share.pending).map((r) => (
             <li key={r.id} style={{ flexWrap: 'wrap' }}>
               <span className="grow">
-                <b>{requestHeadline(r.name, r.motif)}</b>{r.edited && <small className="muted"> · ✏️ modifiée</small>}
+                <b>{requestHeadline(r.name, r.motif)}</b>{vipName(r.name) && <small className="muted"> · 👑 VIP</small>}{r.edited && <small className="muted"> · ✏️ modifiée</small>}
                 <small className="muted" style={{ display: 'block' }}>{fmt(r.start_at)} → {time(r.end_at)}</small>
                 {r.message && <small className="muted" style={{ display: 'block', whiteSpace: 'pre-wrap' }}>« {r.message} »</small>}
               </span>

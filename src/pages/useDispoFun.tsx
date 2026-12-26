@@ -1,9 +1,10 @@
 // Tous les easter eggs de la page partagée : gestes, minuteries, pluie, mode GP, mascotte.
 // La page fournit ce qui est saisi et l'humeur de base ; elle reçoit des éléments prêts à afficher.
 import { useEffect, useRef, useState, type PointerEvent, type TouchEvent } from 'react'
-import { comeback, dateEgg, fanEgg, KONAMI_LENGTH, konamiStep, LINES, marathon, MASCOT, nb, pick, rollMask, SECRET_TOTAL, secretCount, SECRETS, swipe, timeEgg, UNICORN, withReaction, wordEgg, type Mood, type SecretId } from '../fun'
+import { comeback, dateEgg, fanEgg, KONAMI_LENGTH, konamiStep, LINES, marathon, MASCOT, nb, pick, rollMask, room140, SECRET_TOTAL, secretCount, SECRETS, swipe, timeEgg, UNICORN, VIP_LINES, vipName, withReaction, wordEgg, type Mood, type SecretId, type Show } from '../fun'
 import type { visitorMemory } from '../visitorMemory'
 import { PitStop } from './dispo/PitStop'
+import { LightsOut } from './dispo/Stage'
 import { StartGame } from '../StartGame'
 import { Rain } from '../Rain'
 
@@ -26,8 +27,11 @@ export function useDispoFun({ name, message, nick, date, start, end, away, memor
   const [game, setGame] = useState(false)
   const [best, setBest] = useState(memory.bestReaction)
   const [quake, setQuake] = useState(false)
+  const [dance, setDance] = useState(false)
+  const [show, setShow] = useState<Show & { n: number; hidden: { top: number; up: number } }>()
   const [stamped, setStamped] = useState<ReadonlySet<string>>(new Set())
   const hush = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const curtain = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const busy = useRef({ key: '', n: 0 })
   const picks = useRef({ key: '', n: 0 })
   const played = useRef(false)
@@ -40,6 +44,12 @@ export function useDispoFun({ name, message, nick, date, start, end, away, memor
   const firedWord = useRef<string | undefined>(undefined)
 
   const party = (emoji: string) => { setRain({ emoji, n: Date.now() }); setTimeout(() => setRain(undefined), 3500) }
+  /** Lumières éteintes, trois secondes (la durée est aussi dans `.lights-out`) */
+  const play = (s: Show) => {
+    setShow({ ...s, n: Date.now(), hidden: { top: window.visualViewport?.offsetTop ?? 0, up: keyboard() } })
+    clearTimeout(curtain.current)
+    curtain.current = setTimeout(() => setShow(undefined), 3400)
+  }
   const flash = (m: Mood) => { setMood(m); setTimeout(() => setMood(undefined), 4000) }
   /** Bulle : un message, et/ou un secret découvert (compté une seule fois) */
   const say = (msg?: string, id?: SecretId) => {
@@ -64,16 +74,34 @@ export function useDispoFun({ name, message, nick, date, start, end, away, memor
     firedWord.current = word.msg
     if (word.rain) party(word.rain)
     if (word.gp) setGp(true)
+    if (word.show) play(word.show)
+    if (word.dance) { setDance(true); setTimeout(() => setDance(false), 3400) }
     if (word.id === 'om') { setQuake(true); setTimeout(() => setQuake(false), 2400) }
     find(word.id)
   }, [word?.msg]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // VIP : le prénom retenu suffit aux visites suivantes ; l'entrée en scène ne se joue que quand on vient de le taper
+  const vip = vipName(name)
+  const [known] = useState(!!vip)
+  const lines = vip ? VIP_LINES : LINES
+  useEffect(() => {
+    if (!vip) return
+    find('vip')
+    if (!known) { memory.setName(name.trim()); play({ title: vip, sub: 'est sur la liste. Accès total.' }) }
+    // Barre du navigateur : noire comme la salle
+    const bars = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')], before = bars.map((m) => m.content)
+    bars.forEach((m) => { m.content = '#08080c' })
+    return () => bars.forEach((m, i) => { m.content = before[i] })
+  }, [vip]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // Autres secrets qui dépendent de la saisie
   const long = date ? marathon(start, end) : null
+  const room = date ? room140(start, end) : null
   const me = !!date && name.trim().toLowerCase() === nick.toLowerCase()
   const fan = !!fanEgg(`${name} ${message}`)
   const birthday = !!dateEgg(date, '', nick)?.startsWith('🎂')
   useEffect(() => { if (long) find('marathon') }, [long]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (room) find('chambre') }, [room]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (me) find('moi') }, [me]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (fan) find('fan') }, [fan]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (birthday) find('anniv') }, [birthday]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -110,7 +138,7 @@ export function useDispoFun({ name, message, nick, date, start, end, away, memor
   const insist = (key: string) => {
     const n = busy.current.key === key ? busy.current.n + 1 : 1
     busy.current = { key, n }
-    say(LINES.insist[Math.min(n, LINES.insist.length) - 1], n >= 3 ? 'insiste' : undefined)
+    say(lines.insist[Math.min(n, lines.insist.length) - 1], n >= 3 ? 'insiste' : undefined)
   }
   /** Créneau choisi ; au 6e changement d'avis… */
   const hesitate = (key: string) => {
@@ -128,7 +156,8 @@ export function useDispoFun({ name, message, nick, date, start, end, away, memor
   /** Mascotte : appui long = masque (licorne rare), glisser vers le bas = chute, toucher = réveil */
   // Fonction de rendu (pas un composant) : l'élément n'est pas recréé à chaque rendu, l'appui long survit
   const mascot = (base: Mood) => {
-    const face = asleep ? '😴' : mask ?? MASCOT[mood ?? base]
+    const now = mood ?? base
+    const face = asleep ? '😴' : mask ?? (vip && now === 'idle' ? '😎' : MASCOT[now])
     return (
       <div key={drop} className={`dispo-face${drop ? ' drop' : ''}`}
         onPointerDown={(ev: PointerEvent<HTMLDivElement>) => {
@@ -156,7 +185,11 @@ export function useDispoFun({ name, message, nick, date, start, end, away, memor
   }
 
   return {
-    gp, party, flash, mascot, pageTouch, tapHero, insist, hesitate, stamp, stamped, found, long,
+    gp, party, flash, mascot, pageTouch, tapHero, insist, hesitate, stamp, stamped, found, dance, lines,
+    /** Prénom VIP, tel qu'il est écrit : toute la page passe en salle de concert */
+    vip,
+    /** Remarque sur la durée choisie */
+    long: long ?? room,
     complete: secretCount(found) === SECRET_TOTAL,
     /** Pendant le séisme : le bouton d'envoi fait semblant de refuser */
     quake, om: word?.id === 'om',
@@ -175,6 +208,7 @@ export function useDispoFun({ name, message, nick, date, start, end, away, memor
     wordMsg: word?.id === 'boxbox' ? undefined : word?.msg,
     overlay: (
       <>
+        {show && <LightsOut key={show.n} show={show} hidden={show.hidden} />}
         {rain && <Rain key={rain.n} emoji={rain.emoji} />}
         {toast && <div className="snack-zone egg" role="status" style={{ '--up': `${toast.up}px` } as React.CSSProperties}><p className="snack">{nb(toast.msg)}{toast.sub && <small>{toast.sub}</small>}</p></div>}
         {game && (

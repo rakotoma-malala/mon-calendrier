@@ -867,6 +867,63 @@ a.do { display: grid; place-items: center; color: var(--fg); text-decoration: no
 /* Séisme */
 .dispo.quake { animation: quake 480ms linear 3; }
 @keyframes quake { 0%, 100% { transform: none; } 15% { transform: translate(-7px, 3px) rotate(-.6deg); } 35% { transform: translate(8px, -4px) rotate(.7deg); } 55% { transform: translate(-6px, -2px) rotate(-.5deg); } 75% { transform: translate(5px, 4px) rotate(.4deg); } }
+/* ---------- Salle de concert : mode VIP (`.dispo.vip`) et lumières éteintes (`.lights-out`) ----------
+   Blanc et rouge sur noir, dans les deux thèmes du téléphone : dans une salle, il fait toujours nuit. */
+:root:has(.vip) {
+  color-scheme: dark;
+  --bg: #08080c; --card: #15151c; --well: #24242e; --fg: #f6f4f1; --muted: #aaa7b2; --line: #2d2d38; --accent: #f6f4f1;
+  --brand: #d8121f; --night: #08080c;
+  --ok: #a9efc1; --ok-bg: #0e2a1b; --ok-line: #2f7d50;
+  --warn: #ffd09b; --warn-bg: #33220a; --warn-line: #8f5f1c;
+  --no: #ffb9b9; --no-bg: #331214; --no-line: #7d312f;
+  --pos: #56cf93; --neg: #ff8b8f; --star: #f7b955;
+  --lift: 0 1px 2px rgb(0 0 0 / .4); --float: 0 14px 40px rgb(0 0 0 / .55); --edge: rgb(255 255 255 / .08);
+}
+.stage { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.stage svg { position: absolute; left: 0; bottom: -1px; width: 100%; height: 104px; }
+.stage path { fill: #050507; }
+.stage .back path { fill: #2a0a11; }
+.stage .arms { fill: none; stroke: #050507; stroke-linecap: round; }
+.stage .back .arms { fill: none; stroke: #2a0a11; }
+.phone rect { fill: #fff; }
+.phone circle { fill: url(#torche); }
+.phone { animation: phone-on 260ms ease-out 900ms backwards; }
+.phone:nth-child(3n) { animation-delay: 1200ms; }
+.phone:nth-child(3n + 1) { animation-delay: 1550ms; }
+@keyframes phone-on { from { opacity: 0; } }
+/* Un projecteur : un cône accroché en haut, qui cherche la scène puis s'arrête */
+.beam { --l: 255 250 240; position: absolute; top: -24px; width: 190px; height: 112%; margin-left: -95px; transform-origin: 50% 0; transform: rotate(var(--r)); filter: blur(5px); animation: beam 2.2s cubic-bezier(.5, 0, .2, 1) both; }
+/* Le cône est découpé à l'intérieur : le flou du parent adoucit ses bords */
+.beam::before { content: ''; position: absolute; inset: 0; clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%); background: linear-gradient(rgb(var(--l) / .55), rgb(var(--l) / .14) 45%, transparent 88%); }
+.beam.red { --l: 255 44 60; }
+@keyframes beam { 0% { transform: rotate(var(--from)); opacity: 0; } 12% { opacity: 1; } 50% { transform: rotate(calc(var(--from) * -.6)); } 100% { transform: rotate(var(--r)); } }
+/* Le nom en tête d'affiche : pleine largeur, quelle que soit sa longueur (--n lettres) */
+.headline { display: block; font: var(--face) min(104px, calc((min(100vw, 640px) - 76px) / (var(--n) * .88)))/.95 var(--display); letter-spacing: -0.02em; text-transform: uppercase; white-space: nowrap; }
+.lights-out { position: fixed; inset: 0; padding: var(--top) 0 var(--up); z-index: 60; display: grid; place-items: center; overflow: hidden; pointer-events: none; text-align: center; color: #f6f4f1; background: radial-gradient(90% 34% at 50% 100%, #c0162a, transparent), #06060a; animation: lights-out 3.4s linear both; }
+.lights-out p { position: relative; margin: 0 0 12vh; padding: 0 20px; animation: headliner 700ms cubic-bezier(.16, 1, .3, 1) 700ms backwards; }
+.lights-out span { display: block; margin-top: 12px; font-size: 18px; font-weight: 600; }
+.lights-out .stage { inset: var(--top) 0 var(--up); }
+.lights-out .stage svg { height: 150px; }
+@keyframes lights-out { 0% { opacity: 0; } 4%, 90% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes headliner { from { opacity: 0; transform: scale(1.35); } }
+.vip.dispo::before { background: radial-gradient(60% 100% at 50% 0, rgb(216 18 31 / .3), transparent); }
+.vip .pass { --c: #d8121f; background: radial-gradient(110% 44% at 50% 100%, #c0162a, transparent), linear-gradient(#08080c, #14060a); }
+.vip .pass::before { background: linear-gradient(#f6f4f1, #f6f4f1) 0 28px / 100% 8px no-repeat, linear-gradient(var(--brand), var(--brand)) 0 100% / 100% 9px no-repeat; }
+.vip .strap { background: linear-gradient(to right, #f6f4f1 50%, var(--brand) 50%); }
+.vip .pass-in { padding-bottom: 112px; }
+.vip .pass-in > :not(.stage) { position: relative; }
+.vip .pass h1 { margin: 14px 0 10px; }
+.vip h1 small { display: block; margin-top: 8px; font: 600 17px/1.3 var(--text); letter-spacing: 0; }
+.vip .link { text-decoration: underline; text-underline-offset: 3px; }
+.vip .greet { text-wrap: balance; }
+/* Billets de concert : deux encoches sur la ligne à détacher */
+.vip .ticket { -webkit-mask: radial-gradient(circle at 62px 0, transparent 8px, #000 8.5px) top / 100% 51% no-repeat, radial-gradient(circle at 62px 100%, transparent 8px, #000 8.5px) bottom / 100% 50% no-repeat; mask: radial-gradient(circle at 62px 0, transparent 8px, #000 8.5px) top / 100% 51% no-repeat, radial-gradient(circle at 62px 100%, transparent 8px, #000 8.5px) bottom / 100% 50% no-repeat; }
+/* Bracelet de festival en travers de la page */
+.wristband { margin: 6px -50vw 22px; padding: 7px 0; transform: rotate(-1.6deg); background: var(--brand); color: #fff; font: var(--face) 16px/1.2 var(--display); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; text-align: center; }
+/* Petrouchka : les créneaux dansent */
+.dance .dispo-pills button { animation: dance 420ms ease-in-out 8 alternate; }
+.dance .dispo-pills button:nth-child(even) { animation-direction: alternate-reverse; }
+@keyframes dance { from { transform: translateY(3px) rotate(-5deg); } to { transform: translateY(-7px) rotate(5deg); } }
 /* Départ arrêté : tout l'écran est le bouton */
 .game { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; padding: calc(env(safe-area-inset-top) + 28px) 20px calc(env(safe-area-inset-bottom) + 20px); color: #fff; background: radial-gradient(90% 60% at 50% 100%, #5a0d16, transparent), #10131f; touch-action: none; -webkit-user-select: none; user-select: none; }
 .game[open] { display: grid; grid-template-rows: auto 1fr 1fr auto 168px; justify-items: center; text-align: center; }
@@ -932,7 +989,7 @@ a.do { display: grid; place-items: center; color: var(--fg); text-decoration: no
 @media (prefers-reduced-motion: reduce) {
   button, .item, .board, .jr-caret, summary::after, .tick span, .odo i, .cars button { transition: none; }
   button:active:not(:disabled), .item:active, .board:active { transform: none; opacity: .7; }
-  .dispo.quake, .pit-car i, .stamp { animation: none; }
+  .dispo.quake, .pit-car i, .stamp, .beam, .phone, .lights-out p, .dance .dispo-pills button { animation: none; }
   .live-dot, .pick, .tonight, .finish p, .story, .story-slide, main, .odo i, .car .art, .story-view canvas { animation: none; }
   .trip-pack .bar i { transition: none; }
   .finish i { display: none; }
