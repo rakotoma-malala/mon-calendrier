@@ -1,11 +1,16 @@
 // Tous les easter eggs de la page partagée : gestes, minuteries, pluie, mode GP, mascotte.
 // La page fournit ce qui est saisi et l'humeur de base ; elle reçoit des éléments prêts à afficher.
 import { useEffect, useRef, useState, type PointerEvent, type TouchEvent } from 'react'
-import { comeback, dateEgg, fanEgg, KONAMI_LENGTH, konamiStep, LINES, marathon, MASCOT, nb, pick, rollMask, room140, SECRET_TOTAL, secretCount, SECRETS, swipe, timeEgg, UNICORN, VIP_LINES, vipName, withReaction, wordEgg, type Mood, type SecretId, type Show } from '../fun'
+import { comeback, dateEgg, fanEgg, KONAMI_LENGTH, konamiStep, LINES, makeWish, marathon, PITY, SCENES, MASCOT, nb, pick, rollMask, room140, SECRET_TOTAL, secretCount, SECRETS, swipe, timeEgg, UNICORN, VIP_LINES, vipName, withGoals, withReaction, withWish, wordEgg, type Mood, type SceneId, type Wish as Draw, type SecretId, type Show } from '../fun'
 import type { visitorMemory } from '../visitorMemory'
 import { PitStop } from './dispo/PitStop'
 import { LightsOut } from './dispo/Stage'
 import { StartGame } from '../StartGame'
+import { useSideways } from '../useSideways'
+import { Bricks } from './dispo/Bricks'
+import { Mist } from './dispo/Mist'
+import { Penalty } from './dispo/Penalty'
+import { Wish } from './dispo/Wish'
 import { Rain } from '../Rain'
 
 /** Hauteur cachée par le clavier (iOS ne redimensionne pas la page) : la bulle se pose au-dessus */
@@ -30,6 +35,11 @@ export function useDispoFun({ name, message, nick, date, start, end, away, memor
   const [dance, setDance] = useState(false)
   const [show, setShow] = useState<Show & { n: number; hidden: { top: number; up: number } }>()
   const [stamped, setStamped] = useState<ReadonlySet<string>>(new Set())
+  const [scene, setScene] = useState<SceneId>()
+  const [wish, setWish] = useState<{ draw: Draw; left: number; n: number }>()
+  const [cheer, setCheer] = useState(0)
+  const [review, setReview] = useState<{ id: string; done: boolean }>()
+  const [reviewed, setReviewed] = useState<ReadonlySet<string>>(new Set())
   const hush = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const curtain = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const busy = useRef({ key: '', n: 0 })
@@ -42,6 +52,9 @@ export function useDispoFun({ name, message, nick, date, start, end, away, memor
   const press = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const faceY = useRef<number | undefined>(undefined)
   const firedWord = useRef<string | undefined>(undefined)
+  const firedScene = useRef<SceneId | undefined>(undefined)
+  const shots = useRef(false)
+  const five = useRef(false)
 
   const party = (emoji: string) => { setRain({ emoji, n: Date.now() }); setTimeout(() => setRain(undefined), 3500) }
   /** Lumières éteintes, trois secondes (la durée est aussi dans `.lights-out`) */
@@ -67,8 +80,23 @@ export function useDispoFun({ name, message, nick, date, start, end, away, memor
   }
   const find = (id: SecretId) => say(undefined, id)
 
+  const cast = () => {
+    const draw = makeWish(memory.wishes(), nick)
+    memory.wished(draw.stars)
+    if (draw.stars === 5) five.current = true
+    setWish({ draw, left: PITY - memory.wishes(), n: Date.now() })
+  }
+  /** Fin d'une scène : le secret n'est annoncé que là, la bulle serait cachée derrière */
+  const leave = (id: SceneId, msg?: string) => {
+    setScene(undefined)
+    if (id === 'penalty' && !shots.current) return
+    say(msg, id)
+    if (id === 'voeu' && five.current) { five.current = false; say(msg, 'cinq') }
+  }
+
   // Mots magiques : effet une seule fois par mot
   const word = wordEgg(`${name} ${message}`, nick)
+  const act = SCENES.find((id) => id === word?.id)
   useEffect(() => {
     if (!word || firedWord.current === word.msg) return
     firedWord.current = word.msg
@@ -77,8 +105,27 @@ export function useDispoFun({ name, message, nick, date, start, end, away, memor
     if (word.show) play(word.show)
     if (word.dance) { setDance(true); setTimeout(() => setDance(false), 3400) }
     if (word.id === 'om') { setQuake(true); setTimeout(() => setQuake(false), 2400) }
-    find(word.id)
+    if (!act) find(word.id)
   }, [word?.msg]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Scène plein écran : elle attend une pause dans la frappe, et ne part pas quand le mot était déjà là
+  // (nom retenu, « Modifier » une vieille demande). Effacer le mot et le retaper la relance.
+  useEffect(() => {
+    if (!act) { firedScene.current = undefined; return }
+    if (firedScene.current === act) return
+    if (!document.activeElement?.matches('input, textarea')) { firedScene.current = act; return }
+    const t = setTimeout(() => {
+      firedScene.current = act
+      shots.current = false
+      if (act === 'voeu') cast()
+      setScene(act)
+    }, 700)
+    return () => clearTimeout(t)
+  }, [act, name, message]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Téléphone couché : la page glisse du côté où il penche
+  const lean = useSideways()
+  useEffect(() => { if (lean !== undefined) say(lean ? 'Redresse-moi, tout part sur le côté.' : 'Merci. Un créneau a failli tomber.', lean ? 'penche' : undefined) }, [lean]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // VIP : le prénom retenu suffit aux visites suivantes ; l'entrée en scène ne se joue que quand on vient de le taper
   const vip = vipName(name)
@@ -98,7 +145,7 @@ export function useDispoFun({ name, message, nick, date, start, end, away, memor
   const long = date ? marathon(start, end) : null
   const room = date ? room140(start, end) : null
   const me = !!date && name.trim().toLowerCase() === nick.toLowerCase()
-  const fan = !!fanEgg(`${name} ${message}`)
+  const fan = !word && !!fanEgg(`${name} ${message}`)
   const birthday = !!dateEgg(date, '', nick)?.startsWith('🎂')
   useEffect(() => { if (long) find('marathon') }, [long]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (room) find('chambre') }, [room]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -153,6 +200,17 @@ export function useDispoFun({ name, message, nick, date, start, end, away, memor
     find('tampon')
   }
 
+  /** Billet refusé : la VAR vérifie, et confirme */
+  const appeal = (id: string) => {
+    if (review) return
+    if (reviewed.has(id)) return say('Décision définitive. L’arbitre est rentré chez lui.')
+    setReview({ id, done: false })
+    setTimeout(() => setReview({ id, done: true }), 2300)
+    setTimeout(() => { setReview(undefined); setReviewed((s) => new Set([...s, id])); find('var') }, 5000)
+  }
+  /** VIP : le public du pass touché */
+  const chant = () => { if (cheer) return; setCheer(Date.now()); setTimeout(() => { setCheer(0); find('foule') }, 3600) }
+
   /** Mascotte : appui long = masque (licorne rare), glisser vers le bas = chute, toucher = réveil */
   // Fonction de rendu (pas un composant) : l'élément n'est pas recréé à chaque rendu, l'appui long survit
   const mascot = (base: Mood) => {
@@ -185,7 +243,9 @@ export function useDispoFun({ name, message, nick, date, start, end, away, memor
   }
 
   return {
-    gp, party, flash, mascot, pageTouch, tapHero, insist, hesitate, stamp, stamped, found, dance, lines,
+    gp, party, flash, mascot, pageTouch, tapHero, insist, hesitate, stamp, stamped, found, dance, lines, appeal, review, reviewed, chant, cheer: !!cheer,
+    /** Côté où la page a glissé (0 : redressée ; undefined : jamais penchée) */
+    lean,
     /** Prénom VIP, tel qu'il est écrit : toute la page passe en salle de concert */
     vip,
     /** Remarque sur la durée choisie */
@@ -211,6 +271,16 @@ export function useDispoFun({ name, message, nick, date, start, end, away, memor
         {show && <LightsOut key={show.n} show={show} hidden={show.hidden} />}
         {rain && <Rain key={rain.n} emoji={rain.emoji} />}
         {toast && <div className="snack-zone egg" role="status" style={{ '--up': `${toast.up}px` } as React.CSSProperties}><p className="snack">{nb(toast.msg)}{toast.sub && <small>{toast.sub}</small>}</p></div>}
+        {scene === 'lego' && <Bricks onClose={() => leave('lego')} />}
+        {scene === 'brume' && <Mist onClose={() => leave('brume')} />}
+        {scene === 'voeu' && wish && (
+          <Wish key={wish.n} draw={wish.draw} left={wish.left} onAgain={cast} onClose={() => leave('voeu')}
+            onAdd={() => { setMessage((m) => withWish(m, wish.draw)); leave('voeu', 'Lot ajouté à ton petit mot 🌠') }} />
+        )}
+        {scene === 'penalty' && (
+          <Penalty onPlay={() => { shots.current = true }} onClose={() => leave('penalty')}
+            onAdd={(n) => { setMessage((m) => withGoals(m, n)); leave('penalty', 'Score ajouté à ton petit mot 🥅') }} />
+        )}
         {game && (
           <StartGame best={best}
             onResult={(ms) => { played.current = true; setBest(memory.reaction(ms)) }}

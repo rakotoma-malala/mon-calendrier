@@ -5,7 +5,7 @@ import { newAnswers, type SecretId } from './fun'
 
 export interface KeyStore { getItem(k: string): string | null; setItem(k: string, v: string): void }
 
-const K = { token: 'paddock:visiteur', name: 'paddock:nom', seen: 'paddock:vus', accepted: 'paddock:acceptes', visits: 'paddock:visites', last: 'paddock:derniere', secrets: 'paddock:secrets', reaction: 'paddock:depart' }
+const K = { token: 'paddock:visiteur', name: 'paddock:nom', seen: 'paddock:vus', accepted: 'paddock:acceptes', visits: 'paddock:visites', last: 'paddock:derniere', secrets: 'paddock:secrets', reaction: 'paddock:depart', wishes: 'paddock:voeux' }
 
 export function visitorMemory(store: KeyStore = localStorage) {
   const json = <T,>(k: string, d: T): T => { try { return JSON.parse(store.getItem(k) ?? '') as T } catch { return d } }
@@ -45,6 +45,9 @@ export function visitorMemory(store: KeyStore = localStorage) {
       store.setItem(K.reaction, String(best))
       return best
     },
+    /** Vœux faits depuis le dernier 5 étoiles */
+    wishes: () => json<number>(K.wishes, 0),
+    wished: (stars: number) => store.setItem(K.wishes, String(stars === 5 ? 0 : json<number>(K.wishes, 0) + 1)),
     acceptedCount: () => json<string[]>(K.accepted, []).length,
     /**
      * Après lecture de ses demandes : cumule les RDV validés (même ceux que le serveur n'affiche plus)

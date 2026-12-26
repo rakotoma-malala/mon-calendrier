@@ -2,8 +2,8 @@
 // trop fort il tombe), la carte se gratte, le trait rouge se presse longtemps (jeu des feux).
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type TouchEvent } from 'react'
 import { LINES, pick } from '../../fun'
+import { calm } from './takeover'
 
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const DEG = 0.09 // degrés par pixel tiré
 const BREAK = 150 // px : au-delà, le cordon lâche
 const HOLD = 550 // ms d'appui sur le trait rouge

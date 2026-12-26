@@ -9,6 +9,7 @@ import { Hunt } from './dispo/Hunt'
 import { Lights } from './dispo/Lights'
 import { Pass } from './dispo/Pass'
 import { headline, Stage } from './dispo/Stage'
+import { Var } from './dispo/Var'
 import { habit, liveMatch, nb } from '../fun'
 import { badge, dateEgg, greeting, raceNote, type FollowedEvent, type Mood } from '../fun'
 import { ACTIVITIES, activityMotif, DEFAULT_NICK, pick, STATUS_FUN, tease, VIP_GREET, VIP_STATUS } from '../fun'
@@ -157,9 +158,10 @@ export default function Dispo({ id }: { id: string }) {
   )
   return (
     <>
-    <main className={`dispo${gp ? ' gp' : ''}${fun.quake ? ' quake' : ''}${fun.dance ? ' dance' : ''}${vip ? ' vip' : ''}`} {...fun.pageTouch}>
+    <main className={`dispo${gp ? ' gp' : ''}${fun.quake ? ' quake' : ''}${fun.dance ? ' dance' : ''}${vip ? ' vip' : ''}${fun.lean === undefined ? '' : ' lean'}`} style={{ '--lean': fun.lean ?? 0 } as React.CSSProperties} {...fun.pageTouch}>
       <Pass {...fun.pass}>
-          {vip && <Stage />}
+          {vip && <Stage chant={fun.cheer ? vip : undefined} />}
+          {vip && <button type="button" className="crowd" aria-label="Faire chanter le public" onClick={(ev) => { ev.stopPropagation(); fun.chant() }} />}
           {fun.mascot(baseMood)}
           {vip ? <h1><span className="headline" style={headline(vip)}>{vip}</span><small>en tête d’affiche chez {nick}</small></h1>
             : <h1>{gp ? `🏁 Grille de départ de ${nick}` : line(lines.title(nick))}</h1>}
@@ -213,7 +215,7 @@ export default function Dispo({ id }: { id: string }) {
               const a = new Date(r.start_at), b = new Date(r.end_at)
               const open = (r.status === 'pending' || r.status === 'accepted') && a > new Date()
               return (
-                <li key={r.id} className="ticket" onClick={r.status === 'accepted' ? (ev) => { if (!(ev.target as Element).closest('button')) fun.stamp(r.id) } : undefined}>
+                <li key={r.id} className="ticket" onClick={(ev) => { if ((ev.target as Element).closest('button')) return; if (r.status === 'accepted') fun.stamp(r.id); else if (r.status === 'refused') fun.appeal(r.id) }}>
                   <span className="ticket-day">{fmtDow.format(a)}<b>{a.getDate()}</b>{a.toLocaleDateString('fr-FR', { month: 'short' })}</span>
                   <div className="ticket-in">
                     <strong>{r.motif || 'Rendez-vous'}</strong>
@@ -227,6 +229,8 @@ export default function Dispo({ id }: { id: string }) {
                       {r.status === 'pending' && <button className="link danger" onClick={async () => { try { await backend.withdraw(id, memory.token(), r.id); void load() } catch (err) { setSent(`⚠️ ${(err as Error).message}`) } }}>Retirer</button>}
                     </div>}
                   </div>
+                  {fun.review?.id === r.id && <Var done={fun.review.done} />}
+                  {fun.reviewed.has(r.id) && <span className="stamp" aria-hidden="true">Flemme<br />confirmée</span>}
                   {fun.stamped.has(r.id) && <span className="stamp" aria-hidden="true">Vu par les<br />commissaires</span>}
                 </li>
               )

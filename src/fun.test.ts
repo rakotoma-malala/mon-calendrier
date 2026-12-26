@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nameHash, room140, vipFirst, vipName, ACTIVITIES, activityMotif, konamiStep, KONAMI_LENGTH, requestHeadline, swipe, tease, type Move, raceNote, badge, dateEgg, newAnswers, wordEgg, timeEgg, liveMatch, habit, rollMask, UNICORN, comeback, fanEgg, fmtReaction, marathon, secretCount, SECRET_IDS, SECRET_TOTAL, SECRETS, startVerdict, withReaction } from './fun'
+import { aim, dive, goalsVerdict, makeWish, PITY, SCENES, shoot, SHOTS, withGoals, withWish, nameHash, room140, vipFirst, vipName, ACTIVITIES, activityMotif, konamiStep, KONAMI_LENGTH, requestHeadline, swipe, tease, type Move, raceNote, badge, dateEgg, newAnswers, wordEgg, timeEgg, liveMatch, habit, rollMask, UNICORN, comeback, fanEgg, fmtReaction, marathon, secretCount, SECRET_IDS, SECRET_TOTAL, SECRETS, startVerdict, withReaction } from './fun'
 
 describe('page partagée fun', () => {
   it('code tactile : la bonne séquence gagne, une erreur repart de zéro', () => {
@@ -125,7 +125,7 @@ describe('easter eggs saison 3', () => {
   it('carnet : les rares ne comptent pas, chaque secret à trouver a un indice', () => {
     expect(secretCount(['feux', 'licorne'])).toBe(1)
     expect(SECRET_IDS.filter((id) => !SECRETS[id].rare && !SECRETS[id].hint)).toEqual([])
-    expect(SECRET_TOTAL).toBe(27)
+    expect(SECRET_TOTAL).toBe(32)
   })
   it('PLK : son nom éteint les lumières, un titre a son propre effet, le dernier tapé l’emporte', () => {
     expect(wordEgg('on écoute PLK ?', 'Mololo')?.show?.title).toBe('PLK')
@@ -148,5 +148,49 @@ describe('easter eggs saison 3', () => {
     expect(vipName('Zélien', list)).toBeNull()
     expect(vipName('', list)).toBeNull()
     expect(vipFirst([{ name: 'Sam' }, { name: 'Léa' }, { name: 'Zélie' }], list).map((r) => r.name)).toEqual(['Zélie', 'Sam', 'Léa'])
+  })
+})
+
+describe('scènes plein écran', () => {
+  it('les mots, au pluriel et avec accent ; jamais un mot qui leur ressemble', () => {
+    const id = (t: string) => wordEgg(t, 'Mololo')?.id
+    expect(['on monte un Lego ?', 'des légos', 'Genshin ce soir', 'un pénalty', 'penalties', 'ton parfum'].map(id)).toEqual(['lego', 'lego', 'voeu', 'penalty', 'penalty', 'brume'])
+    expect(['Legolas', 'allegro', 'une pénalité', 'un nez'].map(id)).toEqual([undefined, undefined, undefined, undefined])
+  })
+  it('plusieurs mots magiques : le dernier tapé l’emporte, dans les deux sens', () => {
+    expect(wordEgg('vroum, puis un lego', 'Mololo')?.id).toBe('lego')
+    expect(wordEgg('un lego, puis vroum', 'Mololo')?.id).toBe('vroum')
+  })
+  it('les lignes ajoutées au petit mot ne déclenchent rien et se remplacent chacune la leur', () => {
+    const lots = [0.01, 0.1, 0.9].flatMap((r) => Array.from({ length: 40 }, () => makeWish(0, 'Mololo', () => r)))
+    for (const w of lots) expect([w.lot, wordEgg(withWish(withGoals('', 5), w), 'Mololo'), fanEgg(w.lot)]).toEqual([w.lot, null, null])
+    const a = withGoals(withReaction('Salut', 196), 3)
+    expect(a).toBe('Salut\n🚦 Mon départ : 0,196 s\n🥅 Mes tirs au but : 3 sur 5')
+    expect(withGoals(a, 5)).toBe('Salut\n🚦 Mon départ : 0,196 s\n🥅 Mes tirs au but : 5 sur 5')
+    expect(withGoals('x'.repeat(500), 2)).toHaveLength(500)
+    expect(SCENES.every((id) => SECRETS[id].word)).toBe(true)
+  })
+  it('tir : le ballon suit le doigt, la vitesse le lève ; un geste vers le bas ne tire pas', () => {
+    expect(aim(0, 200, 200, 2)).toMatchObject({ x: 0 })
+    expect(aim(-60, 200, 200, 2)!.x).toBeCloseTo(-0.6)
+    expect(aim(0, 200, 100, 2)!.y).toBeGreaterThan(aim(0, 200, 300, 2)!.y)
+    expect(aim(0, 300, 40, 2)!.y).toBeGreaterThan(1)
+    expect(aim(80, -50, 200, 2)).toBeNull()
+  })
+  it('gardien : arrête de son côté, jamais la lucarne ; dehors et poteau ne sont pas des buts', () => {
+    expect(shoot({ x: -0.5, y: 0.4 }, -1)).toBe('saved')
+    expect(shoot({ x: -0.5, y: 0.4 }, 1)).toBe('goal')
+    expect(shoot({ x: 0.9, y: 0.9 }, 1)).toBe('goal')
+    expect(shoot({ x: 0, y: 0.4 }, 0)).toBe('saved')
+    expect(shoot({ x: 0, y: 0.4 }, 1)).toBe('goal')
+    expect(shoot({ x: 1, y: 0.4 }, 0)).toBe('post')
+    expect(shoot({ x: 0, y: 1.4 }, 1)).toBe('out')
+    expect([dive({ x: 0.7, y: 0 }, () => 0.1), dive({ x: 0.7, y: 0 }, () => 0.5), dive(undefined, () => 0.99)]).toEqual([1, 0, 1])
+    expect(Array.from({ length: SHOTS + 1 }, (_, n) => !!goalsVerdict(n)).every(Boolean)).toBe(true)
+  })
+  it('vœu : trois raretés, et un 5 étoiles garanti au 40e', () => {
+    expect([0.01, 0.1, 0.9].map((r) => makeWish(0, 'Mololo', () => r).stars)).toEqual([5, 4, 3])
+    expect(makeWish(PITY - 2, 'Mololo', () => 0.9).stars).toBe(3)
+    expect(makeWish(PITY - 1, 'Mololo', () => 0.9).stars).toBe(5)
   })
 })

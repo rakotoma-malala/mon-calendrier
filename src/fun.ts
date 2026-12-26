@@ -188,31 +188,35 @@ export function newAnswers(mine: { id: string; status: string }[], seen: Record<
 type Egg = { id: SecretId; msg: string; rain?: string; gp?: boolean; dance?: boolean; show?: Show }
 /** Extinction des lumières plein écran : un nom en grand, une ligne dessous (`src/pages/dispo/Stage.tsx`) */
 export interface Show { title: string; sub: string }
-/** Mots magiques tapés par la personne : message, et l'effet éventuel (pluie, mode GP, créneaux qui dansent, lumières éteintes) */
-export function wordEgg(text: string, nick: string): Egg | null {
-  const t = text.toLowerCase()
-  // « OM » en majuscules seulement : quelqu'un qui tape « Omar » ne déclenche rien
-  if (/\bmarseille\b/.test(t) || /\bOM\b/.test(text)) return { id: 'om', msg: 'Ce mot fait trembler la page. Littéralement.' }
-  if (/\bbox,? ?box\b/.test(t)) return { id: 'boxbox', msg: 'Box, box !' }
-  if (/\bgta(\b|\d|v)/.test(t)) return { id: 'gta', msg: `Niveau de recherche ⭐⭐⭐⭐⭐ ${nick} se planque à Vice City, réponse dès que ça se calme.`, rain: '🌴' }
-  if (/je t'?aime|jtm|je t’aime/.test(t)) return { id: 'amour', msg: `${nick} rougit 😳`, rain: '💖' }
-  if (/\bvroum|\bdrs\b/.test(t)) return { id: 'vroum', msg: 'DRS ouvert, mode GP activé 🏎️💨', rain: '🏁', gp: true }
-  if (/siu+\b/.test(t)) return { id: 'siu', msg: 'SIUUUU 🐐', rain: '⚽' }
-  if (/kebab|tacos|sushi/.test(t)) return { id: 'faim', msg: 'Bonne idée, ça c’est un vrai motif 🤤' }
-  if (/flemme/.test(t)) return { id: 'flemme', msg: 'Toi aussi ? On est pareils 😴' }
-  return plkEgg(t, nick)
-}
+/** Mots magiques tapés par la personne. Majuscules indifférentes, sauf « OM » : quelqu'un qui tape « Omar » ne déclenche rien */
+const EGGS: [RegExp, (nick: string) => Egg][] = [
+  [/\bmarseille\b/i, () => ({ id: 'om', msg: 'Ce mot fait trembler la page. Littéralement.' })],
+  [/\bOM\b/, () => ({ id: 'om', msg: 'Ce mot fait trembler la page. Littéralement.' })],
+  [/\bbox,? ?box\b/i, () => ({ id: 'boxbox', msg: 'Box, box !' })],
+  [/\bgta(\b|\d|v)/i, (nick) => ({ id: 'gta', msg: `Niveau de recherche ⭐⭐⭐⭐⭐ ${nick} se planque à Vice City, réponse dès que ça se calme.`, rain: '🌴' })],
+  [/je t'?aime|jtm|je t’aime/i, (nick) => ({ id: 'amour', msg: `${nick} rougit 😳`, rain: '💖' })],
+  [/\bvroum|\bdrs\b/i, () => ({ id: 'vroum', msg: 'DRS ouvert, mode GP activé 🏎️💨', rain: '🏁', gp: true })],
+  [/siu+\b/i, () => ({ id: 'siu', msg: 'SIUUUU 🐐', rain: '⚽' })],
+  [/kebab|tacos|sushi/i, () => ({ id: 'faim', msg: 'Bonne idée, ça c’est un vrai motif 🤤' })],
+  [/flemme/i, () => ({ id: 'flemme', msg: 'Toi aussi ? On est pareils 😴' })],
+  // PLK : son nom et ses titres
+  [/\bplk\b/i, (nick) => ({ id: 'plk', msg: `PLK dans les enceintes : ${nick} vient de couper toutes ses notifs.`, show: { title: 'PLK', sub: 'Lumières éteintes. Téléphones en l’air.' } })],
+  [/petrouchka/i, () => ({ id: 'petrouchka', msg: 'Petrouchka : même les créneaux se mettent à danser 🪆', rain: '🪆', dance: true })],
+  [/\bpilote\b/i, () => ({ id: 'pilote', msg: 'Pilote, avec Hamza à la radio. Mode GP activé 🏎️', rain: '🎧', gp: true })],
+  [/\benna\b|grand gar[cç]on|chambre 140|\b2069\b|\bt[ée]n[ée]breux\b/i, () => ({ id: 'disque', msg: 'Tu connais la discographie. Cette demande passe disque d’or 💿', rain: '💿' })],
+  // Ceux qui prennent tout l'écran (SCENES)
+  [/\bl[ée]gos?\b/i, () => ({ id: 'lego', msg: 'Attention à pas marcher sur une brique 🧱' })],
+  [/genshin/i, (nick) => ({ id: 'voeu', msg: `Un vœu est parti. ${nick} décline toute responsabilité sur le tirage 🌠` })],
+  [/\bp[ée]nalt(y|ys|ies)\b/i, () => ({ id: 'penalty', msg: 'Tout le stade retient son souffle ⚽' })],
+  [/parfum|perfume/i, () => ({ id: 'brume', msg: 'Ça sent la bonne idée 🌸' })],
+]
+/** Le dernier mot tapé l'emporte : « Petrouchka de PLK » fait donc les deux au fil de la frappe */
+export const wordEgg = (text: string, nick: string): Egg | null =>
+  EGGS.map(([re, egg]) => ({ at: text.search(re), egg })).filter((x) => x.at >= 0).sort((a, b) => b.at - a.at)[0]?.egg(nick) ?? null
 
-/** PLK : son nom et ses titres. Le dernier tapé l'emporte, « Petrouchka de PLK » fait donc les deux au fil de la frappe */
-function plkEgg(t: string, nick: string): Egg | null {
-  const eggs: [RegExp, Egg][] = [
-    [/\bplk\b/, { id: 'plk', msg: `PLK dans les enceintes : ${nick} vient de couper toutes ses notifs.`, show: { title: 'PLK', sub: 'Lumières éteintes. Téléphones en l’air.' } }],
-    [/petrouchka/, { id: 'petrouchka', msg: 'Petrouchka : même les créneaux se mettent à danser 🪆', rain: '🪆', dance: true }],
-    [/\bpilote\b/, { id: 'pilote', msg: 'Pilote, avec Hamza à la radio. Mode GP activé 🏎️', rain: '🎧', gp: true }],
-    [/\benna\b|grand gar[cç]on|chambre 140|\b2069\b|\bt[ée]n[ée]breux\b/, { id: 'disque', msg: 'Tu connais la discographie. Cette demande passe disque d’or 💿', rain: '💿' }],
-  ]
-  return eggs.map(([re, egg]) => ({ at: t.search(re), egg })).filter((x) => x.at >= 0).sort((a, b) => b.at - a.at)[0]?.egg ?? null
-}
+/** Mots qui ouvrent une scène plein écran (`src/pages/dispo/`) */
+export const SCENES = ['lego', 'voeu', 'penalty', 'brume'] as const
+export type SceneId = (typeof SCENES)[number]
 
 /** Rendez-vous d'1 h 40 pile (« HH:MM ») : 140, comme la chambre */
 export const room140 = (start: string, end: string): string | null =>
@@ -250,7 +254,8 @@ export const rollMask = (i: number, rnd = Math.random) => (rnd() < 0.02 ? UNICOR
 
 export type SecretId = 'feux' | 'gratter' | 'cordon' | 'taps' | 'masque' | 'chute' | 'sieste' | 'haut' | 'konami' | 'insiste' | 'indecis' | 'marathon'
   | 'moi' | 'fan' | 'vroum' | 'boxbox' | 'om' | 'gta' | 'siu' | 'amour' | 'faim' | 'flemme' | 'plk' | 'petrouchka' | 'pilote' | 'disque' | 'chambre'
-  | 'licorne' | 'tampon' | 'revenant' | 'minuit' | 'quatre20' | 'vendredi13' | 'anniv' | 'vip'
+  | 'lego' | 'voeu' | 'penalty' | 'brume' | 'penche'
+  | 'licorne' | 'tampon' | 'revenant' | 'minuit' | 'quatre20' | 'vendredi13' | 'anniv' | 'vip' | 'cinq' | 'var' | 'foule'
 interface Secret { emoji: string; name: string; hint: string; word?: boolean; rare?: boolean }
 
 /**
@@ -285,6 +290,11 @@ export const SECRETS: Record<SecretId, Secret> = {
   pilote: { emoji: '🎧', name: 'La radio de bord', hint: 'D’une main il tient le volant, de l’autre un couplet.', word: true },
   disque: { emoji: '💿', name: 'Disque d’or', hint: 'Un enfant devenu grand, une année lointaine, un numéro de porte. Un seul suffit.', word: true },
   chambre: { emoji: '🔑', name: 'La chambre 140', hint: 'Ni l’heure ni le jour : ici, c’est la durée qui ouvre la porte.' },
+  lego: { emoji: '🧱', name: 'La page en briques', hint: 'Danois, increvable, et redoutable pieds nus dans le noir.', word: true },
+  voeu: { emoji: '🌠', name: 'Le vœu', hint: 'Un monde gratuit, où tout le monde finit par payer pour une étoile filante.', word: true },
+  penalty: { emoji: '🥅', name: 'La séance', hint: 'Onze mètres, un ballon, et une seule personne en face.', word: true },
+  brume: { emoji: '🌫️', name: 'Le pschitt', hint: 'Trois notes sans musique : une de tête, une de cœur, une de fond.', word: true },
+  penche: { emoji: '🙃', name: 'La page penchée', hint: 'Elle ne tient droit que si toi aussi.' },
   licorne: { emoji: '🦄', name: 'La licorne', hint: '', rare: true },
   tampon: { emoji: '🎫', name: 'Le billet composté', hint: '', rare: true },
   revenant: { emoji: '👻', name: 'Le revenant', hint: '', rare: true },
@@ -293,6 +303,9 @@ export const SECRETS: Record<SecretId, Secret> = {
   vendredi13: { emoji: '🕸️', name: 'Vendredi 13', hint: '', rare: true },
   anniv: { emoji: '🎂', name: 'L’anniversaire', hint: '', rare: true },
   vip: { emoji: '👑', name: 'Accès total', hint: '', rare: true },
+  cinq: { emoji: '🌟', name: 'Cinq étoiles', hint: '', rare: true },
+  var: { emoji: '📺', name: 'L’assistance vidéo', hint: '', rare: true },
+  foule: { emoji: '🙌', name: 'Le public', hint: '', rare: true },
 }
 export const SECRET_IDS = Object.keys(SECRETS) as SecretId[]
 export const SECRET_TOTAL = SECRET_IDS.filter((id) => !SECRETS[id].rare).length
@@ -312,12 +325,15 @@ export function startVerdict(ms: number | null): string {
   return 'Le peloton est déjà au virage 3.'
 }
 
-/** Record ajouté au petit mot (une seule ligne, remplacée si elle y est déjà), dans la limite de longueur */
-export function withReaction(message: string, ms: number, max = 500): string {
-  const line = `🚦 Mon départ : ${fmtReaction(ms)}`
-  const rest = message.replace(/\n?🚦 Mon départ : [\d,]+ s/u, '')
+/** Ligne de jeu dans le petit mot : une seule par jeu (remplacée si elle y est déjà), dans la limite de longueur */
+function withLine(message: string, mark: string, text: string, max: number): string {
+  const line = `${mark} : ${text}`
+  const rest = message.split('\n').filter((l) => !l.startsWith(`${mark} : `)).join('\n')
   return `${rest.slice(0, max - line.length - 1)}${rest ? '\n' : ''}${line}`
 }
+export const withReaction = (message: string, ms: number, max = 500) => withLine(message, '🚦 Mon départ', fmtReaction(ms), max)
+export const withGoals = (message: string, goals: number, max = 500) => withLine(message, '🥅 Mes tirs au but', `${goals} sur ${SHOTS}`, max)
+export const withWish = (message: string, w: Wish, max = 500) => withLine(message, '🌠 Mon vœu', `${'★'.repeat(w.stars)} ${w.lot}`, max)
 
 /** Record lu dans un petit mot (ms), null s'il n'y en a pas */
 export function readReaction(message = ''): number | null {
@@ -383,3 +399,62 @@ export const VIP_STATUS: typeof STATUS_FUN = {
 /** Demandes reçues : la liste VIP passe vraiment devant (l'ordre du reste ne bouge pas) */
 export const vipFirst = <T extends { name: string }>(rows: readonly T[], list?: readonly number[]): T[] =>
   [...rows].sort((a, b) => +!!vipName(b.name, list) - +!!vipName(a.name, list))
+
+// --- Séance de tirs au but -------------------------------------------------------------------
+
+export const SHOTS = 5
+/** Où part le ballon : x de -1 (poteau gauche) à 1 (poteau droit), y de 0 (pelouse) à 1 (barre) */
+export interface Shot { x: number; y: number }
+/** Côté où plonge le gardien (-1 gauche, 0 au milieu, 1 droite), vu du tireur */
+export type Side = -1 | 0 | 1
+export type ShotResult = 'goal' | 'saved' | 'post' | 'out'
+
+/**
+ * Le ballon part où pointe le doigt ; la vitesse du geste donne la hauteur.
+ * `reach` = distance du ballon au but, en demi-largeurs de but. Null si le geste ne monte pas.
+ */
+export function aim(dx: number, up: number, ms: number, reach: number): Shot | null {
+  if (up < 24) return null
+  return { x: (dx / up) * reach, y: Math.max(0.06, Math.hypot(dx, up) / Math.max(ms, 30) / 3.2) }
+}
+/** Le gardien retient ton dernier tir, une fois sur deux environ */
+export const dive = (last?: Shot, rnd: () => number = Math.random): Side =>
+  last && rnd() < 0.45 ? (Math.abs(last.x) < 0.3 ? 0 : last.x < 0 ? -1 : 1) : ([-1, 0, 1] as const)[Math.floor(rnd() * 3)]
+/** Les lucarnes et le ras du poteau restent hors de portée du gardien */
+export function shoot({ x, y }: Shot, side: Side): ShotResult {
+  const far = Math.max(Math.abs(x), y)
+  if (far > 1.06) return 'out'
+  if (far > 0.96) return 'post'
+  if (side === 0) return Math.abs(x) < 0.3 ? 'saved' : 'goal'
+  const d = x * side
+  return d > 0.12 && d < 0.82 && y < 0.8 ? 'saved' : 'goal'
+}
+export const SHOT_LINES: Record<ShotResult, string[]> = {
+  goal: ['Au fond.', 'Prise à contre-pied.', 'Imparable.', 'Le filet a tremblé.'],
+  saved: ['Arrêté. Il avait lu dans tes yeux.', 'Les gants ont parlé.', 'Trop gentil, ce tir.'],
+  post: ['Poteau. Ça ne compte pas, mais c’était beau.', 'Le montant dit non.'],
+  out: ['En tribune. Quelqu’un repart avec un ballon.', 'Il est parti voir la Lune.'],
+}
+export const goalsVerdict = (goals: number) => [
+  'Le gardien n’a même pas sali son maillot.', 'Un but. On va dire que le terrain était gras.', 'Deux. On garde ça entre nous.',
+  'Trois. Solide, sans plus.', 'Quatre. Le sélectionneur a noté ton nom.', 'Cinq sur cinq. Le gardien demande son transfert.',
+][goals]
+
+// --- Le vœu ----------------------------------------------------------------------------------
+
+export interface Wish { stars: 3 | 4 | 5; lot: string }
+/** Un 5 étoiles sur 40 vœux, garanti au 40e */
+export const PITY = 40
+const LOTS: Record<Wish['stars'], (nick: string) => string[]> = {
+  3: () => ['un café tiède', 'un « on verra » officiel', 'un parapluie en carton', 'une chaussette, la gauche', 'un ticket de caisse illisible', 'une place debout', 'un stylo qui ne marche plus'],
+  4: () => ['le droit de choisir le film', 'la dernière part, sans débat', 'la place côté fenêtre', 'dix minutes de retard pardonnées', 'le chargeur, le bon'],
+  5: (nick) => [`${nick}, à l’heure`, `une réponse de ${nick} dans la minute`],
+}
+/** `since` = vœux déjà faits depuis le dernier 5 étoiles */
+export function makeWish(since: number, nick: string, rnd: () => number = Math.random): Wish {
+  const r = rnd()
+  const stars = since + 1 >= PITY || r < 1 / PITY ? 5 : r < 0.2 ? 4 : 3
+  return { stars, lot: pick(LOTS[stars](nick)) }
+}
+export const wishVerdict = (stars: Wish['stars']) =>
+  ({ 3: 'Classique.', 4: 'Pas mal. Garde-le précieusement.', 5: 'Personne ne va te croire. Fais une capture.' })[stars]
