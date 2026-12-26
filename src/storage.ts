@@ -59,7 +59,7 @@ export function dataStorage(given?: Box, today: () => string = () => dayKey(new 
     save(data: AppData): boolean {
       const raw = JSON.stringify(data)
       if (box().getItem(KEY) === raw || tryPut(KEY, raw)) return true
-      box().removeItem(MUSIC) // se relit sur Last.fm : à sacrifier avant une copie
+      box().removeItem(MUSIC) // se relit sur ListenBrainz : à sacrifier avant une copie
       if (tryPut(KEY, raw)) return true
       for (const old of copies().reverse()) {
         box().removeItem(COPY + old)

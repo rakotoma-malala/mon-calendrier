@@ -2,11 +2,13 @@
 // Les totaux déjà lus restent sur le téléphone, donc s'affichent tout de suite et sans réseau.
 import { useEffect, useSyncExternalStore } from 'react'
 import { useReturn, useToday } from './clock'
+import { dayKey } from './dates'
 import { storage, useStore } from './store'
 import { isDue, mergeTops, musicError, MusicError, readTops, usefulPeriods, type Tops } from './music'
 import type { MusicAccount } from './types'
 
-interface Book { user: string; tops: Record<string, Tops> }
+/** `since` : jour de la première écoute du compte (vide = aucune), appris à chaque lecture */
+interface Book { user: string; since?: string; tops: Record<string, Tops> }
 const RETRY = 2 * 60e3
 const nameOf = (a: MusicAccount) => a.user.toLowerCase()
 
@@ -22,7 +24,7 @@ const wants = new Map<object, { acc: MusicAccount; periods: string[] }>()
 function nextJob() {
   for (const { acc, periods } of wants.values()) {
     if (book?.user !== nameOf(acc)) book = { user: nameOf(acc), tops: {} } // autre compte : on repart de zéro
-    const period = periods.find((p) => isDue(p, book!.tops[p], new Date()))
+    const now = new Date(), period = usefulPeriods(periods, book.since, dayKey(now)).findLast((p) => isDue(p, book!.tops[p], now)) // du plus récent au plus ancien : la première lecture dit où commence le compte
     if (period) return { acc, period }
   }
 }
@@ -33,9 +35,11 @@ async function run(now = false) {
   try {
     for (let job = nextJob(); job; job = nextJob()) {
       tried = Date.now()
-      const tops = await readTops(job.acc, job.period, new Date())
+      const { tops, since } = await readTops(job.acc, job.period, new Date())
       if (book?.user !== nameOf(job.acc)) continue // compte changé pendant la lecture
-      book = { ...book, tops: { ...book.tops, [job.period]: tops } }
+      // Un historique plus ancien vient d'arriver : les mois déjà lus sont à refaire
+      const older = since && book.since !== undefined && (!book.since || since < book.since)
+      book = { ...book, since: since || book.since || '', tops: { ...(older ? {} : book.tops), [job.period]: tops } }
       error = ''
       storage.saveMusic(book)
       tell()
@@ -46,11 +50,12 @@ async function run(now = false) {
 
 /** `periods` : `WEEK` ou des mois (« 2026-12 »), additionnés. `tops` absent = rien lu encore ; `whole` = aucune période ne manque */
 export function useMusic(periods: string[]) {
-  const { data: { lastfm: acc } } = useStore(), day = useToday()
+  const { data: { listenbrainz: acc } } = useStore(), day = useToday()
   useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, () => version)
-  const useful = acc ? usefulPeriods(periods, acc.since, day) : [], key = useful.join()
+  const mine = acc && book?.user === nameOf(acc) ? book : undefined, key = periods.join()
+  const useful = acc ? usefulPeriods(periods, mine?.since, day) : []
   useEffect(() => {
-    if (!acc || !key) return
+    if (!acc) return
     const id = {}
     wants.set(id, { acc, periods: key.split(',') })
     void run()
@@ -58,7 +63,7 @@ export function useMusic(periods: string[]) {
     return () => { wants.delete(id); clearInterval(t) }
   }, [acc, key])
   useReturn(() => void run())
-  const known = acc && book?.user === nameOf(acc) ? useful.map((p) => book!.tops[p]).filter((t) => !!t) : []
+  const known = mine ? useful.map((p) => mine.tops[p]).filter((t) => !!t) : []
   const whole = known.length === useful.length
-  return { acc, tops: mergeTops(known), whole, waiting: !whole && !error, error: useful.length && error ? error : undefined, retry: () => void run(true) }
+  return { acc, since: mine?.since, tops: mergeTops(known), whole, waiting: !whole && !error, error: useful.length && error ? error : undefined, retry: () => void run(true) }
 }

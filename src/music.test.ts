@@ -1,55 +1,61 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { emptyData, normalizeData } from './data'
-import { bounds, connect, isDue, mergeTops, monthsOf, parsePlays, parseUser, readTops, topsOf, usefulPeriods, WEEK, type Play, type Tops } from './music'
+import { bounds, connect, isDue, mergeTops, monthsOf, parsePlays, readTops, topsOf, usefulPeriods, WEEK, type Play, type Tops } from './music'
 import { dataStorage, KEY } from './storage'
 
 const NOW = new Date(2026, 11, 28, 14, 0), at = (day: number, h = 12) => new Date(2026, 11, day, h).getTime() / 1000
-const track = (artist: string, name: string, uts?: number) => ({ artist: { mbid: '', '#text': artist }, name, album: { '#text': '' }, ...(uts ? { date: { uts: String(uts), '#text': '' } } : { '@attr': { nowplaying: 'true' } }) })
-const page = (tracks: unknown, totalPages = 1) => ({ recenttracks: { track: tracks, '@attr': { user: 'Moi', page: '1', totalPages: String(totalPages) } } })
-const reply = (f: (q: URLSearchParams) => unknown) => {
-  const calls: URLSearchParams[] = []
-  vi.stubGlobal('fetch', async (url: string) => { const q = new URL(url).searchParams; calls.push(q); return { json: async () => f(q) } })
+const listen = (artist: string, title: string, t: number) => ({ inserted_at: t, listened_at: t, track_metadata: { artist_name: artist, track_name: title, additional_info: {} } })
+const FIRST = at(26)
+const page = (listens: unknown[], oldest = FIRST) => ({ payload: { count: listens.length, listens, oldest_listen_ts: oldest, user_id: 'Moi' } })
+/** Comme le vrai service : les écoutes d'avant `max_ts`, la plus récente d'abord */
+const serve = (all: ReturnType<typeof listen>[], size = 1000) => (q: URLSearchParams) => page(all.filter((l) => l.listened_at < Number(q.get('max_ts') ?? 9e12)).sort((a, b) => b.listened_at - a.listened_at).slice(0, Math.min(size, Number(q.get('count')))), all.length ? Math.min(...all.map((l) => l.listened_at)) : 0)
+const reply = (f: (q: URLSearchParams) => unknown, status = 200) => {
+  const calls: URL[] = []
+  vi.stubGlobal('fetch', async (url: string) => { const u = new URL(url); calls.push(u); return { ok: status === 200, status, json: async () => f(u.searchParams) } })
   return calls
 }
 afterEach(() => vi.unstubAllGlobals())
-const acc = { user: 'Moi', key: 'k' }
+const acc = { user: 'Moi' }
 
-describe('lecture de Last.fm', () => {
-  it('ignore le titre en cours, et accepte une seule écoute hors liste', () => {
-    expect(parsePlays(page([track('PLK', 'Petrouchka'), track('PLK', 'Demain', at(27))], 3))).toEqual({ plays: [{ at: at(27), artist: 'PLK', title: 'Demain' }], pages: 3 })
-    expect(parsePlays(page(track('PLK', 'Demain', at(27)))).plays).toHaveLength(1)
-    expect(parsePlays({ recenttracks: { track: [], '@attr': { totalPages: '0' } } })).toEqual({ plays: [], pages: 0 })
-  })
-  it('dit ce qui ne va pas', () => {
-    expect(() => parsePlays({ error: 17, message: 'Login: User required to be logged in' })).toThrow(/cachées/)
-    expect(() => parseUser({ error: 6, message: 'User not found' })).toThrow(/pseudo/)
+describe('lecture de ListenBrainz', () => {
+  it('garde artiste, titre et heure, et saute une ligne abîmée', () => {
+    expect(parsePlays(page([listen('PLK', ' Demain ', at(27)), { listened_at: at(26), track_metadata: { artist_name: 'PLK' } }]))).toEqual({ plays: [{ at: at(27), artist: 'PLK', title: 'Demain' }], end: at(26), since: '2026-12-26' })
+    expect(parsePlays(page([], 0))).toEqual({ plays: [], end: undefined, since: '' })
+    expect(parsePlays(page([], FIRST)).since).toBe('2026-12-26') // rien si tôt, mais on sait quand ça commence
     expect(() => parsePlays({})).toThrow(/ne répond pas/)
   })
-  it('compte trouvé : pseudo officiel et jour d’inscription', async () => {
-    const calls = reply((q) => (q.get('method') === 'user.getinfo' ? { user: { name: 'MoiMeme', registered: { unixtime: String(at(26)), '#text': at(26) } } } : page([])))
-    expect(await connect(' @moimeme ', ' abc ')).toEqual({ user: 'MoiMeme', key: 'abc', since: '2026-12-26' })
-    expect(calls.map((q) => [q.get('method'), q.get('user'), q.get('api_key')])).toEqual([['user.getinfo', 'moimeme', 'abc'], ['user.getrecenttracks', 'MoiMeme', 'abc']])
+  it('compte : seul le pseudo part', async () => {
+    const calls = reply(serve([]))
+    expect(await connect(' @Moi é ')).toEqual({ user: 'Moi é' })
+    expect(calls.map(String)).toEqual(['https://api.listenbrainz.org/1/user/Moi%20%C3%A9/listens?count=1'])
   })
-  it('refuse un compte aux écoutes cachées, ou une mauvaise clé', async () => {
-    reply((q) => (q.get('method') === 'user.getinfo' ? { user: { name: 'Moi' } } : { error: 17 }))
-    await expect(connect('moi', 'k')).rejects.toThrow(/cachées/)
-    reply(() => ({ error: 10, message: 'Invalid API key' }))
-    await expect(connect('moi', 'k')).rejects.toThrow(/API key/)
-  })
-  it('sans réseau : un message, jamais une erreur brute', async () => {
+  it('dit ce qui ne va pas', async () => {
+    reply(() => ({ code: 404, error: 'Cannot find user: x' }), 404)
+    await expect(connect('x')).rejects.toThrow(/pseudo/)
+    reply(() => ({}), 429)
+    await expect(readTops(acc, WEEK, NOW)).rejects.toThrow(/pause/)
+    reply(() => ({}), 503)
+    await expect(readTops(acc, WEEK, NOW)).rejects.toThrow('ListenBrainz ne répond pas. Réessaie dans un instant.')
     vi.stubGlobal('fetch', async () => { throw new TypeError('Load failed') })
-    await expect(readTops(acc, WEEK, NOW)).rejects.toThrow('Last.fm ne répond pas. Réessaie dans un instant.')
+    await expect(readTops(acc, WEEK, NOW)).rejects.toThrow('ListenBrainz ne répond pas. Réessaie dans un instant.')
   })
-  it('lit toutes les pages, sans compter deux fois une ligne décalée', async () => {
-    const calls = reply((q) => page(q.get('page') === '1' ? [track('PLK', 'A', at(28, 10)), track('PLK', 'B', at(28, 9))] : [track('PLK', 'B', at(28, 9)), track('SDM', 'C', at(27)), track('SDM', 'Trop vieux', at(3))], 2))
-    const t = await readTops(acc, WEEK, NOW)
-    expect(calls).toHaveLength(2)
-    expect(t).toMatchObject({ plays: 3, artists: [['PLK', 2], ['SDM', 1]], last: [{ title: 'A' }, { title: 'B' }, { title: 'C' }] })
-    expect(calls[0].get('from')).toBe(String(new Date(2026, 11, 22).getTime() / 1000))
+  it('lit toutes les pages, même quand deux écoutes ont la même heure, et s’arrête au début de la période', async () => {
+    const all = [listen('PLK', 'A', at(28, 10)), listen('PLK', 'B', at(28, 9)), listen('PLK', 'C', at(28, 9)), listen('SDM', 'D', at(27)), listen('SDM', 'Trop vieux', at(3)), listen('SDM', 'Très vieux', at(2)), listen('SDM', 'Encore', at(1))]
+    const calls = reply(serve(all, 2)), { tops, since } = await readTops(acc, WEEK, NOW)
+    expect(tops).toMatchObject({ plays: 4, artists: [['PLK', 3], ['SDM', 1]], last: [{ title: 'A' }, { title: 'B' }, { title: 'C' }, { title: 'D' }] })
+    expect(since).toBe('2026-12-01')
+    expect(calls.length).toBeLessThan(6)
+  })
+  it('page pleine d’une seule seconde : la lecture avance quand même', async () => {
+    const same = [1, 2, 3, 4].map((n) => listen('PLK', `S${n}`, at(28, 9)))
+    const calls = reply(serve([...same, listen('PLK', 'Z', at(27))], 2)), { tops } = await readTops(acc, WEEK, NOW)
+    expect(tops.artists[0][0]).toBe('PLK')
+    expect(tops.last!.some((p) => p.title === 'Z')).toBe(true)
+    expect(calls.length).toBeLessThan(8)
   })
   it('un mois ne garde que ses totaux', async () => {
-    reply(() => page([track('PLK', 'A', at(28, 10))]))
-    expect((await readTops(acc, '2026-12', NOW)).last).toBeUndefined()
+    reply(serve([listen('PLK', 'A', at(28, 10))]))
+    expect((await readTops(acc, '2026-12', NOW)).tops).toMatchObject({ plays: 1, last: undefined })
   })
 })
 
@@ -79,9 +85,10 @@ describe('quand relire', () => {
     expect(isDue('2026-12', read(new Date(2027, 0, 16)), later)).toBe(false)
     expect(isDue(WEEK, read(new Date(2027, 0, 16)), later)).toBe(true)
   })
-  it('rien avant l’inscription ni dans le futur', () => {
+  it('rien avant la première écoute ni dans le futur', () => {
     expect(usefulPeriods(monthsOf(2026), '2026-12-26', '2026-12-28')).toEqual(['2026-12'])
-    expect(usefulPeriods(monthsOf(2026), '2026-12-05', '2026-12-28')).toEqual(['2026-11', '2026-12']) // une écoute peut dater d'avant l'inscription
+    expect(usefulPeriods(monthsOf(2026), '', '2026-12-28')).toEqual(['2026-12']) // compte encore vide
+    expect(usefulPeriods(monthsOf(2026), undefined, '2026-12-28')).toHaveLength(12) // pas encore su
     expect(usefulPeriods([WEEK, '2027-01'], undefined, '2026-12-28')).toEqual([WEEK])
   })
   it('un mois va du premier au dernier jour, heure du téléphone', () => {
@@ -91,9 +98,9 @@ describe('quand relire', () => {
 
 describe('ce qui reste sur le téléphone', () => {
   it('compte abîmé = pas de compte', () => {
-    const of = (lastfm: unknown) => normalizeData({ ...emptyData(), lastfm }).lastfm
-    expect([of({ user: 'moi' }), of({ user: ' ', key: 'k' }), of('x')]).toEqual([undefined, undefined, undefined])
-    expect(of({ user: 'moi', key: 'k', since: 'hier' })).toEqual({ user: 'moi', key: 'k', since: undefined })
+    const of = (listenbrainz: unknown) => normalizeData({ ...emptyData(), listenbrainz }).listenbrainz
+    expect([of({ user: ' ' }), of({}), of('x'), of(null)]).toEqual([undefined, undefined, undefined, undefined])
+    expect(of({ user: 'moi' })).toEqual({ user: 'moi' })
   })
   it('stockage plein : les écoutes partent avant les copies de sauvegarde', () => {
     const m = new Map<string, string>(); let room = Infinity

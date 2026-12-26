@@ -255,6 +255,9 @@
 .music-top small { display: block; font-size: 14px; }
 .music-top b { display: block; margin: 4px 0 6px; font: var(--face) clamp(38px, 12vw, 52px)/1.04 var(--display); letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; }
 .music-top p { margin: 0; }
+.music-steps { margin: 0; padding-left: 22px; list-style: decimal; }
+.music-steps li { padding-left: 4px; }
+.music-steps li + li { margin-top: 10px; }
 .mirage :is(main, .sheet) .vitrine { margin: 0; padding: 0 0 20px; border-radius: 0; color: inherit; background: none; box-shadow: none; }
 .mirage :is(main, .sheet) .vitrine-head { padding-inline: 0; }
 .mirage :is(main, .sheet) .vitrine-head button { padding-inline: 0; font-weight: 400; color: inherit; }

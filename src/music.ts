@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
-// Écoutes : Last.fm, lu directement par le téléphone. Seuls le pseudo et la clé sont envoyés, et seulement
-// à Last.fm. Une période (sept jours, ou un mois) se lit écoute par écoute, puis on n'en garde que les totaux.
+// Écoutes : ListenBrainz (gratuit, sans clé), lu directement par le téléphone. Seul le pseudo est envoyé.
+// ListenBrainz recopie lui-même Last.fm, dont la lecture est payante depuis décembre 2026. Une période (sept jours, ou un mois) se lit écoute par écoute, puis on n'en garde que les totaux.
 // ---------------------------------------------------------------------------
 import { addDays, dayKey, keyToDate } from './dates'
 import type { MusicAccount } from './types'
@@ -14,37 +14,26 @@ export interface Tops { at: number; plays: number; artists: [name: string, count
 export const WEEK = '7j'
 /** Totaux gardés par mois : assez pour refaire l'année sans remplir le téléphone */
 const KEEP_ARTISTS = 300, KEEP_TRACKS = 150, LAST = 5
-/** Une app peut envoyer une écoute jusqu'à deux semaines après : le mois fini n'est définitif qu'ensuite */
+/** Une app peut envoyer une écoute jusqu'à deux semaines après, et la copie depuis Last.fm prend quelques heures : le mois fini n'est définitif qu'ensuite */
 const LATE = 15
 
 export class MusicError extends Error {}
 const SAY: Record<number, string> = {
-  6: 'Aucun compte Last.fm à ce nom. Vérifie ton pseudo.',
-  10: 'Last.fm refuse cette clé. Recopie la ligne «\u00a0API key\u00a0», pas «\u00a0Shared secret\u00a0».',
-  17: 'Tes écoutes récentes sont cachées. Dans les réglages de confidentialité de Last.fm, laisse-les visibles.',
-  26: 'Last.fm a suspendu cette clé. Crée-en une autre.',
-  29: 'Last.fm demande une pause. Réessaie dans quelques minutes.',
+  404: 'Aucun compte ListenBrainz à ce nom. Vérifie ton pseudo.',
+  429: 'ListenBrainz demande une pause. Réessaie dans une minute.',
 }
-/** Réponse d'erreur de Last.fm → ce qu'on dit à l'écran */
-export const musicError = (code?: unknown) => new MusicError(SAY[Number(code)] ?? 'Last.fm ne répond pas. Réessaie dans un instant.')
+/** Réponse HTTP de ListenBrainz → ce qu'on dit à l'écran */
+export const musicError = (status = 0) => new MusicError(SAY[status] ?? 'ListenBrainz ne répond pas. Réessaie dans un instant.')
 
-const text = (v: any): string => (typeof v === 'string' ? v : typeof v?.name === 'string' ? v.name : typeof v?.['#text'] === 'string' ? v['#text'] : '').trim()
-const listOf = (v: any): any[] => (Array.isArray(v) ? v : v ? [v] : []) // une seule écoute : l'objet arrive sans sa liste
+const text = (v: any): string => (typeof v === 'string' ? v.trim() : '')
 
-/** Une page d'écoutes. Le titre en cours n'a pas encore de date : il ne compte pas */
-export function parsePlays(j: any): { plays: Play[]; pages: number } {
-  const r = j?.recenttracks
-  if (!r) throw musicError(j?.error)
-  const plays = listOf(r.track).map((t) => ({ at: Number(t?.date?.uts), artist: text(t?.artist), title: text(t?.name) })).filter((p) => p.at > 0 && p.artist && p.title)
-  return { plays, pages: Number(r['@attr']?.totalPages) || 0 }
-}
-
-/** Compte trouvé : pseudo tel que Last.fm l'écrit, et jour d'inscription */
-export function parseUser(j: any): { user: string; since?: string } {
-  const user = text(j?.user)
-  if (!user) throw musicError(j?.error)
-  const t = Number(j.user.registered?.unixtime ?? j.user.registered?.['#text'])
-  return { user, since: t > 0 ? dayKey(new Date(t * 1000)) : undefined }
+/** Une page d'écoutes, la plus récente d'abord. `end` = heure de la plus ancienne ligne, pour demander la suite ; `since` = jour de la toute première écoute du compte, vide s'il n'y en a aucune */
+export function parsePlays(j: any): { plays: Play[]; end?: number; since: string } {
+  const r = j?.payload
+  if (!Array.isArray(r?.listens)) throw musicError()
+  const rows: Play[] = r.listens.map((l: any) => ({ at: Number(l?.listened_at), artist: text(l?.track_metadata?.artist_name), title: text(l?.track_metadata?.track_name) })).filter((p: Play) => p.at > 0)
+  const end = rows.length ? Math.min(...rows.map((p) => p.at)) : undefined, first = Number(r.oldest_listen_ts) || end // compteur du site parfois en retard d'une écoute
+  return { plays: rows.filter((p) => p.artist && p.title), end, since: first ? dayKey(new Date(first * 1000)) : '' }
 }
 
 const byCount = <T extends unknown[]>(m: Map<string, T>) => [...m.values()].sort((a, b) => (b.at(-1) as number) - (a.at(-1) as number))
@@ -85,40 +74,41 @@ export function isDue(period: string, had: Tops | undefined, now: Date, fresh = 
   if (period !== WEEK && had.at >= addDays(bounds(period, now)[1], LATE).getTime()) return false
   return now.getTime() - had.at >= fresh
 }
-/** Périodes qui peuvent avoir des écoutes : ni avant l'inscription (à deux semaines près), ni dans le futur */
+/** Périodes qui peuvent avoir des écoutes : ni avant la première (absente = pas encore su, vide = aucune), ni dans le futur */
 export function usefulPeriods(periods: string[], since: string | undefined, today: string) {
-  const first = since ? dayKey(addDays(keyToDate(since), -LATE)).slice(0, 7) : '', last = today.slice(0, 7)
+  const last = today.slice(0, 7), first = since === '' ? last : since?.slice(0, 7) ?? ''
   return periods.filter((p) => p === WEEK || (p >= first && p <= last))
 }
 /** « 1 240 écoutes » */
 export const listens = (n: number) => `${n.toLocaleString('fr-FR')}\u00a0écoute${n > 1 ? 's' : ''}`
 export const monthsOf = (year: number) => Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, '0')}`)
 
-async function ask(method: string, acc: Pick<MusicAccount, 'user' | 'key'>, more: Record<string, string | number> = {}) {
-  const q = new URLSearchParams({ method, user: acc.user, api_key: acc.key, format: 'json', ...Object.fromEntries(Object.entries(more).map(([k, v]) => [k, String(v)])) })
-  // Un refus arrive avec un code HTTP d'erreur et son explication dans la réponse : on la lit toujours
-  const j = await fetch(`https://ws.audioscrobbler.com/2.0/?${q}`).then((r) => r.json()).catch(() => { throw musicError() })
-  if (j?.error) throw musicError(j.error)
-  return j
+async function ask(user: string, more: Record<string, number>) {
+  const q = new URLSearchParams(Object.entries(more).map(([k, v]) => [k, String(v)]))
+  const r = await fetch(`https://api.listenbrainz.org/1/user/${encodeURIComponent(user)}/listens?${q}`).catch(() => { throw musicError() })
+  if (!r.ok) throw musicError(r.status)
+  return parsePlays(await r.json().catch(() => null))
 }
 
-/** Vérifie le pseudo et la clé, et rend le compte à garder */
-export async function connect(user: string, key: string): Promise<MusicAccount> {
-  const acc = { user: user.trim().replace(/^@/, ''), key: key.trim() }
-  const found = parseUser(await ask('user.getinfo', acc))
-  await ask('user.getrecenttracks', { ...acc, user: found.user }, { limit: 1 }) // des écoutes cachées se disent tout de suite
-  return { ...found, key: acc.key }
+/** Vérifie que le compte existe, et le rend tel qu'on le garde */
+export async function connect(user: string): Promise<MusicAccount> {
+  const name = user.trim().replace(/^@/, '')
+  await ask(name, { count: 1 })
+  return { user: name }
 }
 
 const PAGE = 200, MAX_PAGES = 40
-export async function readTops(acc: MusicAccount, period: string, now: Date): Promise<Tops> {
+export async function readTops(acc: MusicAccount, period: string, now: Date): Promise<{ tops: Tops; since: string }> {
   const [from, to] = bounds(period, now).map((d) => Math.floor(d.getTime() / 1000)), seen = new Map<string, Play>()
-  for (let page = 1, pages = 1; page <= Math.min(pages, MAX_PAGES); page++) {
-    const r = parsePlays(await ask('user.getrecenttracks', acc, { from, to, limit: PAGE, page }))
-    // Une écoute reçue pendant la lecture décale les pages : la même ligne ne compte qu'une fois
+  let before = to, since = ''
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const r = await ask(acc.user, { max_ts: before, count: PAGE })
+    // Deux pages se recouvrent d'une seconde (deux écoutes peuvent avoir la même heure) : une ligne ne compte qu'une fois
     for (const p of r.plays) if (p.at >= from && p.at < to) seen.set(`${p.at}\n${p.artist}\n${p.title}`, p)
-    pages = r.pages
+    since = r.since || since
+    if (r.end === undefined || r.end < from) break
+    before = r.end + 1 < before ? r.end + 1 : r.end
   }
   const tops = topsOf([...seen.values()], now.getTime())
-  return period === WEEK ? tops : { ...tops, last: undefined }
+  return { tops: period === WEEK ? tops : { ...tops, last: undefined }, since }
 }

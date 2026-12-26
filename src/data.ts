@@ -31,7 +31,7 @@ export function normalizeData(raw: unknown, today = dayKey(new Date())): AppData
     challenge: isDay(j.challenge?.since) ? j.challenge : undefined,
     usuals: dict(j.usuals, (_, v) => positive(v)),
     city: j.city && isText(j.city.name) && Number.isFinite(j.city.lat) && Number.isFinite(j.city.lon) ? j.city : undefined,
-    lastfm: j.lastfm && isText(j.lastfm.user) && j.lastfm.user.trim() && isText(j.lastfm.key) && j.lastfm.key.trim() ? { user: j.lastfm.user, key: j.lastfm.key, since: only(isDay, j.lastfm.since) } : undefined,
+    listenbrainz: isText(j.listenbrainz?.user) && j.listenbrainz.user.trim() ? { user: j.listenbrainz.user } : undefined,
     layout: j.layout && typeof j.layout === 'object' ? { hide: list(j.layout.hide).filter(isText), order: list(j.layout.order).filter(isText), sections: SECTIONS.map((s) => s.id).filter((id) => list(j.layout!.sections).includes(id)) } : undefined,
     livery: LIVERIES.find((l) => l.id === j.livery)?.id,
     story: j.story && typeof j.story === 'object' ? { hide: list(j.story.hide).filter(isText) } : undefined,

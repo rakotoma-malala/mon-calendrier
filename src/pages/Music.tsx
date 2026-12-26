@@ -1,4 +1,4 @@
-// Rétro › Musique : ton artiste, tes sons et tes derniers titres, d'après ton compte Last.fm.
+// Rétro › Musique : ton artiste, tes sons et tes derniers titres, d'après ton compte ListenBrainz.
 import { useState } from 'react'
 import { useStore } from '../store'
 import { Choice, Empty, Field } from '../components'
@@ -44,9 +44,9 @@ export default function Music() {
           <h3>Derniers titres</h3>
           <ul className="rank">{tops!.last.map((p) => <li key={`${p.at}${p.title}`}><span className="grow rank-name">{p.title}<small className="muted">{p.artist}</small></span><small className="muted">{when(p, day)}</small></li>)}</ul>
         </>}
-      </> : tops ? <Empty>Aucune écoute reçue {view === 'semaine' ? 'ces sept derniers jours' : view === 'mois' ? 'ce mois-ci' : 'cette année'}. Ouvre l’app qui note tes écoutes : elle ne les a peut-être pas encore envoyées.</Empty>
+      </> : tops ? <Empty>Aucune écoute reçue {view === 'semaine' ? 'ces sept derniers jours' : view === 'mois' ? 'ce mois-ci' : 'cette année'}. Ouvre l’app qui note tes écoutes, puis laisse quelques heures à ListenBrainz pour les recopier.</Empty>
         : waiting ? <Empty>Lecture de tes écoutes…</Empty> : null}
-      <p className="muted">Écoutes notées par <a href={`https://www.last.fm/user/${encodeURIComponent(acc.user)}`} target="_blank" rel="noreferrer">Last.fm</a>{tops ? `, lues à ${timeLabel(new Date(tops.at).toISOString())}` : ''}.</p>
+      <p className="muted">Écoutes lues sur <a href={`https://listenbrainz.org/user/${encodeURIComponent(acc.user)}/`} target="_blank" rel="noreferrer">ListenBrainz</a>{tops ? ` à ${timeLabel(new Date(tops.at).toISOString())}` : ''}.</p>
       <button type="button" className="link" onClick={() => setSetup(true)}>Changer de compte</button>
     </>
   )
@@ -59,33 +59,36 @@ function when(p: Play, day: string) {
 
 /** Brancher, changer ou débrancher le compte */
 function Setup({ close }: { close: () => void }) {
-  const { data: { lastfm: acc }, update } = useStore()
+  const { data: { listenbrainz: acc }, update } = useStore()
   const [user, setUser] = useState(acc?.user ?? '')
-  const [key, setKey] = useState(acc?.key ?? '')
   const [state, setState] = useState<{ busy?: boolean; error?: string }>({})
   const save = async () => {
     setState({ busy: true })
     try {
-      const found = await connect(user, key)
-      update((d) => ({ ...d, lastfm: found }))
+      const found = await connect(user)
+      update((d) => ({ ...d, listenbrainz: found }))
       close()
     } catch (e) { setState({ error: e instanceof MusicError ? e.message : 'Ça n’a pas marché. Réessaie.' }) }
   }
-  const plain = { autoCapitalize: 'none', autoCorrect: 'off', autoComplete: 'off', spellCheck: false } as const
   return (
     <form className="form" onSubmit={(e) => (e.preventDefault(), void save())}>
-      <h2>{acc ? 'Ton compte Last.fm' : 'Branche tes écoutes'}</h2>
-      {!acc && <p>Tes artistes et tes sons les plus écoutés, lus sur ton compte Last.fm.</p>}
-      <p>Il faut une clé, gratuite : <a href="https://www.last.fm/api/account/create" target="_blank" rel="noreferrer">crée-la sur Last.fm</a>, puis copie la ligne « API key ».</p>
-      <Field label="Pseudo Last.fm"><input value={user} onChange={(e) => setUser(e.target.value)} placeholder="Pseudo Last.fm" {...plain} /></Field>
-      <Field label="Clé (API key)"><input value={key} onChange={(e) => setKey(e.target.value)} placeholder="Clé (API key)" {...plain} /></Field>
+      <h2>{acc ? 'Ton compte ListenBrainz' : 'Branche tes écoutes'}</h2>
+      {!acc && <>
+        <p>Tes artistes et tes sons les plus écoutés, lus sur ListenBrainz. C’est gratuit, et il recopie ton Last.fm tout seul.</p>
+        <ol className="music-steps">
+          <li><a href="https://listenbrainz.org/login/musicbrainz/?login_hint=register" target="_blank" rel="noreferrer">Crée ton compte</a>, avec un pseudo sans ton vrai nom : tes écoutes y sont publiques. Confirme ensuite ton e-mail.</li>
+          <li>Dans <a href="https://listenbrainz.org/settings/music-services/details/" target="_blank" rel="noreferrer">Connect services</a>, relie ton Last.fm.</li>
+          <li>Reviens écrire ton pseudo ListenBrainz ici.</li>
+        </ol>
+      </>}
+      <Field label="Pseudo ListenBrainz"><input value={user} onChange={(e) => setUser(e.target.value)} placeholder="Pseudo ListenBrainz" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} /></Field>
       {state.error && <p className="danger" role="alert">{state.error}</p>}
-      <button disabled={!user.trim() || !key.trim() || state.busy}>{state.busy ? 'Vérification…' : acc ? 'Enregistrer' : 'Brancher'}</button>
+      <button disabled={!user.trim() || state.busy}>{state.busy ? 'Vérification…' : acc ? 'Enregistrer' : 'Brancher'}</button>
       {acc && <div className="row">
         <button type="button" onClick={close}>Annuler</button>
-        <button type="button" className="danger" onClick={() => { update((d) => ({ ...d, lastfm: undefined }), 'Last.fm débranché'); close() }}>Débrancher</button>
+        <button type="button" className="danger" onClick={() => { update((d) => ({ ...d, listenbrainz: undefined }), 'ListenBrainz débranché'); close() }}>Débrancher</button>
       </div>}
-      <p className="muted">Ton pseudo et ta clé ne partent que chez Last.fm. Rien d’autre de Paddock n’y est envoyé.</p>
+      <p className="muted">Paddock n’envoie à ListenBrainz que ce pseudo.</p>
     </form>
   )
 }
