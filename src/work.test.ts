@@ -152,19 +152,32 @@ describe('demi-journées', () => {
     // Deux demi-journées qui se suivent restent deux lignes
     expect(leavePeriods(withStatus(s, { '2026-12-18': 'bureau/conge' }), '2026-12-17').map((h) => [h.from, h.half ?? ''])).toEqual([['2026-12-17', 'am'], ['2026-12-18', 'pm'], ['2026-12-21', '']])
   })
-  it('données d’avant : les vacances de fin 2026 passent à 4,5 + 3,5, une seule fois et rien d’autre', () => {
-    const old = (over: object = {}) => ({ start: '09:00', end: '18:00', meetings: [], cp: defaultWork.cp, rtt: defaultWork.rtt, days: planLeave(w(), '2026-12-21', '2026-12-31'), ...over })
-    const fixed = normalizeWork(old())
-    expect(fixed.days).toEqual(noel.days)
-    expect(leaveBalances(fixed, '2026-12-29')).toMatchObject({ cp: { prevu: 11.06 }, rtt: { prevu: 0.5 } })
-    expect(normalizeWork(fixed)).toEqual(fixed)
-    // Remis à 5 RTT dans l'app : on n'y retouche plus
-    const back = withStatus(fixed, planLeave(fixed, '2026-12-21', '2026-12-31', { rtt: 5 }))
-    expect(normalizeWork(back).days).toEqual(old().days)
-    // Autres vacances, ou compteurs réglés à la main : rien ne bouge
-    const other = planLeave(w(), '2026-12-22', '2026-12-31')
-    expect(normalizeWork(old({ days: other })).days).toEqual(other)
-    expect(normalizeWork(old({ cp: { ...defaultWork.cp, base: 13 } })).days).toEqual(old().days)
+  describe('recalage demandé : 4,5 RTT dans les vacances de fin 2026, 11,06 congés après', () => {
+    const old = (days: WorkSettings['days'], over: object = {}) => ({ start: '09:00', end: '18:00', meetings: [], cp: defaultWork.cp, rtt: defaultWork.rtt, days, ...over })
+    const left = (s: WorkSettings) => { const b = leaveBalances(s, '2026-12-29'); return [b.cp.prevu, b.rtt.prevu] }
+    const whole = planLeave(w(), '2026-12-21', '2026-12-31')
+    const all = (from: string, to: string, kind: 'rtt' | 'conge') => Object.fromEntries(Object.keys(planLeave(w(), from, to)).map((k) => [k, kind]))
+    it.each<[string, object]>([
+      ['5 RTT + 3 congés', old(whole)],
+      ['tout en congés', old(all('2026-12-21', '2026-12-31', 'conge'))],
+      ['tout en RTT', old(all('2026-12-21', '2026-12-31', 'rtt'))],
+      ['déjà passé par la première correction', { ...old(noel.days), halves: true }],
+      ['vacances plus courtes', old(planLeave(w(), '2026-12-24', '2026-12-31'))],
+      ['jusqu’en janvier', old(planLeave(w(), '2026-12-23', '2027-01-08'))],
+      ['solde déjà changé à la main', old(whole, { cp: { base: 14.56, baseDate: '2026-12-20', perMonth: 2.08 } })],
+    ])('%s', (_, before) => {
+      const s = normalizeWork(before)
+      expect(left(s)).toEqual([11.06, 0.5])
+      expect(leavePeriods(s, '2026-12-29')[0].rtt).toBe(4.5)
+      expect(normalizeWork(s)).toEqual(s) // une seule fois
+    })
+    it('le reste ne bouge pas : un RTT isolé, les congés de plus tard, ce qui est changé ensuite', () => {
+      const s = normalizeWork(old({ ...whole, '2026-12-17': 'rtt', '2027-02-12': 'conge' }))
+      expect([s.days['2026-12-17'], s.days['2027-02-12'], s.days['2026-12-28'], s.cp.base]).toEqual(['rtt', 'conge', 'rtt/conge', 12.48])
+      const back = withStatus(s, planLeave(s, '2026-12-21', '2026-12-31', { rtt: 5 }))
+      expect(normalizeWork(back)).toEqual(back)
+    })
+    it('app neuve : rien à recaler', () => expect(normalizeWork(undefined)).toEqual(defaultWork))
   })
   it('une note illisible est ignorée', () => {
     expect(normalizeWork({ days: { '2026-12-16': 'rtt/rtt/rtt', '2026-12-17': 'plage', 'demain': 'rtt', '2026-12-18': 'tt/conge' } }).days).toEqual({ '2026-12-18': 'tt/conge' })

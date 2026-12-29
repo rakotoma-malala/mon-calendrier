@@ -445,8 +445,8 @@ export interface WorkSettings {
   end: string // '18:00'
   /** Statut des jours qui ne sont pas « au bureau » */
   days: Record<string, Exclude<DayMark, 'bureau'>>
-  /** Enregistré par une version qui connaît les demi-journées (absent : données d'avant) */
-  halves?: true
+  /** Compteurs déjà recalés sur les chiffres donnés le 29 décembre 2026 (`recount`, src/work.ts) */
+  recount?: true
   meetings: WorkMeeting[]
   /** Congés payés : solde connu à une date, puis +perMonth au 1er de chaque mois suivant */
   cp: { base: number; baseDate: string; perMonth: number }

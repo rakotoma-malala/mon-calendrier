@@ -11,7 +11,7 @@ import type { DayMark, DayStatus, Leave, MeetingException, WorkMeeting, WorkSett
 export type { DayMark, DayStatus, Leave, MeetingException, WorkMeeting, WorkSettings }
 
 export const defaultWork: WorkSettings = {
-  start: '09:00', end: '18:00', days: {}, meetings: [], halves: true,
+  start: '09:00', end: '18:00', days: {}, meetings: [], recount: true,
   cp: { base: 12.48, baseDate: '2026-11-30', perMonth: 2.08 },
   rtt: { perMonth: 0.75, taken: 4, baseDate: '2026-12-15' },
 }
@@ -30,18 +30,21 @@ export function normalizeWork(w: unknown): WorkSettings {
     rtt: { ...rtt, baseDate: day(rtt.baseDate, defaultWork.rtt.baseDate) },
     days: dict(x.days, (d, v) => isDay(d) && isMark(v)), meetings: (x.meetings ?? []).map((m) => ({ ...m, start: hour(m.start, '10:00') })),
   }
-  return x.halves ? out : { ...fixFirst(out), halves: true }
+  return x.recount || !x.cp ? { ...out, recount: true } : { ...recount(out), recount: true }
 }
 
 /**
- * Vacances de fin 2026, posées quand l'app ne savait compter qu'en jours entiers : elle avait mis 5 RTT et 3 congés, l'utilisateur
- * a dit 4,5 et 3,5. Une seule fois (`halves`), et seulement si les compteurs sont exactement ceux-là ; sinon rien ne bouge.
+ * Recalage demandé par l'utilisateur le 29 décembre 2026 : 4,5 RTT dans ses vacances de fin d'année, et 11,06 jours de congés
+ * une fois celles-ci déduites. Une seule fois (`recount`), sur des données déjà là : ensuite, ses réglages font foi.
  */
-function fixFirst(w: WorkSettings): WorkSettings {
-  const same = (['cp', 'rtt'] as const).every((k) => Object.entries(defaultWork[k]).every(([f, v]) => w[k][f as 'baseDate'] === v))
-  const of = (kind: Leave, after: string, until: string) => Object.keys(w.days).filter((k) => w.days[k] === kind && k > after && k <= until && isWorkday(k)).sort()
-  const rtt = of('rtt', w.rtt.baseDate, '2026-12-31')
-  return same && rtt.length === 5 && of('conge', w.cp.baseDate, '2027-01-10').length === 3 ? withStatus(w, { [rtt[4]]: 'rtt/conge' }) : w
+function recount(w: WorkSettings): WorkSettings {
+  const eve = '2026-12-31', size = (h: Holiday) => h.rtt + h.cp
+  const trip = leavePeriods(w, '2026-12-16').filter((h) => h.from <= eve).sort((a, b) => size(b) - size(a))[0]
+  const from = trip && trip.from > '2026-12-16' ? trip.from : '2026-12-16'
+  const plan = trip ? planLeave(w, from, trip.to, { rtt: 4.5 }) : {}
+  const out = planCount(plan).rtt === 4.5 ? withStatus(w, plan) : w
+  const left = leaveBalances(out, eve).cp.solde - (trip ? taken(out.days, 'conge', eve, trip.to) : 0)
+  return { ...out, cp: { ...out.cp, base: round2(out.cp.base + 11.06 - left) } }
 }
 
 /** Dimanche de Pâques (algorithme de Meeus) */

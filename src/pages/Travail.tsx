@@ -41,13 +41,15 @@ function Counters() {
   const [open, setOpen] = useState(false)
   const b = leaveBalances(w, today())
   const num = (v: number, f: (n: number) => void) => <input type="number" step="0.01" value={v} onChange={(e) => f(+e.target.value)} />
+  // Le chiffre en gros est ce qu'il reste vraiment : les jours posés à venir sont déjà enlevés
+  const counted = (n: number) => n > 0 && <small className="muted"> · {daysText(n)} posé{n >= 2 ? 's' : ''} déjà déduit{n >= 2 ? 's' : ''}</small>
   return (
     <div className="card">
       <div className="row">
-        <span className="grow">🌴 Congés : <b>{daysText(b.cp.solde)} j</b>{b.cp.poses ? <small className="muted"> · {daysText(b.cp.prevu)} après {daysText(b.cp.poses)} posé{b.cp.poses >= 2 ? 's' : ''}</small> : null}</span>
+        <span className="grow">🌴 Congés : <b>{daysText(b.cp.prevu)} j</b>{counted(b.cp.poses)}</span>
       </div>
       <div className="row">
-        <span className="grow">⏱️ RTT {b.rtt.year} : <b>{daysText(b.rtt.solde)} j</b><small className="muted"> (perdus au 1er janvier)</small>{b.rtt.poses ? <small className="muted"> · {daysText(b.rtt.prevu)} après {daysText(b.rtt.poses)} posé{b.rtt.poses >= 2 ? 's' : ''}</small> : null}</span>
+        <span className="grow">⏱️ RTT {b.rtt.year} : <b>{daysText(b.rtt.prevu)} j</b><small className="muted"> (perdus au 1er janvier)</small>{counted(b.rtt.poses)}</span>
         <button className="link" aria-label="Réglages des compteurs" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="gear" size={20} /></button>
       </div>
       {open && (
