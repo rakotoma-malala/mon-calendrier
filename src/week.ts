@@ -8,7 +8,7 @@ import { addDays, dayKey, daysBetween, keyToDate, until } from './dates'
 import { daysFrom, dishesOn } from './menu'
 import { choreState, reminders } from './pense'
 import type { AppData, SectionId, TxKind } from './types'
-import { holidayOf, statusOf } from './work'
+import { halfOff, HALF_LABEL, holidayOf, leaveOn, statusOf } from './work'
 
 /** Le dimanche : lundi → dimanche. Les autres jours : les 7 jours à partir d'aujourd'hui */
 export const weekStart = (day: string) => (keyToDate(day).getDay() ? day : dayKey(addDays(keyToDate(day), 1)))
@@ -19,10 +19,10 @@ export interface WeekDay { day: string; tag?: string; items: AgendaItem[]; menu:
 export function weekAhead(d: AppData, agenda: Pick<Agenda, 'day'>, from: string) {
   const keys = daysFrom(from), to = keys[6]
   const days = keys.map((day): WeekDay => {
-    const s = statusOf(d.work, day)
+    const half = halfOff(d.work, day)
     return {
       day, items: agenda.day(day).all.filter((i) => i.kind !== 'presence' && i.kind !== 'cine' && i.kind !== 'budget'), menu: dishesOn(d.menu, d.dishes, day).map((x) => x.name),
-      tag: holidayOf(day) ? `🎉 ${holidayOf(day)}` : s === 'conge' || s === 'rtt' ? '🌴 Congé' : s === 'tt' ? '🏠 Télétravail' : undefined,
+      tag: holidayOf(day) ? `🎉 ${holidayOf(day)}` : leaveOn(d.work, day) ? `🌴 Congé${half ? ` ${HALF_LABEL[half.half]}` : ''}` : statusOf(d.work, day) === 'tt' ? '🏠 Télétravail' : undefined,
     }
   })
   const money = [

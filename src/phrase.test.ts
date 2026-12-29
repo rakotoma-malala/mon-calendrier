@@ -145,7 +145,7 @@ describe('une phrase et c’est noté : argent, dettes, congés, télétravail',
     ['penser à rendre les livres vendredi', 'tache|endre les livres|2026-12-25'],
     ['je dois appeler la banque', 'tache|ppeler la banque'],
     ['loyer 750€ le 5 janvier', 'depense|Loyer|2027-01-05||750'],
-    ['congé lundi après-midi', '~'],
+    ['congé lundi après-midi', 'conge||2026-12-28'],
     ['pressing 18€ demain', 'depense|Pressing|2026-12-23||18'],
     ['salle de sport 29,99', 'depense|Salle de sport|||29.99'],
     ['Sam me doit 20€ et Léa 10€', '~'],
@@ -187,7 +187,8 @@ describe('une phrase et c’est noté : argent, dettes, congés, télétravail',
     ['anniv maman le 3 février', 'perso|Anniv maman|2027-02-03'],
     ['tt lundi, mardi et jeudi', 'tt||2026-12-24:2026-12-29'],
     ['congé le 4 et le 5 janvier', 'conge||2027-01-04:2027-01-05'],
-    ['RTT demain matin', '~'],
+    ['RTT demain matin', 'conge||2026-12-23'], ['je pose une demi-journée de RTT lundi matin', 'conge||2026-12-28'],
+    ['RTT demain 14h', '~'], ['RTT demain soir', '~'], ['demi-journée de RTT lundi', '~'], ['RTT lundi et mardi matin', '~'], ['demi-journée de télétravail lundi', '~'], ['demi-finale lundi 20h', 'perso|Demi-finale|2026-12-28|20:00'],
     ['prime de noël 300€', 'depense+|Prime de noël|||300'],
     ['reçu 50€ de mamie', 'depense+||||50'],
     ['bosser sur le rapport à la maison demain', 'tache|rapport|2026-12-23'],
@@ -212,7 +213,9 @@ describe('une phrase et c’est noté : argent, dettes, congés, télétravail',
   it('dit ce qui bloque', () => {
     expect(missing(at('congé vendredi'))).toMatch(/déjà libre/)
     expect(missing(at('congé'))).toMatch(/quel jour/)
-    expect(missing(at('congé lundi après-midi'))).toMatch(/jours entiers/)
+    expect(missing(at('RTT demain 14h'))).toMatch(/le matin ou l’après-midi/)
+    expect(missing(at('demi-journée de RTT lundi'))).toMatch(/quelle moitié/)
+    expect(missing(at('TT mercredi matin'))).toMatch(/jours entiers/)
     expect(missing(at('je dois 20€'))).toMatch(/avec qui/)
     expect(missing(at('Sam me doit 20€ et Léa 10€'))).toMatch(/Un seul prix/)
     expect(missing(at('resto demain', 'dette'))).toMatch(/avec qui/)
@@ -226,10 +229,17 @@ describe('une phrase et c’est noté : argent, dettes, congés, télétravail',
     expect(leave.work.days).toEqual(planLeave(defaultWork, '2026-12-24', '2027-01-02'))
     expect(Object.keys(leave.work.days)).toEqual(['2026-12-24', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31'])
     expect(leave.events).toEqual([])
+    // Une moitié de journée, matin ou après-midi ; le télétravail dit ensuite ne l'efface pas
+    const half = save('RTT demain matin')
+    expect(half.work.days).toEqual({ '2026-12-23': 'rtt/bureau' })
+    expect(save('TT demain', half).work.days).toEqual({ '2026-12-23': 'rtt/tt' })
+    expect(save('congé lundi après-midi').work.days).toEqual({ '2026-12-28': 'bureau/rtt' })
     expect(save('TT demain et jeudi').work.days).toEqual({ '2026-12-23': 'tt', '2026-12-24': 'tt' })
   })
   it('dit quand, pour un congé', () => {
     expect(phraseWhen(at('congé demain'), day)).toBe('demain')
+    expect(phraseWhen(at('RTT demain matin'), day)).toBe('demain, le matin')
+    expect(phraseWhen(at('congé lundi après-midi'), day)).toBe('lun. 28 déc., l’après-midi')
     expect(phraseWhen(at('congés du 4 au 8 janvier'), day)).toMatch(/^du lun\. 4 janv\. au ven\. 8 janv\.$/)
     expect(phraseWhen(at('tt lundi, mardi et jeudi'), day)).toMatch(/^jeu\. 24 déc\., lun\. 28 déc\., mar\. 29 déc\.$/)
   })

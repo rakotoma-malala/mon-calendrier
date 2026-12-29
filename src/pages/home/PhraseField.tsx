@@ -7,9 +7,9 @@ import { useMinute, useToday } from '../../clock'
 import { Icon } from '../../icons'
 import { euros } from '../../budget/logic'
 import { isPlan } from '../../agenda'
-import { availability, planDays, planLabel, statusOf } from '../../work'
+import { availability, leaveOn, planDays, planLabel } from '../../work'
 import { debtLabel } from '../../pense'
-import { addPhrase, EXAMPLES, missing, phraseCategory, phraseSpan, phraseWhen, readPhrase, type Phrase, type PhraseKind } from '../../phrase'
+import { addPhrase, EXAMPLES, missing, phraseCategory, phraseHalf, phraseSpan, phraseWhen, readPhrase, type Phrase, type PhraseKind } from '../../phrase'
 import { timeLabel } from '../../dates'
 
 /** Durée supposée sans heure de fin, pour prévenir que c'est déjà pris */
@@ -79,11 +79,11 @@ function Seen({ p, day, need }: { p: Phrase; day: string; need?: string }) {
   if (p.kind === 'courses') return <p className="phrase-what"><strong>{p.items.map((x) => x.charAt(0).toUpperCase() + x.slice(1)).join(', ')}</strong><small>dans ta liste de courses</small></p>
   const when = phraseWhen(p, day), When = when.charAt(0).toUpperCase() + when.slice(1)
   if (p.kind === 'dette') return <p className="phrase-what"><strong>{debtLabel({ who: p.who!, mine: !!p.mine })} {euros(p.amount!)}</strong><small>{[p.title, 'dans ton pense-bête'].filter(Boolean).join(', ')}</small></p>
-  if (p.kind === 'conge') return <p className="phrase-what"><strong>{When}</strong><small>{planLabel(planDays(data.work, p.days!))}</small></p>
+  if (p.kind === 'conge') return <p className="phrase-what"><strong>{When}</strong><small>{planLabel(planDays(data.work, p.days!, phraseHalf(p)))}</small></p>
   if (p.kind === 'tt') return (
     <p className="phrase-what">
       <strong>{When}</strong><small>En télétravail</small>
-      {p.days!.some((k) => ['conge', 'rtt'].includes(statusOf(data.work, k) ?? '')) && <small className="warn">⚠️ Remplace le congé posé ce jour-là</small>}
+      {p.days!.some((k) => leaveOn(data.work, k) === 1) && <small className="warn">⚠️ Remplace le congé posé ce jour-là</small>}
     </p>
   )
   if (p.kind === 'depense') return <p className="phrase-what"><strong>{p.income ? '+' : ''}{euros(p.amount!)} · {p.title}</strong><small>{phraseCategory(p, data)}, {when}</small></p>

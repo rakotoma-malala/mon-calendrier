@@ -40,6 +40,9 @@ describe('ponts', () => {
     expect(line('2027-05-06', w)).toEqual([[3, 9, '2027-05-01', '2027-05-09'], [5, 12, '2027-05-06', '2027-05-17']]) // jusqu'à la Pentecôte
     const all = bridges(withStatus(w, { '2027-05-03': 'conge', '2027-05-04': 'conge', '2027-05-05': 'conge' }), '2027-05-01', '2027-05-14')
     expect(all.every((b) => b.take[0] > '2027-05-09')).toBe(true)
+    // Une demi-journée ne fait pas un jour de repos : le pont reste à prendre
+    expect(line('2027-05-06', withStatus(defaultWork, { '2027-05-07': 'bureau/rtt' }))).toEqual(line('2027-05-06'))
+    expect(line('2027-05-06', withStatus(defaultWork, { '2027-05-07': 'rtt/conge' }))).toEqual(line('2027-05-06', w))
   })
   it('un férié le week-end ne fait pas de pont', () => expect(l.some((b) => b.holidays.some((h) => ['2027-05-01', '2027-05-08', '2027-08-15'].includes(h)))).toBe(false))
   it('RTT d’abord, et annuler rend exactement les jours', () => {
@@ -156,6 +159,7 @@ describe('trophées', () => {
     expect([value('devin', data({ predictions: [p, { ...p, score: [0, 3] }] })), value('exact', data({ predictions: [p] }))]).toEqual([1, 1])
     const work = withStatus(defaultWork, { '2027-05-07': 'rtt', '2027-06-09': 'conge', '2027-11-12': 'rtt' })
     expect([bridgesTaken(data({ work }), '2027-12-01'), bridgesTaken(data({ work }), '2027-06-30')]).toEqual([2, 1])
+    expect([bridgesTaken(data({ work: withStatus(defaultWork, { '2027-05-07': 'rtt/bureau' }) }), '2027-12-01'), bridgesTaken(data({ work: withStatus(defaultWork, { '2027-05-07': 'rtt/conge' }) }), '2027-12-01')]).toEqual([0, 1])
   })
   it('débloqué une fois pour toutes, fêté une fois', () => {
     const d = data({ medias: [], perfumes: [{ id: 'x', name: 'X', brand: '', list: 'collection', notes: { top: '', heart: '', base: '' }, seasons: [], moments: [], addedAt: D, finished: { date: D, rebuy: 'non' } }] })

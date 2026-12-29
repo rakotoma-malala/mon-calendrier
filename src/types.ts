@@ -417,6 +417,9 @@ export interface StatsFile {
 
 
 export type DayStatus = 'bureau' | 'tt' | 'conge' | 'rtt'
+export type Leave = 'conge' | 'rtt'
+/** Ce qui est noté pour un jour : la même chose toute la journée, ou « matin/après-midi » dès qu'une moitié est posée */
+export type DayMark = DayStatus | `${DayStatus}/${Leave}` | `${Leave}/${DayStatus}`
 
 export interface WorkMeeting {
   id: string
@@ -441,7 +444,9 @@ export interface WorkSettings {
   start: string // '09:00'
   end: string // '18:00'
   /** Statut des jours qui ne sont pas « au bureau » */
-  days: Record<string, Exclude<DayStatus, 'bureau'>>
+  days: Record<string, Exclude<DayMark, 'bureau'>>
+  /** Enregistré par une version qui connaît les demi-journées (absent : données d'avant) */
+  halves?: true
   meetings: WorkMeeting[]
   /** Congés payés : solde connu à une date, puis +perMonth au 1er de chaque mois suivant */
   cp: { base: number; baseDate: string; perMonth: number }

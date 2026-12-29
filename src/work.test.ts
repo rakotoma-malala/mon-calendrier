@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { occurrence, meetingItemId, parseMeetingItemId, dayAvailability, defaultWork, holidays, normalizeWork, planLeave, leaveBalances, meetingOn, statusOf, withStatus, workItems, type WorkSettings } from './work'
+import { availability, occurrence, meetingItemId, parseMeetingItemId, dayAvailability, defaultWork, holidays, leaveOn, leavePeriods, normalizeWork, placeMark, planCount, planLabel, planLeave, leaveBalances, meetingOn, statusOf, wishOf, withStatus, workItems, type WorkSettings } from './work'
 
 const w = (p: Partial<WorkSettings> = {}): WorkSettings => ({ ...defaultWork, ...p })
 
@@ -100,5 +100,73 @@ describe('withStatus', () => {
     const r = withStatus(w, { '2026-12-16': 'bureau', '2026-12-18': 'rtt' })
     expect(r.days).toEqual({ '2026-12-17': 'conge', '2026-12-18': 'rtt' })
     expect(w.days['2026-12-16']).toBe('tt')
+  })
+})
+
+describe('demi-journées', () => {
+  // Vacances du 21 au 31 décembre 2026 : 8 jours ouvrés, Noël exclu
+  const noel = withStatus(w(), planLeave(w(), '2026-12-21', '2026-12-31', { rtt: 4.5 }))
+
+  it('4,5 RTT et 3,5 congés sur 8 jours : les compteurs suivent', () => {
+    expect(noel.days['2026-12-28']).toBe('rtt/conge')
+    expect(planCount(noel.days)).toEqual({ rtt: 4.5, cp: 3.5 })
+    expect(planLabel(noel.days)).toBe('8 jours ouvrés : 4,5 RTT + 3,5 congés')
+    const b = leaveBalances(noel, '2026-12-20')
+    expect(b.cp).toEqual({ solde: 14.56, prevu: 11.06, poses: 3.5 })
+    expect(b.rtt).toMatchObject({ solde: 5, prevu: 0.5, poses: 4.5 })
+    expect(leaveBalances(noel, '2026-12-31')).toMatchObject({ cp: { solde: 11.06, poses: 0 }, rtt: { solde: 0.5 } })
+  })
+  it('rouvrir ces vacances retrouve la même part de RTT, et la changer repart de zéro', () => {
+    expect(leavePeriods(noel, '2026-12-29')).toEqual([{ from: '2026-12-21', to: '2026-12-31', rtt: 4.5, cp: 3.5 }])
+    expect(wishOf(noel, '2026-12-21', '2026-12-31')).toEqual({ half: undefined, rtt: 4.5 })
+    expect(wishOf(noel, '2026-12-18', '2026-12-31')).toBeUndefined() // le 18 est encore travaillé
+    expect(planCount(planLeave(noel, '2026-12-21', '2026-12-31', { rtt: 3 }))).toEqual({ rtt: 3, cp: 5 })
+    expect(planCount(planLeave(noel, '2026-12-21', '2026-12-31'))).toEqual({ rtt: 5, cp: 3 })
+    expect(leavePeriods(noel, '2027-01-01')).toEqual([])
+  })
+  it('une demi-journée : l’autre moitié se travaille, seule elle est publiée', () => {
+    const s = withStatus(w({ days: { '2026-12-16': 'tt' }, meetings: [{ id: 'a', title: 'Matin', start: '10:00', weekday: 2 }, { id: 'b', title: 'Aprem', start: '15:00', weekday: 2 }] }), {
+      ...planLeave(w(), '2026-12-15', '2026-12-15', { half: 'pm' }), '2026-12-16': 'rtt/tt',
+    })
+    expect(s.days['2026-12-15']).toBe('bureau/rtt')
+    const on = (d: string) => workItems(s, d, d).map((i) => [i.title, i.start.slice(11), i.end?.slice(11), i.dispo])
+    expect(on('2026-12-15')).toEqual([['🌴 RTT l’après-midi', '00:00', undefined, undefined], ['💼 Au travail', '09:00', '13:00', 'busy'], ['👥 Matin', '10:00', undefined, 'busy']])
+    expect(on('2026-12-16').slice(1)).toEqual([['🏠 Télétravail', '13:00', '18:00', 'maybe']])
+    expect([statusOf(s, '2026-12-15'), leaveOn(s, '2026-12-15'), leaveOn(s, '2026-12-17')]).toEqual(['bureau', 0.5, 0])
+    expect(dayAvailability(s, '2026-12-15')).toBe('💼 Au travail 09:00–13:00, 🌴 RTT l’après-midi · libre')
+    expect(availability(s, '2026-12-15T10:00')).toBe('💼 Au travail (09:00–13:00)')
+    expect(availability(s, '2026-12-15T15:00')).toBe('🌴 RTT l’après-midi · libre')
+    expect(availability(s, '2026-12-15T20:00')).toBeNull()
+  })
+  it('passer en télétravail garde la demi-journée posée ; la poser garde le lieu', () => {
+    const s = withStatus(w(), { '2026-12-15': 'bureau/rtt', '2026-12-16': 'tt', '2026-12-17': 'conge' })
+    expect([placeMark(s, '2026-12-15', 'tt'), placeMark(s, '2026-12-16', 'bureau'), placeMark(s, '2026-12-17', 'tt')]).toEqual(['tt/rtt', 'bureau', 'tt'])
+    expect(planLeave(s, '2026-12-16', '2026-12-16', { half: 'am' })).toEqual({ '2026-12-16': 'rtt/tt' })
+  })
+  it('un demi RTT restant suffit pour une demi-journée, pas pour une journée', () => {
+    const s = withStatus(noel, planLeave(noel, '2026-12-17', '2026-12-17', { half: 'am' }))
+    expect(s.days['2026-12-17']).toBe('rtt/bureau')
+    expect(leaveBalances(s, '2026-12-31').rtt.solde).toBe(0)
+    expect(planLabel(planLeave(noel, '2026-12-17', '2026-12-17'))).toBe('1 jour ouvré : 1 congé')
+    expect(planLabel(planLeave(s, '2026-12-18', '2026-12-18', { half: 'pm' }))).toBe('Une demi-journée de congé')
+    // Deux demi-journées qui se suivent restent deux lignes
+    expect(leavePeriods(withStatus(s, { '2026-12-18': 'bureau/conge' }), '2026-12-17').map((h) => [h.from, h.half ?? ''])).toEqual([['2026-12-17', 'am'], ['2026-12-18', 'pm'], ['2026-12-21', '']])
+  })
+  it('données d’avant : les vacances de fin 2026 passent à 4,5 + 3,5, une seule fois et rien d’autre', () => {
+    const old = (over: object = {}) => ({ start: '09:00', end: '18:00', meetings: [], cp: defaultWork.cp, rtt: defaultWork.rtt, days: planLeave(w(), '2026-12-21', '2026-12-31'), ...over })
+    const fixed = normalizeWork(old())
+    expect(fixed.days).toEqual(noel.days)
+    expect(leaveBalances(fixed, '2026-12-29')).toMatchObject({ cp: { prevu: 11.06 }, rtt: { prevu: 0.5 } })
+    expect(normalizeWork(fixed)).toEqual(fixed)
+    // Remis à 5 RTT dans l'app : on n'y retouche plus
+    const back = withStatus(fixed, planLeave(fixed, '2026-12-21', '2026-12-31', { rtt: 5 }))
+    expect(normalizeWork(back).days).toEqual(old().days)
+    // Autres vacances, ou compteurs réglés à la main : rien ne bouge
+    const other = planLeave(w(), '2026-12-22', '2026-12-31')
+    expect(normalizeWork(old({ days: other })).days).toEqual(other)
+    expect(normalizeWork(old({ cp: { ...defaultWork.cp, base: 13 } })).days).toEqual(old().days)
+  })
+  it('une note illisible est ignorée', () => {
+    expect(normalizeWork({ days: { '2026-12-16': 'rtt/rtt/rtt', '2026-12-17': 'plage', 'demain': 'rtt', '2026-12-18': 'tt/conge' } }).days).toEqual({ '2026-12-18': 'tt/conge' })
   })
 })

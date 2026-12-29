@@ -37,6 +37,8 @@ export interface AgendaItem {
   /** `bits` assemblés par `buildAgenda` */
   detail?: string
   allDay?: boolean
+  /** Congé d'une moitié de journée seulement : ce jour-là n'est pas un jour de repos */
+  half?: true
   end?: string
   /** Tâche cochée */
   done?: boolean

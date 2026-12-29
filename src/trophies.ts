@@ -10,7 +10,7 @@ import { monthSummary } from './budget/logic'
 import { frequency, topLayerings, wornOn, type Log } from './perfumes/log'
 import { verdict } from './predictions'
 import type { AppData } from './types'
-import { holidayOf, isWorkday } from './work'
+import { holidayOf, isWorkday, leaveOn } from './work'
 
 export interface Trophy {
   id: string
@@ -42,11 +42,11 @@ const built = (d: AppData) => d.legos.filter((l) => l.status === 'construit' || 
 
 /** Fériés prolongés par au moins un jour posé, collé au repos (4 jours ou plus) */
 export function bridgesTaken(d: AppData, day: string) {
-  const off = (k: string) => !isWorkday(k) || d.work.days[k] === 'conge' || d.work.days[k] === 'rtt'
+  const off = (k: string) => !isWorkday(k) || leaveOn(d.work, k) === 1
   const step = (k: string, n: number) => dayKey(addDays(keyToDate(k), n))
   const seen = new Set<string>()
-  for (const [k, s] of Object.entries(d.work.days)) {
-    if (s === 'tt' || k > day || !isWorkday(k)) continue
+  for (const k of Object.keys(d.work.days)) {
+    if (k > day || leaveOn(d.work, k) < 1) continue
     let a = k, b = k
     while (off(step(a, -1))) a = step(a, -1)
     while (off(step(b, 1))) b = step(b, 1)

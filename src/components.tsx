@@ -74,12 +74,12 @@ export const Tabs = <K extends string>({ options, value, onChange }: { options: 
   <div className="seg" role="group" aria-label="Afficher">{options.map(([k, l]) => <button type="button" key={k} className={k === value ? 'on' : ''} aria-pressed={k === value} onClick={() => onChange(k)}>{l}</button>)}</div>
 )
 
-/** Petit nombre : − 1 + */
-export const Stepper = ({ label, value, min = 0, max = 99, onChange }: { label: string; value: number; min?: number; max?: number; onChange: (n: number) => void }) => (
+/** Petit nombre : − 1 + (`step` 0,5 : au demi près) */
+export const Stepper = ({ label, value, min = 0, max = 99, step = 1, onChange }: { label: string; value: number; min?: number; max?: number; step?: 1 | 0.5; onChange: (n: number) => void }) => (
   <div className="stepper" role="group" aria-label={label}>
-    <button type="button" aria-label={`${label} : un de moins`} disabled={value <= min} onClick={() => onChange(value - 1)}>−</button>
-    <b aria-live="polite">{value}</b>
-    <button type="button" aria-label={`${label} : un de plus`} disabled={value >= max} onClick={() => onChange(value + 1)}>+</button>
+    <button type="button" aria-label={`${label} : un ${step < 1 ? 'demi ' : ''}de moins`} disabled={value <= min} onClick={() => onChange(value - step)}>−</button>
+    <b aria-live="polite">{value.toLocaleString('fr-FR')}</b>
+    <button type="button" aria-label={`${label} : un ${step < 1 ? 'demi ' : ''}de plus`} disabled={value >= max} onClick={() => onChange(value + step)}>+</button>
   </div>
 )
 

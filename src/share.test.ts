@@ -21,6 +21,11 @@ describe('partage occupé / libre', () => {
     expect(at('2026-12-18').map((s) => s.k)).toEqual(['busy']) // journée de bureau seulement, pas la tâche
     expect(at('2026-12-19').map((s) => s.k)).toEqual(['busy']) // samedi : l'événement perso
   })
+  it('demi-journée posée : seule la moitié travaillée est occupée, sans un mot de plus', () => {
+    const half = buildAgenda({ events: [], tasks: [], extra: workItems({ ...defaultWork, days: { '2026-12-16': 'rtt/bureau', '2026-12-17': 'tt/conge' } }, '2026-12-16', '2026-12-17') })
+    const t = (d: string) => new Date(d).toISOString()
+    expect(busySlots(half.items, new Date('2026-12-15T08:00'))).toEqual([{ s: t('2026-12-16T13:00'), e: t('2026-12-16T18:00'), k: 'busy' }, { s: t('2026-12-17T09:00'), e: t('2026-12-17T13:00'), k: 'maybe' }])
+  })
   it('aucun texte publié ; 4 semaines maximum', () => {
     expect(JSON.stringify(slots)).not.toMatch(/Léa|Point|Rapport|Resto/)
     expect(Object.keys(slots[0]).sort()).toEqual(['e', 'k', 's'])

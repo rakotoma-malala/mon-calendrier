@@ -70,7 +70,7 @@ export default function Calendar() {
         {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => <span key={i} className="dow">{d}</span>)}
         {cells.map((d) => {
           const k = dayKey(d)
-          const off = agenda.day(k).allDay.some((i) => i.kind === 'presence') // férié, congé, RTT
+          const off = agenda.day(k).allDay.some((i) => i.kind === 'presence' && !i.half) // férié, congé, RTT
           const day = filter === 'budget' ? undefined : special.get(k), sign = signOfDay(on(k).filter((i) => i.kind !== 'presence' && i.kind !== 'reunion'), day), trip = tripOn(k, trips)
           return (
             <button

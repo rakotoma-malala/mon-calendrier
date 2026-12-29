@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useToday } from '../clock'
 import { addDays, dayKey, keyToDate } from '../dates'
 import { bestBridge, bridges, restLabel, takeLabel, type Bridge } from '../bridges'
-import { holidayOf, leaveBalances, planDays, withStatus } from '../work'
+import { costLabel, daysText, holidayOf, leaveBalances, planCount, planDays, withStatus } from '../work'
 import { useWork } from '../useWork'
 
 const s = (n: number) => (n > 1 ? 's' : '')
@@ -23,15 +23,15 @@ export function Bridges({ short }: { short?: boolean }) {
   const take = (b: Bridge) => set((x) => withStatus(x, planDays(x, b.take)), `${b.take.length} jour${s(b.take.length)} posé${s(b.take.length)}`)
   /** « 3 RTT + 1 congé », et prévenir si les congés manquent à cette date */
   const cost = (b: Bridge) => {
-    const plan = planDays(w, b.take), kinds = Object.values(plan), rtt = kinds.filter((k) => k === 'rtt').length, cp = kinds.length - rtt
-    const short = cp ? leaveBalances(withStatus(w, plan), b.take.at(-1)!).cp.prevu : 0
-    return { text: [rtt && `${rtt} RTT`, cp && `${cp} congé${s(cp)}`].filter(Boolean).join(' + '), short: short < 0 }
+    const plan = planDays(w, b.take), c = planCount(plan)
+    const short = c.cp ? leaveBalances(withStatus(w, plan), b.take.at(-1)!).cp.prevu : 0
+    return { text: costLabel(c), short: short < 0 }
   }
-  const { rtt } = leaveBalances(w, `${day.slice(0, 4)}-12-31`), lost = day.slice(5) >= '10-15' ? Math.floor(rtt.prevu) : 0
+  const { rtt } = leaveBalances(w, `${day.slice(0, 4)}-12-31`), lost = day.slice(5) >= '10-15' ? Math.floor(rtt.prevu * 2) / 2 : 0
   return (
     <>
       <h2 className="day">🌉 {short ? 'Les meilleurs ponts' : 'Ponts à prendre'}</h2>
-      {!short && lost > 0 && <p className="card bridge-lost">⏳ Il te reste {lost} RTT à poser avant le 1er janvier. Après, {lost > 1 ? 'ils sont perdus' : 'il est perdu'}.</p>}
+      {!short && lost > 0 && <p className="card bridge-lost">⏳ Il te reste {daysText(lost)} RTT à poser avant le 1er janvier. Après, {lost >= 2 ? 'ils sont perdus' : 'il est perdu'}.</p>}
       <ul className="tasks bridges">
         {shown.map((b) => {
           const c = cost(b)

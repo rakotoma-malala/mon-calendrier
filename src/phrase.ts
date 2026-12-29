@@ -2,12 +2,12 @@
 // « Une phrase et c'est noté » : comprendre « dîner avec Léa vendredi 20h », « kebab 12 € » ou « lait, œufs ».
 // Tout se passe sur le téléphone. L'app montre ce qu'elle a compris et n'enregistre rien sans validation ; le type
 // se change d'un appui (`force`), et la date suit : « vendredi » est à venir pour un dîner, passé pour une dépense.
-// Argent et congés : jamais deviné à moitié. Deux prix, une demi-journée ou un férié = `missing`, pas une valeur au hasard.
+// Argent et congés : jamais deviné à moitié. Deux prix, une moitié de journée pas dite ou un férié = `missing`, pas une valeur au hasard.
 // ---------------------------------------------------------------------------
 import { guessCategory, INCOME_SOURCES } from './budget/logic'
 import { budgetOps } from './budget/budget'
 import { addDays, dayInMonth, dayKey, daysBetween, keyToDate } from './dates'
-import { isWorkday, planDays, withStatus } from './work'
+import { HALF_LABEL, isWorkday, placeMark, planDays, withStatus, type Half } from './work'
 import { shoppingOps } from './shopping'
 import { newTask } from './tasks'
 import { tripOn } from './trips'
@@ -36,6 +36,8 @@ export interface Phrase {
   mine?: boolean
   /** Congé ou télétravail : tous les jours dits, dans l'ordre (vide : pas dit) */
   days?: string[]
+  /** Congé : la moitié de journée dite ; `true` = « demi-journée », sans dire laquelle */
+  half?: Half | true
   /** Une deuxième heure ou un deuxième prix est resté dans le texte : la phrase dit deux choses */
   second?: boolean
 }
@@ -224,9 +226,10 @@ export function readPhrase(text: string, now: Date, { usuals = [], force }: { us
   }
   // « congé lundi et mardi » : tous les jours dits, pas seulement le premier
   const days = new Set<string>()
-  let off: PhraseKind | undefined
+  let off: PhraseKind | undefined, halved: RegExpExecArray | false | null = false
   if (force ? wholeDays(force) : OFFISH.test(hay)) {
     const before = [hay, left] as const
+    halved = take(/\b(?:une? |ma |mon |la |le )?demi(?:[- ]?journee)?(?: (?:de |d')?|$)/)
     if (!when && take(/\b(?:toute )?(?:la )?semaine prochaine\b/)) { const n = 8 - (now.getDay() || 7); when = { day: plus(n), lastDay: plus(n + 4) } }
     for (let d = when; d; d = nextDate()) for (let k = d.day; k <= (d.lastDay ?? d.day); k = dayKey(addDays(keyToDate(k), 1))) days.add(k)
     const text = plain(tidy(left))
@@ -282,6 +285,10 @@ export function readPhrase(text: string, now: Date, { usuals = [], force }: { us
   // Samedi minuit : la nuit de samedi à dimanche
   if (midnight) when = { day: dayKey(addDays(keyToDate(when.day), 1)) }
   const spread = kind === 'perso' && when.lastDay && when.lastDay > when.day && !time
+  // « RTT demain matin » : une moitié de journée ; avec une vraie heure, on demande
+  const leaving = kind === 'conge' && !written && !noon && !midnight && !lasts
+  const half = kind === 'tt' && halved ? true : !leaving ? undefined : part?.[2].startsWith('mat') ? 'am' : part && part[2] !== 'soir' ? 'pm' : halved && !part ? true : undefined
+  if (half) time = undefined
   return {
     kind, title, day: when.day, items: kind === 'courses' ? parts : [],
     ...(spread ? { lastDay: when.lastDay } : {}),
@@ -291,6 +298,7 @@ export function readPhrase(text: string, now: Date, { usuals = [], force }: { us
     ...(kind === 'depense' && INCOME.test(free) ? { income: true } : {}),
     ...(kind === 'dette' ? { who: debt?.who ?? '', mine: !!debt?.mine } : {}),
     ...(wholeDays(kind) ? { days: days.size || kind === 'conge' ? [...days].sort() : [today], ...(when.repeat ? { repeat: when.repeat } : {}) } : {}),
+    ...(half ? { half } : {}),
     ...(second ? { second: true } : {}),
   }
 }
@@ -302,13 +310,18 @@ export function missing(p: Phrase): string | undefined {
     if (p.repeat) return 'Un jour à la fois, par exemple « télétravail mardi ».'
     if (!p.days?.length) return 'Dis quel jour, par exemple « congé lundi ».'
     if (!p.days.some(isWorkday)) return p.kind === 'conge' ? 'Week-end ou férié : tu es déjà libre, rien à poser.' : 'Week-end ou férié : pas de travail ce jour-là.'
-    return p.time ? 'Paddock compte en jours entiers. Enlève l’heure, ou choisis « Événement ».' : undefined
+    if (p.time || (p.kind === 'tt' && p.half)) return p.kind === 'conge' ? 'Un congé se pose à la journée, le matin ou l’après-midi. Enlève l’heure, ou choisis « Événement ».' : 'Le télétravail se note en jours entiers. Enlève l’heure, ou choisis « Événement ».'
+    if (p.half === true) return 'Dis quelle moitié, par exemple « RTT demain matin ».'
+    return p.half && p.days.length > 1 ? 'Une demi-journée à la fois, par exemple « RTT demain matin ».' : undefined
   }
   if (money(p.kind) && p.second) return 'Un seul prix à la fois : note l’autre juste après.'
   if (p.kind === 'dette' && !p.who) return 'Dis avec qui, par exemple « Sam me doit 20 € » ou « je dois 20 € à Sam ».'
   if (p.kind !== 'dette' && !p.title) return 'Dis de quoi il s’agit.'
   return money(p.kind) && !p.amount ? 'Il manque le prix, par exemple « 12 € ».' : undefined
 }
+
+/** Moitié dite, une fois la phrase complète (`missing` a demandé laquelle) */
+export const phraseHalf = (p: Phrase): { half?: Half } => (p.half && p.half !== true ? { half: p.half } : {})
 
 export const phraseCategory = (p: Phrase, d: Pick<AppData, 'transactions'>) => guessCategory(p.title, p.income ? 'revenu' : 'depense', d.transactions) ?? (p.income ? INCOME_SOURCES[0] : '📦 Autre')
 
@@ -319,8 +332,8 @@ export function addPhrase(d: AppData, p: Phrase, today: string, ids: string[]): 
   if (p.kind === 'courses') return { ...d, ...shoppingOps.add({ shopping: d.shopping, usuals: d.usuals }, p.items.join(', '), id) }
   if (p.kind === 'dette') return { ...d, debts: [...d.debts, { id: id(), who: p.who!, amount: p.amount!, mine: !!p.mine, date: p.day, ...(p.title ? { what: p.title } : {}) }] }
   // Comme le formulaire : RTT d'abord, le reste en congés
-  if (p.kind === 'conge') return { ...d, work: withStatus(d.work, planDays(d.work, p.days!)) }
-  if (p.kind === 'tt') return { ...d, work: withStatus(d.work, Object.fromEntries(p.days!.filter(isWorkday).map((k) => [k, 'tt' as const]))) }
+  if (p.kind === 'conge') return { ...d, work: withStatus(d.work, planDays(d.work, p.days!, phraseHalf(p))) }
+  if (p.kind === 'tt') return { ...d, work: withStatus(d.work, Object.fromEntries(p.days!.filter(isWorkday).map((k) => [k, placeMark(d.work, k, 'tt')]))) }
   if (p.kind === 'tache') {
     // Une phrase dit ce qu'il y a à faire : même datée d'aujourd'hui, la tâche n'est pas déjà cochée
     const t = newTask({ date: p.day, text: p.title, start: p.time, end: p.end && p.time && p.end > p.time ? p.end : undefined }, today, { id: id() })
@@ -344,6 +357,8 @@ export function phraseWhen(p: Phrase, today: string): string {
   const short = (k: string) => keyToDate(k).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', ...(k.slice(0, 4) === today.slice(0, 4) || daysBetween(today, k) < 180 ? {} : { year: 'numeric' }) })
   if (p.days) {
     const on = p.days.filter(isWorkday), all = p.days.length
+    const { half } = phraseHalf(p)
+    if (half) return `${on[0] === today ? 'aujourd’hui' : daysBetween(today, on[0]) === 1 ? 'demain' : short(on[0])}, ${HALF_LABEL[half]}`
     // Une plage sans trou se dit « du … au … »
     return on.length > 2 && daysBetween(p.days[0], p.days[all - 1]) === all - 1 ? `du ${short(on[0])} au ${short(on.at(-1)!)}` : on.map((k) => (k === today ? 'aujourd’hui' : daysBetween(today, k) === 1 ? 'demain' : short(k))).join(', ')
   }

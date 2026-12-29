@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { uid } from '../store'
-import { Check, Empty, Field, FormButtons, Tabs, Tap } from '../components'
+import { Check, Choice, Empty, Field, FormButtons, Tabs, Tap } from '../components'
 import { Icon } from '../icons'
 import { addDays, dayKey, dayLabel, keyToDate, today } from '../dates'
 import { useTasks } from '../tasks'
@@ -8,23 +8,28 @@ import { useItemEditor } from '../ItemEditor'
 import { useWork } from '../useWork'
 import { TaskForm, duree } from '../forms/TaskForm'
 import { Bridges } from '../forms/Bridges'
-import { dayAvailability, isWorkday, leaveBalances, meetingOn, statusOf, type DayStatus, type WorkMeeting, withStatus } from '../work'
+import { LeaveList } from '../forms/LeaveRange'
+import { dayAvailability, daysText, halfOff, isLeave, isWorkday, leaveBalances, leaveLabelOf, leaveMark, leaveOn, meetingOn, statusOf, type DayStatus, type Half, type WorkMeeting, withStatus, worksAt } from '../work'
 
 const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
 const NTH: Record<string, string> = { '': 'Chaque', '1': '1er', '2': '2e', '3': '3e', '4': '4e', '-1': 'Dernier' }
 const ruleLabel = (m: WorkMeeting) => m.nth ? `${NTH[String(m.nth)]} ${WEEKDAYS[m.weekday]} du mois` : `Chaque ${WEEKDAYS[m.weekday]}`
-const fmt = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 2 })
 
 
 function DayStatusPicker({ date }: { date: string }) {
   const [w, set] = useWork()
   if (!isWorkday(date)) return <p className="muted">{dayAvailability(w, date)}</p>
-  const cur = statusOf(w, date)!
-  const choose = (s: DayStatus) => set((x) => withStatus(x, { [date]: s }))
-  const meetings = w.meetings.filter((m) => cur !== 'conge' && cur !== 'rtt' && meetingOn(m, date))
+  const off = halfOff(w, date), full = leaveOn(w, date) === 1
+  // Une demi-journée posée se montre par ce qui est posé ; RTT et congé le même jour n'est ni l'un ni l'autre
+  const cur = full && w.days[date].includes('/') ? 'both' : off?.kind ?? statusOf(w, date)!
+  const choose = (s: DayStatus | 'both') => { if (s !== 'both') set((x) => withStatus(x, { [date]: isLeave(s) ? leaveMark(x, date, s, off?.half) : s })) }
+  const half = (h: 'all' | Half) => set((x) => withStatus(x, { [date]: leaveMark(x, date, cur === 'conge' ? 'conge' : 'rtt', h === 'all' ? undefined : h) }))
+  const meetings = w.meetings.filter((m) => worksAt(w, date, m.start) && meetingOn(m, date))
   return (
     <>
       <Tabs options={[['bureau', '💼 Bureau'], ['tt', '🏠 Télétravail'], ['conge', '🌴 Congé'], ['rtt', '🌴 RTT']]} value={cur} onChange={choose} />
+      {(off || full) && <Choice options={[['all', 'Journée'], ['am', 'Matin'], ['pm', 'Après-midi']]} value={off?.half ?? 'all'} onChange={half} />}
+      {(off || cur === 'both') && <p className="muted">{off ? dayAvailability(w, date) : leaveLabelOf(w, date)}</p>}
       {meetings.length > 0 && <p className="muted">{meetings.map((m) => <span key={m.id} style={{ display: 'block' }}>👥 {m.start}{m.end ? `–${m.end}` : ''} {m.title}</span>)}</p>}
     </>
   )
@@ -39,10 +44,10 @@ function Counters() {
   return (
     <div className="card">
       <div className="row">
-        <span className="grow">🌴 Congés : <b>{fmt(b.cp.solde)} j</b>{b.cp.poses ? <small className="muted"> · {fmt(b.cp.prevu)} après {b.cp.poses} posé{b.cp.poses > 1 ? 's' : ''}</small> : null}</span>
+        <span className="grow">🌴 Congés : <b>{daysText(b.cp.solde)} j</b>{b.cp.poses ? <small className="muted"> · {daysText(b.cp.prevu)} après {daysText(b.cp.poses)} posé{b.cp.poses >= 2 ? 's' : ''}</small> : null}</span>
       </div>
       <div className="row">
-        <span className="grow">⏱️ RTT {b.rtt.year} : <b>{fmt(b.rtt.solde)} j</b><small className="muted"> (perdus au 1er janvier)</small>{b.rtt.poses ? <small className="muted"> · {fmt(b.rtt.prevu)} après {b.rtt.poses} posé{b.rtt.poses > 1 ? 's' : ''}</small> : null}</span>
+        <span className="grow">⏱️ RTT {b.rtt.year} : <b>{daysText(b.rtt.solde)} j</b><small className="muted"> (perdus au 1er janvier)</small>{b.rtt.poses ? <small className="muted"> · {daysText(b.rtt.prevu)} après {daysText(b.rtt.poses)} posé{b.rtt.poses >= 2 ? 's' : ''}</small> : null}</span>
         <button className="link" aria-label="Réglages des compteurs" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="gear" size={20} /></button>
       </div>
       {open && (
@@ -141,6 +146,7 @@ export default function Travail() {
         <Empty>Aucune tâche ce jour‑là.</Empty>
       )}
       <button type="button" className="add-wide" onClick={() => editor.create('conges', date)}>🌴 Poser des congés</button>
+      <LeaveList onOpen={(d) => editor.create('conges', d)} />
       <Bridges />
       <h2 className="day">Compteurs</h2>
       <Counters />

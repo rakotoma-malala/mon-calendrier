@@ -3,7 +3,7 @@
 // posés comptent comme du repos. Règles pures, testées ; le partage RTT / congés reste `planDays` (src/work.ts).
 // ---------------------------------------------------------------------------
 import { addDays, dayKey, keyToDate } from './dates'
-import { holidayOf, isWorkday } from './work'
+import { holidayOf, isWorkday, leaveOn } from './work'
 import type { WorkSettings } from './types'
 
 export interface Bridge {
@@ -23,7 +23,7 @@ const ratio = (b: Bridge) => b.off / b.take.length
 
 /** Ponts à prendre entre deux jours : par férié, le plus rentable, puis le plus long s'il ajoute vraiment du repos */
 export function bridges(w: WorkSettings, from: string, until: string): Bridge[] {
-  const isOff = (k: string) => !isWorkday(k) || w.days[k] === 'conge' || w.days[k] === 'rtt'
+  const isOff = (k: string) => !isWorkday(k) || leaveOn(w, k) === 1
   // Suites de jours de repos, avec les jours travaillés qui suivent chacune
   const runs: { from: string; to: string; off: number; gap: string[] }[] = []
   for (let d = addDays(keyToDate(from), -12), end = dayKey(addDays(keyToDate(until), 14)); dayKey(d) <= end; d = addDays(d, 1)) {
